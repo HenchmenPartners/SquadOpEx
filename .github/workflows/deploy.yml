@@ -1,0 +1,21 @@
+name: Deploy SquadOpex to Firebase
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy Hosting and Firestore rules
+        uses: w9jds/firebase-action@master
+        with:
+          args: deploy --only hosting,firestore:rules --project squadopex-5c5f4
+        env:
+          GCP_SA_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          
