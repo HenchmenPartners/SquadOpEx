@@ -3,31 +3,34 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>SquadOpex — Coaching Workspace</title>
+  <title>SquadOpex — Workspace</title>
   <style>
-    :root { --bg:#0f172a; --line:#e2e8f0; --muted:#475569; }
+    :root { --bg: #0f172a; --line: #e2e8f0; --muted: #475569; }
     * { box-sizing: border-box; }
-    body { margin:0; font-family: system-ui,-apple-system,sans-serif; background:#f8fafc; color:#0f172a; }
-    header { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.75rem; align-items:center; background:var(--bg); color:#fff; padding:0.85rem 1.25rem; }
-    .badge { font-size:0.85rem; background:#1e293b; padding:0.3rem 0.65rem; border-radius:999px; }
-    nav { display:flex; flex-wrap:wrap; gap:0.5rem; padding:0.75rem 1.25rem; background:#fff; border-bottom:1px solid var(--line); }
-    nav button { padding:0.5rem 0.85rem; border:1px solid #cbd5e1; border-radius:8px; background:#fff; cursor:pointer; font-weight:600; }
-    nav button[aria-selected="true"] { background:#0f172a; color:#fff; border-color:#0f172a; }
-    main { max-width:1100px; margin:1.5rem auto; padding:0 1.25rem; }
-    .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:1.25rem; }
-    .meta { color:var(--muted); font-size:0.9rem; margin-top:0.5rem; }
-    header button { padding:0.45rem 0.8rem; border-radius:8px; border:0; background:#334155; color:#fff; cursor:pointer; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
+      align-items: center; background: var(--bg); color: #fff; padding: 0.85rem 1.25rem;
+    }
+    .badge { font-size: 0.85rem; background: #1e293b; padding: 0.3rem 0.65rem; border-radius: 999px; }
+    nav { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem 1.25rem; background: #fff; border-bottom: 1px solid var(--line); }
+    nav button { padding: 0.5rem 0.85rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; cursor: pointer; font-weight: 600; }
+    nav button[aria-selected="true"] { background: #0f172a; color: #fff; border-color: #0f172a; }
+    main { max-width: 1080px; margin: 1.5rem auto; padding: 0 1.25rem; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin-top: 0.6rem; white-space: pre-wrap; }
+    header button { padding: 0.45rem 0.8rem; border-radius: 8px; border: 0; background: #334155; color: #fff; cursor: pointer; }
   </style>
 </head>
 <body>
   <header>
-    <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+    <div style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">
       <strong>SquadOpex Hub</strong>
-      <span id="org-name" class="badge">Loading org...</span>
+      <span id="org-name" class="badge">Connecting...</span>
       <span id="tier-badge" class="badge">FREE</span>
     </div>
-    <div style="display:flex;align-items:center;gap:0.5rem;">
-      <a href="/index.html" style="color:#cbd5e1;font-size:0.9rem;">Plans</a>
+    <div style="display:flex;align-items:center;gap:0.65rem;">
+      <a href="./index.html" style="color:#cbd5e1;font-size:0.9rem;">Plans &amp; Login</a>
       <button id="btn-out" type="button">Sign Out</button>
     </div>
   </header>
@@ -42,10 +45,23 @@
   <main>
     <section class="card">
       <h2 id="tab-title" style="margin:0 0 0.5rem;">Plays &amp; Wristbands</h2>
-      <div id="tab-body">Connecting workspace...</div>
+      <div id="tab-body">Loading workspace module...</div>
       <div id="org-meta" class="meta"></div>
     </section>
   </main>
+
+  <script>
+    window.__setAppError = function (msg) {
+      const el = document.getElementById("org-meta");
+      if (el) el.textContent = "Error: " + msg;
+    };
+    window.addEventListener("error", (ev) => {
+      window.__setAppError(ev.message || ev.filename || "Script error");
+    });
+    window.addEventListener("unhandledrejection", (ev) => {
+      window.__setAppError(ev.reason?.message || ev.reason || "Promise rejected");
+    });
+  </script>
 
   <script type="module">
     import { auth, db } from "./js/firebase-init.js";
@@ -53,23 +69,24 @@
     import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
     import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-    const TAB_COPY = {
-      plays: ["Plays & Wristbands", "Mount your play-canvas and QB wristband generator here scoped to orgId/teamId."],
-      roster: ["Roster & Depth", "Mount your roster table and depth-chart editor here."],
-      drills: ["Drill Circuits", "Mount your station timer and practice-circuit builder here."],
-      feedback: ["Coach Feedback", "Mount your evaluation matrix and post-practice notes here."],
+    const TABS = {
+      plays: ["Plays & Wristbands", "Mount your canvas playbook and QB wristband generator here scoped to orgId."],
+      roster: ["Roster & Depth", "Mount your roster sheet and depth-chart view here."],
+      drills: ["Drill Circuits", "Mount your practice circuit builder and timer here."],
+      feedback: ["Coach Feedback", "Mount your player evaluation matrix here."],
     };
 
-    let currentOrg = null;
     let activeTab = "plays";
+    let currentOrg = null;
+    let unsubOrg = null;
 
     function renderTab() {
-      const [title, desc] = TAB_COPY[activeTab];
+      const [title, body] = TABS[activeTab];
       document.getElementById("tab-title").textContent = title;
-      document.getElementById("tab-body").textContent = desc;
+      document.getElementById("tab-body").textContent = body;
       document.getElementById("org-meta").textContent = currentOrg
-        ? `Active Org ID: ${currentOrg.id} · Limits: ${currentOrg.maxTeams} team(s), ${currentOrg.maxSeats} coach seat(s)`
-        : "";
+        ? `Org: ${currentOrg.id} · Limits: ${currentOrg.maxTeams ?? 1} team(s), ${currentOrg.maxSeats ?? 1} seat(s)`
+        : "Waiting for organization record...";
     }
 
     document.querySelectorAll("nav button[data-tab]").forEach((btn) => {
@@ -82,23 +99,41 @@
       });
     });
 
-    document.getElementById("btn-out").addEventListener("click", () => signOut(auth));
+    document.getElementById("btn-out").addEventListener("click", async () => {
+      if (unsubOrg) unsubOrg();
+      await signOut(auth);
+      window.location.href = "./index.html";
+    });
+
+    renderTab();
 
     onAuthStateChanged(auth, async (user) => {
+      if (unsubOrg) {
+        unsubOrg();
+        unsubOrg = null;
+      }
       if (!user) {
-        window.location.href = "/index.html";
+        window.location.href = "./index.html";
         return;
       }
-      const orgId = await ensureFreeOrg(user);
-      onSnapshot(doc(db, "organizations", orgId), (snap) => {
-        const data = snap.data();
-        if (!data) return;
-        currentOrg = { id: snap.id, ...data };
-        document.getElementById("org-name").textContent = data.name || snap.id;
-        document.getElementById("tier-badge").textContent =
-          `${(data.tier || "free").toUpperCase()} · ${data.maxTeams ?? 1}T / ${data.maxSeats ?? 1}S`;
-        renderTab();
-      });
+      try {
+        const orgId = await ensureFreeOrg(user);
+        unsubOrg = onSnapshot(
+          doc(db, "organizations", orgId),
+          (snap) => {
+            const data = snap.data();
+            if (!data) return;
+            currentOrg = { id: snap.id, ...data };
+            document.getElementById("org-name").textContent = data.name || snap.id;
+            document.getElementById("tier-badge").textContent =
+              `${(data.tier || "free").toUpperCase()} · ${data.maxTeams ?? 1}T / ${data.maxSeats ?? 1}S`;
+            renderTab();
+          },
+          (err) => window.__setAppError(err.code || err.message)
+        );
+      } catch (err) {
+        window.__setAppError(err.code || err.message);
+      }
     });
   </script>
 </body>
