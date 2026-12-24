@@ -3,269 +3,202 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>SquadOpex — Youth Football Coaching Hub</title>
+  <title>SquadOpex</title>
   <style>
-    :root {
-      --bg: #0f172a;
-      --surface: #ffffff;
-      --ink: #0f172a;
-      --muted: #475569;
-      --line: #cbd5e1;
-      --accent: #1d4ed8;
-      --ok: #0f766e;
-      --err: #b91c1c;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #f8fafc;
-      color: var(--ink);
-    }
-    header {
-      background: var(--bg);
-      color: #fff;
-      padding: 2.25rem 1.25rem;
-    }
-    .wrap { max-width: 1000px; margin: 0 auto; }
-    header p { color: #cbd5e1; margin: 0.5rem 0 0; max-width: 640px; }
-    main { padding: 1.75rem 1.25rem 3rem; }
-    .card {
-      background: var(--surface);
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 1.25rem;
-      margin-bottom: 1.25rem;
-    }
-    .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
-    input {
-      padding: 0.65rem 0.8rem;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      min-width: 210px;
-      font-size: 0.95rem;
-    }
-    button {
-      padding: 0.65rem 1rem;
-      border: 0;
-      border-radius: 8px;
-      background: var(--accent);
-      color: #fff;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button.secondary { background: #e2e8f0; color: var(--ink); }
-    .tiers {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 1rem;
-    }
-    .price { font-size: 1.5rem; font-weight: 700; margin: 0.4rem 0 0.75rem; }
-    ul { margin: 0 0 1rem; padding-left: 1.15rem; color: var(--muted); }
-    #status {
-      margin-top: 0.85rem;
-      font-size: 0.92rem;
-      color: var(--ok);
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    #status.err { color: var(--err); font-weight: 600; }
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; background: #f8fafc; color: #0f172a; }
+    .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+    input, button { padding: 0.6rem 0.9rem; border-radius: 8px; border: 1px solid #94a3b8; font-size: 0.95rem; }
+    button { background: #1d4ed8; color: #fff; border: 0; font-weight: 600; cursor: pointer; }
+    button.alt { background: #e2e8f0; color: #0f172a; }
+    #status { margin-top: 0.75rem; font-weight: 600; color: #0f766e; white-space: pre-wrap; }
+    #status.err { color: #b91c1c; }
     [hidden] { display: none !important; }
   </style>
+  <script defer src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/11.0.2/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
-  <header>
-    <div class="wrap">
-      <h1>SquadOpex</h1>
-      <p>Hub-and-spoke coaching workspace for plays, wristbands, rosters, drill circuits, and evaluations.</p>
+  <h1>SquadOpex</h1>
+
+  <div class="card">
+    <div id="auth-out" class="row">
+      <input id="email" type="email" placeholder="coach@league.org" />
+      <input id="password" type="password" placeholder="Password (6+ chars)" />
+      <button id="btn-signin" type="button">Sign In</button>
+      <button id="btn-signup" class="alt" type="button">Create Account</button>
+      <button id="btn-google" class="alt" type="button">Google Sign-In</button>
     </div>
-  </header>
 
-  <main class="wrap">
-    <section class="card" aria-label="Authentication">
-      <div id="signed-out" class="row">
-        <input id="email" type="email" autocomplete="email" placeholder="coach@league.org" />
-        <input id="password" type="password" autocomplete="current-password" placeholder="Password (6+ chars)" />
-        <button id="btn-signin" type="button">Sign In</button>
-        <button id="btn-signup" class="secondary" type="button">Create Account</button>
-        <button id="btn-google" class="secondary" type="button">Google Sign-In</button>
-      </div>
+    <div id="auth-in" class="row" hidden>
+      <span>Signed in: <strong id="user-email"></strong></span>
+      <button id="btn-open" type="button">Open Workspace</button>
+      <button id="btn-signout" class="alt" type="button">Sign Out</button>
+    </div>
 
-      <div id="signed-in" class="row" hidden>
-        <span>Signed in as <strong id="user-email"></strong></span>
-        <button id="btn-open-app" type="button">Open Workspace</button>
-        <button id="btn-signout" class="secondary" type="button">Sign Out</button>
-      </div>
+    <div id="status">Loading Firebase...</div>
+  </div>
 
-      <div id="status" role="status">Initializing Firebase module...</div>
-    </section>
-
-    <section class="tiers" aria-label="Plans">
-      <div class="card">
-        <h2 style="margin:0;">Free Starter</h2>
-        <div class="price">$0</div>
-        <ul>
-          <li>1 team · 1 coach seat</li>
-          <li>Instant workspace provisioning</li>
-        </ul>
-        <button id="btn-free" type="button">Launch Free Workspace</button>
-      </div>
-
-      <div class="card">
-        <h2 style="margin:0;">Team Season</h2>
-        <div class="price">$199 / yr</div>
-        <ul>
-          <li>Up to 2 teams · 8 coaches</li>
-          <li>Manual invoice / Zelle upgrade</li>
-        </ul>
-        <button data-tier="team" type="button">Request Team Tier</button>
-      </div>
-
-      <div class="card">
-        <h2 style="margin:0;">League Pro</h2>
-        <div class="price">$699 / yr</div>
-        <ul>
-          <li>Up to 12 teams · 50 coaches</li>
-          <li>Manual invoice / check upgrade</li>
-        </ul>
-        <button data-tier="league" type="button">Request League Tier</button>
-      </div>
-    </section>
-  </main>
+  <div class="grid">
+    <div class="card">
+      <h3>Free Starter ($0)</h3>
+      <p>1 team · 1 seat</p>
+      <button id="btn-free" type="button">Launch Free Workspace</button>
+    </div>
+    <div class="card">
+      <h3>Team Season ($199/yr)</h3>
+      <p>Up to 2 teams · 8 coaches</p>
+      <button data-tier="team" type="button">Request Team Tier</button>
+    </div>
+    <div class="card">
+      <h3>League Pro ($699/yr)</h3>
+      <p>Up to 12 teams · 50 coaches</p>
+      <button data-tier="league" type="button">Request League Tier</button>
+    </div>
+  </div>
 
   <script>
-    window.__setStatus = function (msg, isErr) {
-      const el = document.getElementById("status");
-      if (!el) return;
-      el.textContent = String(msg || "");
-      el.className = isErr ? "err" : "";
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
+      authDomain: "squadopex-5c5f4.firebaseapp.com",
+      projectId: "squadopex-5c5f4",
+      storageBucket: "squadopex-5c5f4.firebasestorage.app",
+      messagingSenderId: "588337882692",
+      appId: "1:588337882692:web:8c07be8b94b14a83243e11",
+      measurementId: "G-ZF8JKF26R1"
     };
-    window.addEventListener("error", (ev) => {
-      window.__setStatus("Page error: " + (ev.message || ev.filename || "check DevTools"), true);
-    });
-    window.addEventListener("unhandledrejection", (ev) => {
-      const reason = ev.reason?.message || ev.reason || "Promise rejected";
-      window.__setStatus("Async error: " + reason, true);
-    });
-  </script>
-
-  <script type="module">
-    import { auth, db } from "./js/firebase-init.js";
-    import { ensureFreeOrg } from "./js/org-service.js";
-    import {
-      onAuthStateChanged,
-      signInWithEmailAndPassword,
-      createUserWithEmailAndPassword,
-      GoogleAuthProvider,
-      signInWithPopup,
-      signOut,
-    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-    import {
-      collection,
-      addDoc,
-      serverTimestamp,
-    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     const $ = (id) => document.getElementById(id);
     let activeOrgId = null;
 
-    function goToApp() {
-      window.location.href = "./app.html";
+    function setStatus(msg, isErr) {
+      const el = $("status");
+      el.textContent = msg;
+      el.className = isErr ? "err" : "";
     }
 
-    $("btn-open-app").addEventListener("click", goToApp);
-    $("btn-free").addEventListener("click", () => {
-      if (!auth.currentUser) {
-        window.__setStatus("Sign in or create an account first.", true);
+    function startApp() {
+      if (!window.firebase) {
+        setStatus("Firebase SDK failed to load. Check network/ad-blocker.", true);
         return;
       }
-      goToApp();
-    });
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      const auth = firebase.auth();
+      const db = firebase.firestore();
 
-    $("btn-signin").addEventListener("click", async () => {
-      const email = $("email").value.trim();
-      const pass = $("password").value;
-      if (!email || !pass) return window.__setStatus("Enter both email and password.", true);
-      window.__setStatus("Signing in...");
-      try {
-        await signInWithEmailAndPassword(auth, email, pass);
-      } catch (err) {
-        window.__setStatus("Sign-in failed: " + (err.code || err.message), true);
-      }
-    });
-
-    $("btn-signup").addEventListener("click", async () => {
-      const email = $("email").value.trim();
-      const pass = $("password").value;
-      if (!email || !pass) return window.__setStatus("Enter email and a 6+ char password.", true);
-      window.__setStatus("Creating account...");
-      try {
-        await createUserWithEmailAndPassword(auth, email, pass);
-      } catch (err) {
-        window.__setStatus("Sign-up failed: " + (err.code || err.message), true);
-      }
-    });
-
-    $("btn-google").addEventListener("click", async () => {
-      window.__setStatus("Opening Google sign-in...");
-      try {
-        await signInWithPopup(auth, new GoogleAuthProvider());
-      } catch (err) {
-        window.__setStatus("Google sign-in failed: " + (err.code || err.message), true);
-      }
-    });
-
-    $("btn-signout").addEventListener("click", async () => {
-      try {
-        await signOut(auth);
-        window.__setStatus("Signed out.");
-      } catch (err) {
-        window.__setStatus("Sign-out failed: " + (err.code || err.message), true);
-      }
-    });
-
-    document.querySelectorAll("button[data-tier]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const user = auth.currentUser;
-        if (!user) return window.__setStatus("Sign in first before requesting a tier.", true);
-        const tier = btn.dataset.tier;
-        window.__setStatus("Submitting " + tier + " request...");
-        try {
-          const orgId = activeOrgId || (await ensureFreeOrg(user));
-          activeOrgId = orgId;
-          await addDoc(collection(db, "upgrade_requests"), {
-            uid: user.uid,
-            email: user.email || "",
-            orgId,
-            requestedTier: tier,
-            status: "pending",
-            createdAt: serverTimestamp(),
-          });
-          window.__setStatus("Upgrade request saved for " + tier.toUpperCase() + " (org: " + orgId + ").");
-        } catch (err) {
-          window.__setStatus("Request failed: " + (err.code || err.message), true);
+      async function ensureFreeOrg(user) {
+        const userRef = db.collection("users").doc(user.uid);
+        const userSnap = await userRef.get();
+        if (userSnap.exists && userSnap.data().defaultOrgId) {
+          return userSnap.data().defaultOrgId;
         }
-      });
-    });
+        const orgRef = db.collection("organizations").doc();
+        const email = user.email || "coach@example.com";
+        const batch = db.batch();
+        batch.set(orgRef, {
+          name: `${email.split("@")[0]}'s Program`,
+          ownerUid: user.uid,
+          tier: "free",
+          status: "active",
+          maxTeams: 1,
+          maxSeats: 1,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        batch.set(orgRef.collection("members").doc(user.uid), {
+          role: "owner",
+          email,
+          joinedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        batch.set(userRef, { email, defaultOrgId: orgRef.id }, { merge: true });
+        await batch.commit();
+        return orgRef.id;
+      }
 
-    onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        activeOrgId = null;
-        $("signed-out").hidden = false;
-        $("signed-in").hidden = true;
-        window.__setStatus("Ready. Sign in or create an account.");
-        return;
-      }
-      $("signed-out").hidden = true;
-      $("signed-in").hidden = false;
-      $("user-email").textContent = user.email || user.uid;
-      window.__setStatus("Provisioning workspace...");
-      try {
-        activeOrgId = await ensureFreeOrg(user);
-        window.__setStatus("Ready. Active org: " + activeOrgId);
-      } catch (err) {
-        window.__setStatus("Org setup error: " + (err.code || err.message), true);
-      }
+      $("btn-open").onclick = () => { window.location.href = "./app.html"; };
+      $("btn-free").onclick = () => {
+        if (!auth.currentUser) return setStatus("Sign in or create an account first.", true);
+        window.location.href = "./app.html";
+      };
+
+      $("btn-signin").onclick = async () => {
+        try {
+          setStatus("Signing in...");
+          await auth.signInWithEmailAndPassword($("email").value.trim(), $("password").value);
+        } catch (e) { setStatus(e.message, true); }
+      };
+
+      $("btn-signup").onclick = async () => {
+        try {
+          setStatus("Creating account...");
+          await auth.createUserWithEmailAndPassword($("email").value.trim(), $("password").value);
+        } catch (e) { setStatus(e.message, true); }
+      };
+
+      $("btn-google").onclick = async () => {
+        try {
+          setStatus("Opening Google sign-in...");
+          await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+        } catch (e) { setStatus(e.message, true); }
+      };
+
+      $("btn-signout").onclick = async () => {
+        await auth.signOut();
+        setStatus("Signed out.");
+      };
+
+      document.querySelectorAll("button[data-tier]").forEach((btn) => {
+        btn.onclick = async () => {
+          const user = auth.currentUser;
+          if (!user) return setStatus("Sign in first before requesting a tier.", true);
+          try {
+            const tier = btn.dataset.tier;
+            const orgId = activeOrgId || (await ensureFreeOrg(user));
+            activeOrgId = orgId;
+            await db.collection("upgrade_requests").add({
+              uid: user.uid,
+              email: user.email || "",
+              orgId,
+              requestedTier: tier,
+              status: "pending",
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            setStatus(`Requested ${tier.toUpperCase()} for org ${orgId}.`);
+          } catch (e) { setStatus(e.message, true); }
+        };
+      });
+
+      auth.onAuthStateChanged(async (user) => {
+        if (!user) {
+          activeOrgId = null;
+          $("auth-out").hidden = false;
+          $("auth-in").hidden = true;
+          setStatus("Ready. Sign in or create an account.");
+          return;
+        }
+        $("auth-out").hidden = true;
+        $("auth-in").hidden = false;
+        $("user-email").textContent = user.email || user.uid;
+        try {
+          activeOrgId = await ensureFreeOrg(user);
+          setStatus(`Ready. Active org: ${activeOrgId}`);
+        } catch (e) { setStatus(e.message, true); }
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries++;
+        if (window.firebase && firebase.auth && firebase.firestore) {
+          clearInterval(timer);
+          startApp();
+        } else if (tries > 50) {
+          clearInterval(timer);
+          setStatus("Timed out loading Firebase SDK.", true);
+        }
+      }, 100);
     });
   </script>
 </body>
