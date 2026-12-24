@@ -5,37 +5,84 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>SquadOpex — Youth Football Coaching Hub</title>
   <style>
-    :root { --bg:#0f172a; --card:#ffffff; --ink:#0f172a; --muted:#475569; --accent:#1d4ed8; --line:#e2e8f0; }
+    :root {
+      --bg: #0f172a;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --accent: #1d4ed8;
+      --ok: #0f766e;
+      --err: #b91c1c;
+    }
     * { box-sizing: border-box; }
-    body { margin:0; font-family: system-ui,-apple-system,sans-serif; background:#f8fafc; color:var(--ink); }
-    header { background:var(--bg); color:#fff; padding:2.5rem 1.25rem; }
-    .wrap { max-width:980px; margin:0 auto; }
-    header p { color:#cbd5e1; max-width:620px; margin:0.5rem 0 0; }
-    main { padding:2rem 1.25rem 3rem; }
-    .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1.25rem; margin-bottom:1.5rem; }
-    .row { display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center; }
-    input { padding:0.6rem 0.75rem; border:1px solid #cbd5e1; border-radius:8px; min-width:200px; }
-    button { padding:0.65rem 1rem; border-radius:8px; border:0; background:var(--accent); color:#fff; font-weight:600; cursor:pointer; }
-    button.secondary { background:#e2e8f0; color:var(--ink); }
-    .tiers { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:1rem; }
-    .tier h2 { margin:0 0 0.25rem; font-size:1.15rem; }
-    .price { font-size:1.5rem; font-weight:700; margin:0.5rem 0; }
-    .tier ul { margin:0 0 1rem; padding-left:1.1rem; color:var(--muted); }
-    #status { margin-top:0.75rem; font-size:0.95rem; color:#0f766e; min-height:1.2em; }
-    #status.err { color:#b91c1c; }
-    [hidden] { display:none !important; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f8fafc;
+      color: var(--ink);
+    }
+    header {
+      background: var(--bg);
+      color: #fff;
+      padding: 2.25rem 1.25rem;
+    }
+    .wrap { max-width: 1000px; margin: 0 auto; }
+    header p { color: #cbd5e1; margin: 0.5rem 0 0; max-width: 640px; }
+    main { padding: 1.75rem 1.25rem 3rem; }
+    .card {
+      background: var(--surface);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+    input {
+      padding: 0.65rem 0.8rem;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      min-width: 210px;
+      font-size: 0.95rem;
+    }
+    button {
+      padding: 0.65rem 1rem;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: #e2e8f0; color: var(--ink); }
+    .tiers {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+    .price { font-size: 1.5rem; font-weight: 700; margin: 0.4rem 0 0.75rem; }
+    ul { margin: 0 0 1rem; padding-left: 1.15rem; color: var(--muted); }
+    #status {
+      margin-top: 0.85rem;
+      font-size: 0.92rem;
+      color: var(--ok);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    #status.err { color: var(--err); font-weight: 600; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
   <header>
     <div class="wrap">
       <h1>SquadOpex</h1>
-      <p>One hub for plays, QB wristbands, rosters, drill circuits, and coach evaluations—starting free with manual league invoicing.</p>
+      <p>Hub-and-spoke coaching workspace for plays, wristbands, rosters, drill circuits, and evaluations.</p>
     </div>
   </header>
 
   <main class="wrap">
-    <section class="panel" aria-label="Account sign in">
+    <section class="card" aria-label="Authentication">
       <div id="signed-out" class="row">
         <input id="email" type="email" autocomplete="email" placeholder="coach@league.org" />
         <input id="password" type="password" autocomplete="current-password" placeholder="Password (6+ chars)" />
@@ -43,46 +90,64 @@
         <button id="btn-signup" class="secondary" type="button">Create Account</button>
         <button id="btn-google" class="secondary" type="button">Google Sign-In</button>
       </div>
+
       <div id="signed-in" class="row" hidden>
         <span>Signed in as <strong id="user-email"></strong></span>
-        <a href="/app.html"><button type="button">Open Workspace</button></a>
+        <button id="btn-open-app" type="button">Open Workspace</button>
         <button id="btn-signout" class="secondary" type="button">Sign Out</button>
       </div>
-      <div id="status" role="status"></div>
+
+      <div id="status" role="status">Initializing Firebase module...</div>
     </section>
 
-    <section class="tiers" aria-label="Subscription tiers">
-      <div class="panel tier">
-        <h2>Free Starter</h2>
+    <section class="tiers" aria-label="Plans">
+      <div class="card">
+        <h2 style="margin:0;">Free Starter</h2>
         <div class="price">$0</div>
         <ul>
           <li>1 team · 1 coach seat</li>
-          <li>Core play &amp; practice workspace</li>
+          <li>Instant workspace provisioning</li>
         </ul>
         <button id="btn-free" type="button">Launch Free Workspace</button>
       </div>
 
-      <div class="panel tier">
-        <h2>Team Season</h2>
+      <div class="card">
+        <h2 style="margin:0;">Team Season</h2>
         <div class="price">$199 / yr</div>
         <ul>
           <li>Up to 2 teams · 8 coaches</li>
-          <li>Manual invoice / Zelle activation</li>
+          <li>Manual invoice / Zelle upgrade</li>
         </ul>
         <button data-tier="team" type="button">Request Team Tier</button>
       </div>
 
-      <div class="panel tier">
-        <h2>League Pro</h2>
+      <div class="card">
+        <h2 style="margin:0;">League Pro</h2>
         <div class="price">$699 / yr</div>
         <ul>
           <li>Up to 12 teams · 50 coaches</li>
-          <li>Board/treasurer invoice workflow</li>
+          <li>Manual invoice / check upgrade</li>
         </ul>
         <button data-tier="league" type="button">Request League Tier</button>
       </div>
     </section>
   </main>
+
+  <script>
+    window.__setStatus = function (msg, isErr) {
+      const el = document.getElementById("status");
+      if (!el) return;
+      el.textContent = String(msg || "");
+      el.className = isErr ? "err" : "";
+    };
+    window.addEventListener("error", (ev) => {
+      window.__setStatus("Page error: " + (ev.message || ev.filename || "check DevTools"), true);
+    });
+    window.addEventListener("unhandledrejection", (ev) => {
+      const reason = ev.reason?.message || ev.reason || "Promise rejected";
+      window.__setStatus("Async error: " + reason, true);
+    });
+  </script>
 
   <script type="module">
     import { auth, db } from "./js/firebase-init.js";
@@ -95,85 +160,112 @@
       signInWithPopup,
       signOut,
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-    import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+    import {
+      collection,
+      addDoc,
+      serverTimestamp,
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     const $ = (id) => document.getElementById(id);
-    const statusEl = $("status");
     let activeOrgId = null;
 
-    function setStatus(text, isError = false) {
-      statusEl.textContent = text;
-      statusEl.className = isError ? "err" : "";
+    function goToApp() {
+      window.location.href = "./app.html";
     }
+
+    $("btn-open-app").addEventListener("click", goToApp);
+    $("btn-free").addEventListener("click", () => {
+      if (!auth.currentUser) {
+        window.__setStatus("Sign in or create an account first.", true);
+        return;
+      }
+      goToApp();
+    });
+
+    $("btn-signin").addEventListener("click", async () => {
+      const email = $("email").value.trim();
+      const pass = $("password").value;
+      if (!email || !pass) return window.__setStatus("Enter both email and password.", true);
+      window.__setStatus("Signing in...");
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        window.__setStatus("Sign-in failed: " + (err.code || err.message), true);
+      }
+    });
+
+    $("btn-signup").addEventListener("click", async () => {
+      const email = $("email").value.trim();
+      const pass = $("password").value;
+      if (!email || !pass) return window.__setStatus("Enter email and a 6+ char password.", true);
+      window.__setStatus("Creating account...");
+      try {
+        await createUserWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        window.__setStatus("Sign-up failed: " + (err.code || err.message), true);
+      }
+    });
+
+    $("btn-google").addEventListener("click", async () => {
+      window.__setStatus("Opening Google sign-in...");
+      try {
+        await signInWithPopup(auth, new GoogleAuthProvider());
+      } catch (err) {
+        window.__setStatus("Google sign-in failed: " + (err.code || err.message), true);
+      }
+    });
+
+    $("btn-signout").addEventListener("click", async () => {
+      try {
+        await signOut(auth);
+        window.__setStatus("Signed out.");
+      } catch (err) {
+        window.__setStatus("Sign-out failed: " + (err.code || err.message), true);
+      }
+    });
+
+    document.querySelectorAll("button[data-tier]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const user = auth.currentUser;
+        if (!user) return window.__setStatus("Sign in first before requesting a tier.", true);
+        const tier = btn.dataset.tier;
+        window.__setStatus("Submitting " + tier + " request...");
+        try {
+          const orgId = activeOrgId || (await ensureFreeOrg(user));
+          activeOrgId = orgId;
+          await addDoc(collection(db, "upgrade_requests"), {
+            uid: user.uid,
+            email: user.email || "",
+            orgId,
+            requestedTier: tier,
+            status: "pending",
+            createdAt: serverTimestamp(),
+          });
+          window.__setStatus("Upgrade request saved for " + tier.toUpperCase() + " (org: " + orgId + ").");
+        } catch (err) {
+          window.__setStatus("Request failed: " + (err.code || err.message), true);
+        }
+      });
+    });
 
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
+        activeOrgId = null;
         $("signed-out").hidden = false;
         $("signed-in").hidden = true;
-        activeOrgId = null;
+        window.__setStatus("Ready. Sign in or create an account.");
         return;
       }
       $("signed-out").hidden = true;
       $("signed-in").hidden = false;
       $("user-email").textContent = user.email || user.uid;
+      window.__setStatus("Provisioning workspace...");
       try {
         activeOrgId = await ensureFreeOrg(user);
+        window.__setStatus("Ready. Active org: " + activeOrgId);
       } catch (err) {
-        setStatus(err.message, true);
+        window.__setStatus("Org setup error: " + (err.code || err.message), true);
       }
-    });
-
-    $("btn-signin").addEventListener("click", async () => {
-      setStatus("");
-      try {
-        await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
-      } catch (err) { setStatus(err.message, true); }
-    });
-
-    $("btn-signup").addEventListener("click", async () => {
-      setStatus("");
-      try {
-        await createUserWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
-      } catch (err) { setStatus(err.message, true); }
-    });
-
-    $("btn-google").addEventListener("click", async () => {
-      setStatus("");
-      try {
-        await signInWithPopup(auth, new GoogleAuthProvider());
-      } catch (err) { setStatus(err.message, true); }
-    });
-
-    $("btn-signout").addEventListener("click", () => signOut(auth));
-
-    $("btn-free").addEventListener("click", () => {
-      if (!auth.currentUser) {
-        setStatus("Sign in or create an account first.", true);
-        return;
-      }
-      window.location.href = "/app.html";
-    });
-
-    document.querySelectorAll("button[data-tier]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        if (!auth.currentUser || !activeOrgId) {
-          setStatus("Sign in or create an account first before requesting a tier.", true);
-          return;
-        }
-        try {
-          await addDoc(collection(db, "upgrade_requests"), {
-            uid: auth.currentUser.uid,
-            email: auth.currentUser.email || "",
-            orgId: activeOrgId,
-            requestedTier: btn.dataset.tier,
-            status: "pending",
-            createdAt: serverTimestamp(),
-          });
-          setStatus(`Logged ${btn.dataset.tier.toUpperCase()} request for org ${activeOrgId}. Invoice/Zelle details will follow.`);
-        } catch (err) {
-          setStatus(err.message, true);
-        }
-      });
     });
   </script>
 </body>
