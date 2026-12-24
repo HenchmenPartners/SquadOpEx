@@ -3,137 +3,142 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>SquadOpex — Workspace</title>
+  <title>SquadOpex Workspace</title>
   <style>
-    :root { --bg: #0f172a; --line: #e2e8f0; --muted: #475569; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; }
-    header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem;
-      align-items: center; background: var(--bg); color: #fff; padding: 0.85rem 1.25rem;
-    }
-    .badge { font-size: 0.85rem; background: #1e293b; padding: 0.3rem 0.65rem; border-radius: 999px; }
-    nav { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem 1.25rem; background: #fff; border-bottom: 1px solid var(--line); }
-    nav button { padding: 0.5rem 0.85rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; cursor: pointer; font-weight: 600; }
-    nav button[aria-selected="true"] { background: #0f172a; color: #fff; border-color: #0f172a; }
-    main { max-width: 1080px; margin: 1.5rem auto; padding: 0 1.25rem; }
-    .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem; }
-    .meta { color: var(--muted); font-size: 0.9rem; margin-top: 0.6rem; white-space: pre-wrap; }
-    header button { padding: 0.45rem 0.8rem; border-radius: 8px; border: 0; background: #334155; color: #fff; cursor: pointer; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; }
+    header { display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; background: #0f172a; color: #fff; padding: 0.9rem 1.25rem; }
+    nav { display: flex; gap: 0.5rem; flex-wrap: wrap; padding: 0.75rem 1.25rem; background: #fff; border-bottom: 1px solid #e2e8f0; }
+    button { padding: 0.5rem 0.85rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-weight: 600; }
+    button.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    header button { background: #334155; color: #fff; border: 0; }
+    main { max-width: 1000px; margin: 1.5rem auto; padding: 0 1.25rem; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; }
+    .badge { background: #1e293b; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.85rem; }
   </style>
+  <script defer src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/11.0.2/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
   <header>
-    <div style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">
-      <strong>SquadOpex Hub</strong>
+    <div style="display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;">
+      <strong>SquadOpex</strong>
       <span id="org-name" class="badge">Connecting...</span>
       <span id="tier-badge" class="badge">FREE</span>
     </div>
-    <div style="display:flex;align-items:center;gap:0.65rem;">
-      <a href="./index.html" style="color:#cbd5e1;font-size:0.9rem;">Plans &amp; Login</a>
+    <div style="display:flex;gap:0.6rem;align-items:center;">
+      <a href="./index.html" style="color:#cbd5e1;">Login / Plans</a>
       <button id="btn-out" type="button">Sign Out</button>
     </div>
   </header>
 
-  <nav role="tablist" aria-label="Coaching modules">
-    <button role="tab" aria-selected="true" data-tab="plays">Plays &amp; Wristbands</button>
-    <button role="tab" aria-selected="false" data-tab="roster">Roster &amp; Depth</button>
-    <button role="tab" aria-selected="false" data-tab="drills">Drill Circuits</button>
-    <button role="tab" aria-selected="false" data-tab="feedback">Coach Feedback</button>
+  <nav>
+    <button class="active" data-tab="plays" type="button">Plays &amp; Wristbands</button>
+    <button data-tab="roster" type="button">Roster &amp; Depth</button>
+    <button data-tab="drills" type="button">Drill Circuits</button>
+    <button data-tab="feedback" type="button">Coach Feedback</button>
   </nav>
 
   <main>
-    <section class="card">
-      <h2 id="tab-title" style="margin:0 0 0.5rem;">Plays &amp; Wristbands</h2>
-      <div id="tab-body">Loading workspace module...</div>
-      <div id="org-meta" class="meta"></div>
-    </section>
+    <div class="card">
+      <h2 id="tab-title" style="margin-top:0;">Plays &amp; Wristbands</h2>
+      <p id="tab-body">Loading...</p>
+      <p id="org-meta" style="color:#475569;font-size:0.9rem;"></p>
+    </div>
   </main>
 
   <script>
-    window.__setAppError = function (msg) {
-      const el = document.getElementById("org-meta");
-      if (el) el.textContent = "Error: " + msg;
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
+      authDomain: "squadopex-5c5f4.firebaseapp.com",
+      projectId: "squadopex-5c5f4",
+      storageBucket: "squadopex-5c5f4.firebasestorage.app",
+      messagingSenderId: "588337882692",
+      appId: "1:588337882692:web:8c07be8b94b14a83243e11",
+      measurementId: "G-ZF8JKF26R1"
     };
-    window.addEventListener("error", (ev) => {
-      window.__setAppError(ev.message || ev.filename || "Script error");
-    });
-    window.addEventListener("unhandledrejection", (ev) => {
-      window.__setAppError(ev.reason?.message || ev.reason || "Promise rejected");
-    });
-  </script>
-
-  <script type="module">
-    import { auth, db } from "./js/firebase-init.js";
-    import { ensureFreeOrg } from "./js/org-service.js";
-    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-    import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     const TABS = {
-      plays: ["Plays & Wristbands", "Mount your canvas playbook and QB wristband generator here scoped to orgId."],
-      roster: ["Roster & Depth", "Mount your roster sheet and depth-chart view here."],
-      drills: ["Drill Circuits", "Mount your practice circuit builder and timer here."],
-      feedback: ["Coach Feedback", "Mount your player evaluation matrix here."],
+      plays: ["Plays & Wristbands", "Playbook builder and QB wristband generator go here."],
+      roster: ["Roster & Depth", "Roster and depth chart go here."],
+      drills: ["Drill Circuits", "Practice circuit builder goes here."],
+      feedback: ["Coach Feedback", "Player attribute matrix goes here."]
     };
 
+    const $ = (id) => document.getElementById(id);
     let activeTab = "plays";
     let currentOrg = null;
-    let unsubOrg = null;
+    let unsub = null;
 
     function renderTab() {
-      const [title, body] = TABS[activeTab];
-      document.getElementById("tab-title").textContent = title;
-      document.getElementById("tab-body").textContent = body;
-      document.getElementById("org-meta").textContent = currentOrg
-        ? `Org: ${currentOrg.id} · Limits: ${currentOrg.maxTeams ?? 1} team(s), ${currentOrg.maxSeats ?? 1} seat(s)`
-        : "Waiting for organization record...";
+      const [t, b] = TABS[activeTab];
+      $("tab-title").textContent = t;
+      $("tab-body").textContent = b;
+      $("org-meta").textContent = currentOrg
+        ? `Org ID: ${currentOrg.id} · Limits: ${currentOrg.maxTeams ?? 1} teams / ${currentOrg.maxSeats ?? 1} seats`
+        : "Waiting for organization...";
     }
 
     document.querySelectorAll("nav button[data-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.onclick = () => {
         activeTab = btn.dataset.tab;
-        document.querySelectorAll("nav button[data-tab]").forEach((b) => {
-          b.setAttribute("aria-selected", String(b === btn));
-        });
+        document.querySelectorAll("nav button[data-tab]").forEach((b) => b.classList.toggle("active", b === btn));
         renderTab();
-      });
+      };
     });
 
-    document.getElementById("btn-out").addEventListener("click", async () => {
-      if (unsubOrg) unsubOrg();
-      await signOut(auth);
-      window.location.href = "./index.html";
-    });
+    function startApp() {
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      const auth = firebase.auth();
+      const db = firebase.firestore();
+
+      $("btn-out").onclick = async () => {
+        if (unsub) unsub();
+        await auth.signOut();
+        window.location.href = "./index.html";
+      };
+
+      auth.onAuthStateChanged(async (user) => {
+        if (unsub) { unsub(); unsub = null; }
+        if (!user) return (window.location.href = "./index.html");
+
+        const userRef = db.collection("users").doc(user.uid);
+        const snap = await userRef.get();
+        let orgId = snap.exists && snap.data().defaultOrgId;
+        if (!orgId) {
+          const orgRef = db.collection("organizations").doc();
+          const email = user.email || "coach@example.com";
+          const batch = db.batch();
+          batch.set(orgRef, { name: `${email.split("@")[0]}'s Program`, ownerUid: user.uid, tier: "free", status: "active", maxTeams: 1, maxSeats: 1 });
+          batch.set(orgRef.collection("members").doc(user.uid), { role: "owner", email });
+          batch.set(userRef, { email, defaultOrgId: orgRef.id }, { merge: true });
+          await batch.commit();
+          orgId = orgRef.id;
+        }
+
+        unsub = db.collection("organizations").doc(orgId).onSnapshot((docSnap) => {
+          if (!docSnap.exists) return;
+          currentOrg = { id: docSnap.id, ...docSnap.data() };
+          $("org-name").textContent = currentOrg.name || docSnap.id;
+          $("tier-badge").textContent = `${(currentOrg.tier || "free").toUpperCase()} · ${currentOrg.maxTeams ?? 1}T/${currentOrg.maxSeats ?? 1}S`;
+          renderTab();
+        }, (err) => { $("org-meta").textContent = "Error: " + err.message; });
+      });
+    }
 
     renderTab();
-
-    onAuthStateChanged(auth, async (user) => {
-      if (unsubOrg) {
-        unsubOrg();
-        unsubOrg = null;
-      }
-      if (!user) {
-        window.location.href = "./index.html";
-        return;
-      }
-      try {
-        const orgId = await ensureFreeOrg(user);
-        unsubOrg = onSnapshot(
-          doc(db, "organizations", orgId),
-          (snap) => {
-            const data = snap.data();
-            if (!data) return;
-            currentOrg = { id: snap.id, ...data };
-            document.getElementById("org-name").textContent = data.name || snap.id;
-            document.getElementById("tier-badge").textContent =
-              `${(data.tier || "free").toUpperCase()} · ${data.maxTeams ?? 1}T / ${data.maxSeats ?? 1}S`;
-            renderTab();
-          },
-          (err) => window.__setAppError(err.code || err.message)
-        );
-      } catch (err) {
-        window.__setAppError(err.code || err.message);
-      }
+    window.addEventListener("DOMContentLoaded", () => {
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries++;
+        if (window.firebase && firebase.auth && firebase.firestore) {
+          clearInterval(timer);
+          startApp();
+        } else if (tries > 50) {
+          clearInterval(timer);
+          $("org-meta").textContent = "Timed out loading Firebase SDK.";
+        }
+      }, 100);
     });
   </script>
 </body>
