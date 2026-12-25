@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Coaches Survey &amp; Player Matrix — SquadOpEx</title>
+  <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --bg: #090d16; --surface: #131b2e; --surface-card: #1a243b; --border: #283553;
+      --primary: #2563eb; --primary-hover: #1d4ed8; --accent: #38bdf8;
+      --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --purple: #a855f7;
+      --text: #f1f5f9; --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 95px; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 16px; position: sticky; top: 0; z-index: 50; display: flex; justify-content: space-between; align-items: center; }
+    .brand h1 { font-size: 1.1rem; font-weight: 800; color: #fff; }
+    .brand span { font-size: 0.72rem; color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .sync-status { font-size: 0.7rem; padding: 4px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.15); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); display: flex; align-items: center; gap: 6px; }
+    .sync-status.readonly { background: rgba(245, 158, 11, 0.15); color: var(--warning); border-color: rgba(245, 158, 11, 0.35); }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    nav.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 4px calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 100; }
+    .nav-btn { background: none; border: none; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 0.68rem; font-weight: 600; cursor: pointer; padding: 4px 8px; border-radius: 8px; }
+    .nav-btn svg { width: 20px; height: 20px; fill: currentColor; }
+    .nav-btn.active { color: var(--accent); }
+    main { max-width: 720px; margin: 0 auto; padding: 16px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .card { background: var(--surface-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .card-title { font-size: 1.05rem; font-weight: 700; color: #fff; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .card-subtitle { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; margin-bottom: 14px; }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: #e2e8f0; margin-bottom: 4px; }
+    label .hint { font-size: 0.74rem; font-weight: normal; color: var(--text-muted); display: block; margin-top: 2px; }
+    input[type="text"], input[type="password"], input[type="date"], select, textarea { width: 100%; background: var(--surface); border: 1px solid var(--border); color: #fff; padding: 10px 12px; border-radius: 8px; font-size: 0.9rem; font-family: inherit; }
+    textarea { min-height: 80px; resize: vertical; }
+    .btn-submit { width: 100%; background: var(--primary); color: #fff; border: none; padding: 12px; border-radius: 8px; font-size: 0.95rem; font-weight: 700; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; }
+    .btn-action { background: var(--surface); border: 1px solid var(--border); color: var(--text); font-size: 0.8rem; font-weight: 600; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-danger { color: var(--danger); border-color: rgba(239, 68, 68, 0.35); }
+    .btn-success { color: var(--success); border-color: rgba(16, 185, 129, 0.35); }
+    .btn-purple { color: #d8b4fe; border-color: rgba(168, 85, 247, 0.4); }
+    .feed-actions-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .feed-select-toolbar { display: none; background: #1e1b4b; border: 1px solid var(--purple); border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; align-items: center; justify-content: space-between; gap: 8px; }
+    .feed-item { background: var(--surface-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .feed-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 10px; }
+    .feed-author-wrap { display: flex; align-items: center; gap: 10px; }
+    .feed-checkbox { width: 18px; height: 18px; accent-color: var(--danger); cursor: pointer; display: none; }
+    .feed-author { font-weight: 700; font-size: 0.92rem; color: #fff; }
+    .feed-date { font-size: 0.75rem; color: var(--text-muted); }
+    .feed-section { margin-bottom: 10px; }
+    .feed-tag { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; display: inline-block; margin-bottom: 3px; }
+    .tag-riser { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .tag-struggler { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .tag-miscast { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .tag-scheme { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+    .feed-text { font-size: 0.88rem; color: #cbd5e1; }
+    .matrix-controls-bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .matrix-search-wrap { position: relative; flex: 2; min-width: 180px; }
+    .matrix-search-input { width: 100%; background: var(--surface); border: 1px solid var(--border); color: #fff; padding: 9px 12px 9px 34px; border-radius: 8px; font-size: 0.85rem; }
+    .matrix-search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; fill: var(--text-muted); pointer-events: none; }
+    .matrix-sort-select { flex: 1; min-width: 130px; background: var(--surface); border: 1px solid var(--border); color: #fff; padding: 9px 10px; border-radius: 8px; font-size: 0.82rem; }
+    .player-card { background: var(--surface-card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+    .player-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .player-name-wrap { display: flex; align-items: center; gap: 8px; }
+    .jersey-badge { display: inline-flex; align-items: center; justify-content: center; background: #1e293b; color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.4); font-weight: 800; font-size: 0.82rem; padding: 2px 7px; border-radius: 6px; font-family: monospace; }
+    .player-name { font-size: 1.05rem; font-weight: 700; color: #fff; }
+    .player-pos-badge { font-size: 0.72rem; padding: 3px 8px; background: #0f172a; color: #94a3b8; border-radius: 6px; border: 1px solid var(--border); }
+    .rec-box { background: rgba(37, 99, 235, 0.15); border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .rec-box svg { width: 18px; height: 18px; fill: var(--accent); flex-shrink: 0; }
+    .rec-label { font-size: 0.7rem; color: var(--accent); text-transform: uppercase; font-weight: 700; }
+    .rec-title { font-size: 0.85rem; font-weight: 600; color: #fff; }
+    .sliders-grid { display: grid; gap: 8px; }
+    .slider-row { background: var(--surface); padding: 8px 10px; border-radius: 6px; }
+    .slider-label-row { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 600; margin-bottom: 4px; }
+    .slider-score { color: var(--accent); font-weight: 700; }
+    input[type="range"] { width: 100%; height: 6px; background: #283553; border-radius: 3px; -webkit-appearance: none; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); cursor: pointer; }
+    .card-notes-edit-block { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+    .card-notes-label { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 5px; }
+    .notes-save-indicator { font-size: 0.7rem; color: var(--success); display: none; }
+    .card-notes-textarea { width: 100%; background: var(--surface); border: 1px solid var(--border); color: #e2e8f0; padding: 8px 10px; border-radius: 6px; font-size: 0.82rem; min-height: 62px; }
+    .summary-table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+    table.summary-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left; background: var(--surface-card); }
+    table.summary-table th { background: #111827; color: #94a3b8; font-weight: 700; padding: 10px 12px; text-transform: uppercase; font-size: 0.7rem; border-bottom: 1px solid var(--border); }
+    table.summary-table td { padding: 10px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+    .status-badge { font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-block; }
+    .badge-matched { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-shift { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .manage-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .manage-item { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: 1px solid var(--border); padding: 10px 12px; border-radius: 8px; gap: 8px; }
+    .manage-item-title { font-weight: 600; font-size: 0.88rem; color: #fff; display: flex; align-items: center; gap: 8px; }
+    .manage-item-subtitle { font-size: 0.76rem; color: var(--accent); font-weight: 600; margin-top: 2px; }
+    .manage-item-actions { display: flex; gap: 6px; }
+    .gemini-banner { background: linear-gradient(135deg, rgba(37, 99, 235, 0.2), rgba(168, 85, 247, 0.2)); border: 1px solid rgba(168, 85, 247, 0.4); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .prompt-preview-box { background: #060a12; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: monospace; font-size: 0.75rem; color: #e2e8f0; white-space: pre-wrap; max-height: 280px; overflow-y: auto; margin-bottom: 12px; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); display: none; justify-content: center; align-items: center; z-index: 200; padding: 16px; }
+    .modal { background: var(--surface-card); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 460px; padding: 20px; max-height: 90vh; overflow-y: auto; }
+    .modal-large { max-width: 640px; }
+    .rubric-section { margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 12px; }
+    .rubric-title { font-size: 0.95rem; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+    .rubric-item { display: flex; gap: 10px; font-size: 0.8rem; margin-bottom: 6px; }
+    .rubric-score { font-weight: 800; width: 22px; height: 22px; background: #1e293b; color: #38bdf8; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>SquadOpEx Survey &amp; Matrix</h1>
+      <span>Staff Diagnostics &amp; Player Matrix</span>
+    </div>
+    <div class="sync-status" id="cloudStatus">
+      <div class="sync-dot"></div>
+      <span id="syncText">Connecting...</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="tab-survey" class="tab-content active">
+      <div class="card">
+        <h2 class="card-title">Weekly Staff Diagnostic</h2>
+        <p class="card-subtitle">Log observations post-game. Syncs to your SquadOpEx program on paid tiers.</p>
+        <form id="surveyForm">
+          <div class="form-group"><label for="coachSelect">Coach Name</label><select id="coachSelect" required></select></div>
+          <div class="form-group"><label for="surveyDate">Game / Review Date</label><input type="date" id="surveyDate" required></div>
+          <div class="form-group"><label for="inputRiser">1. The Riser<span class="hint">Who surprised you with effort or execution?</span></label><textarea id="inputRiser" required></textarea></div>
+          <div class="form-group"><label for="inputStruggler">2. The Struggler<span class="hint">Who looks hesitant or overwhelmed?</span></label><textarea id="inputStruggler" required></textarea></div>
+          <div class="form-group"><label for="inputMiscast">3. The Miscast Player<span class="hint">Who is out of position?</span></label><textarea id="inputMiscast" required></textarea></div>
+          <div class="form-group"><label for="inputScheme">4. The Scheme Check<span class="hint">What concept isn't working?</span></label><textarea id="inputScheme" required></textarea></div>
+          <button type="submit" class="btn-submit" id="submitBtn">Submit Weekly Review</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="tab-feed" class="tab-content">
+      <div class="feed-actions-bar">
+        <h2 style="font-size:1.1rem; font-weight:700;">Coaches' Feedback Feed</h2>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <select id="feedFilter" style="width:auto; padding:6px 10px; font-size:0.8rem;"><option value="ALL">All Coaches</option></select>
+          <button class="btn-action btn-purple" id="toggleSelectModeBtn" onclick="toggleSelectMode()"><span id="selectModeBtnText">Select Items</span></button>
+          <button class="btn-action btn-danger" onclick="openClearFeedModal()">Clear All</button>
+        </div>
+      </div>
+      <div class="feed-select-toolbar" id="feedSelectToolbar">
+        <span id="selectedCountText" style="font-size:0.8rem; font-weight:700;">0 selected</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-action" onclick="selectAllFeedItems()">Select All</button>
+          <button class="btn-action btn-danger" onclick="openDeleteSelectedModal()">Delete Selected</button>
+          <button class="btn-action" onclick="cancelSelectMode()">Cancel</button>
+        </div>
+      </div>
+      <div id="feedList"></div>
+    </section>
+
+    <section id="tab-matrix" class="tab-content">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+        <h2 style="font-size:1.1rem; font-weight:700;">Player Attribute Matrix</h2>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-action btn-purple" onclick="openRubricModal()">Scoring Rubric</button>
+          <button class="btn-action" onclick="openAddPlayerModal()">+ Add Player</button>
+        </div>
+      </div>
+      <div class="matrix-controls-bar">
+        <div class="matrix-search-wrap">
+          <svg class="matrix-search-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5z"/></svg>
+          <input type="text" id="matrixSearchInput" class="matrix-search-input" placeholder="Search by player name or #..." oninput="handleMatrixSearchChange()">
+        </div>
+        <select id="matrixSortSelect" class="matrix-sort-select" onchange="handleMatrixSortChange()">
+          <option value="number_asc">Sort: # Low-High</option>
+          <option value="number_desc">Sort: # High-Low</option>
+          <option value="name_asc">Sort: Name (A-Z)</option>
+          <option value="position">Sort: Position</option>
+        </select>
+      </div>
+      <div id="playerList"></div>
+    </section>
+
+    <section id="tab-summary" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          <span>Roster &amp; Position Alignment Board</span>
+          <button class="btn-action btn-success" onclick="exportSummaryCSV()">Export CSV</button>
+        </div>
+        <div class="summary-table-wrap" style="margin-top:12px;">
+          <table class="summary-table">
+            <thead><tr><th>#</th><th>Player</th><th>Current Pos</th><th>C-S-L-P</th><th>Recommended Fit</th><th>Status</th></tr></thead>
+            <tbody id="summaryTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-gemini" class="tab-content">
+      <div class="gemini-banner">
+        <h3>SquadOpEx Coaching Brief</h3>
+        <p>Live survey feedback and matrix grades formatted for coaching meetings.</p>
+      </div>
+      <div class="card">
+        <div class="prompt-preview-box" id="geminiPromptBox">Generating...</div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn-submit" style="background:var(--purple); flex:2;" onclick="copyGeminiPrompt()"><span id="copyBtnText">Copy Prompt</span></button>
+          <button class="btn-action" style="flex:1; justify-content:center;" onclick="refreshGeminiPrompt()">Refresh</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-manage" class="tab-content">
+      <div class="card">
+        <div class="card-title"><span>Backup &amp; Restore</span></div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+          <button class="btn-action btn-success" style="flex:1; justify-content:center;" onclick="saveCloudSnapshot()">☁ Cloud Backup</button>
+          <button class="btn-action" style="flex:1; justify-content:center;" onclick="exportCompleteTeamBackup()">Download JSON</button>
+          <button class="btn-action btn-purple" style="flex:1; justify-content:center;" onclick="openImportModal()">Import JSON</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>Roster (<span id="rosterCount">0</span>)</span><button class="btn-action" onclick="openAddPlayerModal()">+ Add Player</button></div>
+        <div class="manage-list" id="playersManageList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>Coaching Staff</span><button class="btn-action" onclick="openAddCoachModal()">+ Add Coach</button></div>
+        <div class="manage-list" id="coachesManageList"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('survey')"><svg viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg><span>Survey</span></button>
+    <button class="nav-btn" onclick="switchTab('feed')"><svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg><span>Feed</span></button>
+    <button class="nav-btn" onclick="switchTab('matrix')"><svg viewBox="0 0 24 24"><path d="M16 11V3H8v8H2v10h20V11h-6z"/></svg><span>Matrix</span></button>
+    <button class="nav-btn" onclick="switchTab('summary')"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm10 8h8V11h-8v10z"/></svg><span>Board</span></button>
+    <button class="nav-btn" onclick="switchTab('gemini')"><svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg><span>AI Brief</span></button>
+    <button class="nav-btn" onclick="switchTab('manage')"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4z"/></svg><span>Roster</span></button>
+  </nav>
+
+  <!-- Modals -->
+  <div class="modal-overlay" id="addPlayerModal"><div class="modal"><h3 style="margin-bottom:12px;">Add Roster Player</h3><div class="form-group"><label>Jersey #</label><input type="text" id="newPlayerNumber"></div><div class="form-group"><label>Name</label><input type="text" id="newPlayerName" required></div><div class="form-group"><label>Position</label><input type="text" id="newPlayerPos"></div><div style="display:flex; gap:10px;"><button class="btn-action" style="flex:1; justify-content:center;" onclick="closeModal('addPlayerModal')">Cancel</button><button class="btn-submit" style="flex:2;" onclick="saveNewPlayer()">Save</button></div></div></div>
+  <div class="modal-overlay" id="editPositionModal"><div class="modal"><h3 style="margin-bottom:6px;">Edit Player</h3><p id="editPositionPlayerName" style="color:var(--accent); font-weight:700; margin-bottom:12px;"></p><input type="hidden" id="editPositionPlayerId"><div class="form-group"><label>Jersey #</label><input type="text" id="editPlayerNumber"></div><div class="form-group"><label>Position</label><input type="text" id="editPositionCustom" required></div><div style="display:flex; gap:10px;"><button class="btn-action" style="flex:1; justify-content:center;" onclick="closeModal('editPositionModal')">Cancel</button><button class="btn-submit" style="flex:2;" onclick="saveUpdatedPosition()">Save</button></div></div></div>
+  <div class="modal-overlay" id="addCoachModal"><div class="modal"><h3 style="margin-bottom:12px;">Add Coach</h3><div class="form-group"><label>Name</label><input type="text" id="newCoachName" required></div><div style="display:flex; gap:10px;"><button class="btn-action" style="flex:1; justify-content:center;" onclick="closeModal('addCoachModal')">Cancel</button><button class="btn-submit" style="flex:2;" onclick="saveNewCoach()">Save</button></div></div></div>
+  <div class="modal-overlay" id="clearFeedModal"><div class="modal"><h3 style="margin-bottom:10px;">Clear All Feed?</h3><p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">Removes all weekly reviews from this program's survey state.</p><div style="display:flex; gap:10px;"><button class="btn-action" style="flex:1; justify-content:center;" onclick="closeModal('clearFeedModal')">Cancel</button><button class="btn-submit btn-danger" style="flex:2; background:var(--danger);" onclick="executeClearFeed()">Clear All</button></div></div></div>
+  <div class="modal-overlay" id="deleteSelectedModal"><div class="modal"><h3 style="margin-bottom:10px;">Delete <span id="deleteSelectedCountPrompt">0</span> Selected?</h3><div style="display:flex; gap:10px;"><button class="btn-action" style="flex:1; justify-content:center;" onclick="closeModal('deleteSelectedModal')">Cancel</button><button class="btn-submit btn-danger" style="flex:2; background:var(--danger);" onclick="executeDeleteSelectedFeed()">Delete</button></div></div></div>
+  <div class="modal-overlay" id="importModal"><div class="modal"><h3 style="margin-bottom:10px;">Import Backup JSON</h3><div class="form-group"><input type="file" id="importFileInput" accept=".json"></div><div style="display:flex; gap:10px;"><button class="btn-action" style="flex:1; justify-content:center;" onclick="closeModal('importModal')">Cancel</button><button class="btn-submit btn-purple" style="flex:2; background:var(--purple);" onclick="executeImport()">Import</button></div></div></div>
+  <div class="modal-overlay" id="rubricModal"><div class="modal modal-large"><div style="display:flex; justify-content:space-between; margin-bottom:12px;"><h3>Scoring Rubric (1–5)</h3><button class="btn-action" onclick="closeModal('rubricModal')">Close</button></div><div class="rubric-section"><div class="rubric-title">Contact Courage / Speed / Leverage / IQ</div><div class="rubric-item"><div class="rubric-score">5</div><div>Elite / starter-grade execution.</div></div><div class="rubric-item"><div class="rubric-score">3</div><div>Average / assignment-sure.</div></div><div class="rubric-item"><div class="rubric-score">1</div><div>Needs foundational reps.</div></div></div></div></div>
+
+  <script>
+    const SQUADOPEX_CONFIG = {
+      apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
+      authDomain: "squadopex-5c5f4.firebaseapp.com",
+      projectId: "squadopex-5c5f4",
+      storageBucket: "squadopex-5c5f4.firebasestorage.app",
+      messagingSenderId: "588337882692",
+      appId: "1:588337882692:web:8c07be8b94b14a83243e11",
+      measurementId: "G-ZF8JKF26R1"
+    };
+    const APP_KEY = "survey";
+    if (!firebase.apps.length) firebase.initializeApp(SQUADOPEX_CONFIG);
+    const auth = firebase.auth(), db = firebase.firestore();
+
+    const params = new URLSearchParams(window.location.search);
+    let activeOrgId = params.get("orgId") || null, activeTeamId = params.get("teamId") || null, currentUser = null, canSaveToCloud = false, unsubDoc = null;
+
+    const DEFAULT_COACHES = ["Head Coach", "Defensive Coordinator", "Offensive Coordinator", "Special Teams Coach"];
+    const DEFAULT_PLAYERS = [
+      { id: "p1", number: "72", name: "Marcus Miller", pos: "Defensive Tackle (DT)", courage: 5, speed: 3, leverage: 5, iq: 4, notes: "Strong anchor." },
+      { id: "p2", number: "21", name: "Tyrell Davis", pos: "Cornerback (CB)", courage: 5, speed: 3, leverage: 4, iq: 4, notes: "Physical tackler." },
+      { id: "p3", number: "11", name: "Jordan Hayes", pos: "Wide Receiver (WR)", courage: 3, speed: 5, leverage: 4, iq: 4, notes: "Deep threat." }
+    ];
+
+    window.appState = { coaches: [...DEFAULT_COACHES], players: [...DEFAULT_PLAYERS], feed: [], isSelectMode: false, selectedFeedIds: new Set(), searchQuery: "", sortOption: "number_asc" };
+    document.getElementById("surveyDate").value = new Date().toISOString().split("T")[0];
+
+    function getScopeRef() {
+      if (!activeOrgId) return null;
+      const orgRef = db.collection("organizations").doc(activeOrgId);
+      return activeTeamId ? orgRef.collection("teams").doc(activeTeamId) : orgRef;
+    }
+
+    async function persistSurveyState() {
+      if (!canSaveToCloud || !currentUser || !activeOrgId) return;
+      await getScopeRef().collection("apps").doc(APP_KEY).set({
+        data: { coaches: window.appState.coaches, players: window.appState.players, feed: window.appState.feed },
+        updatedBy: currentUser.uid,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+    }
+
+    window.saveCloudSnapshot = async function() {
+      if (!canSaveToCloud || !currentUser || !activeOrgId) { alert("Cloud backups require Single Team or Organization tier."); return; }
+      await getScopeRef().collection("backups").add({ appKey: APP_KEY, snapshot: { coaches: window.appState.coaches, players: window.appState.players, feed: window.appState.feed }, createdBy: currentUser.uid, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      alert("Cloud backup saved.");
+    };
+
+    window.calcPosition = (c, s, l, q) => (c >= 4 && l >= 4) ? "Nose Tackle / Interior OL" : (c >= 4 && s >= 4) ? "MLB / Edge / Lead FB" : (s >= 4 && q >= 4) ? "QB / FS / X-WR" : (c >= 4) ? "Box Safety / Nickel" : (s >= 4) ? "CB / TB / Slot" : "Developing";
+    window.openModal = (id) => { document.getElementById(id).style.display = "flex"; };
+    window.closeModal = (id) => { document.getElementById(id).style.display = "none"; };
+
+    window.renderCoachesUI = function() {
+      const sel = document.getElementById("coachSelect"), flt = document.getElementById("feedFilter"), mgr = document.getElementById("coachesManageList");
+      sel.innerHTML = '<option value="">-- Select Coach --</option>' + window.appState.coaches.map((c) => `<option value="${c}">${c}</option>`).join("");
+      flt.innerHTML = '<option value="ALL">All Coaches</option>' + window.appState.coaches.map((c) => `<option value="${c}">${c}</option>`).join("");
+      mgr.innerHTML = window.appState.coaches.map((c, i) => `<div class="manage-item"><span class="manage-item-title">${c}</span><button class="btn-action btn-danger" onclick="deleteCoach(${i})">Remove</button></div>`).join("");
+    };
+
+    window.renderManagePlayersUI = function() {
+      document.getElementById("rosterCount").textContent = window.appState.players.length;
+      const sorted = [...window.appState.players].sort((a, b) => (parseInt(a.number) || 999) - (parseInt(b.number) || 999));
+      document.getElementById("playersManageList").innerHTML = sorted.map((p) => `<div class="manage-item"><div><div class="manage-item-title"><span class="jersey-badge">#${p.number || "--"}</span><span>${p.name}</span></div><div class="manage-item-subtitle">${p.pos}</div></div><div class="manage-item-actions"><button class="btn-action" onclick="openEditPositionModal('${p.id}')">Edit</button><button class="btn-action btn-danger" onclick="deletePlayer('${p.id}')">✕</button></div></div>`).join("");
+    };
+
+    window.renderMatrix = function() {
+      const q = window.appState.searchQuery.trim().toLowerCase(), sort = window.appState.sortOption;
+      let list = window.appState.players.filter((p) => !q || (p.name + " " + (p.number || "") + " " + (p.pos || "")).toLowerCase().includes(q));
+      list.sort((a, b) => sort === "name_asc" ? a.name.localeCompare(b.name) : sort === "position" ? (a.pos || "").localeCompare(b.pos || "") : sort === "number_desc" ? (parseInt(b.number) || 0) - (parseInt(a.number) || 0) : (parseInt(a.number) || 999) - (parseInt(b.number) || 999));
+      document.getElementById("playerList").innerHTML = list.map((p) => `<div class="player-card"><div class="player-card-header"><div class="player-name-wrap"><span class="jersey-badge">#${p.number || "--"}</span><span class="player-name">${p.name}</span></div><span class="player-pos-badge">${p.pos}</span></div><div class="rec-box"><svg viewBox="0 0 24 24"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg><div><div class="rec-label">Recommended Fit</div><div class="rec-title">${calcPosition(p.courage, p.speed, p.leverage, p.iq)}</div></div></div><div class="sliders-grid">${["courage", "speed", "leverage", "iq"].map((k) => `<div class="slider-row"><div class="slider-label-row"><span>${k.toUpperCase()}</span><span class="slider-score">${p[k]}/5</span></div><input type="range" min="1" max="5" value="${p[k]}" onchange="updateScore('${p.id}','${k}',this.value)"></div>`).join("")}</div><div class="card-notes-edit-block"><div class="card-notes-label"><span>Notes</span><span class="notes-save-indicator" id="notes-saved-${p.id}">✓ Saved</span></div><textarea class="card-notes-textarea" onblur="updatePlayerNotes('${p.id}',this.value)">${p.notes || ""}</textarea></div></div>`).join("");
+    };
+
+    window.renderSummary = function() {
+      const sorted = [...window.appState.players].sort((a, b) => (parseInt(a.number) || 999) - (parseInt(b.number) || 999));
+      document.getElementById("summaryTableBody").innerHTML = sorted.map((p) => {
+        const rec = calcPosition(p.courage, p.speed, p.leverage, p.iq);
+        return `<tr><td><span class="jersey-badge">#${p.number || "--"}</span></td><td><strong>${p.name}</strong></td><td>${p.pos}</td><td><code>${p.courage}-${p.speed}-${p.leverage}-${p.iq}</code></td><td>${rec}</td><td><span class="status-badge badge-matched">Active</span></td></tr>`;
+      }).join("");
+    };
+
+    window.renderFeed = function(filter = "ALL") {
+      const list = window.appState.feed.filter((f) => filter === "ALL" || f.coach === filter);
+      document.getElementById("feedList").innerHTML = list.length ? list.map((item) => `<div class="feed-item"><div class="feed-header"><div class="feed-author-wrap"><input type="checkbox" class="feed-checkbox" ${window.appState.selectedFeedIds.has(item.id) ? "checked" : ""} onchange="handleFeedCheckboxChange('${item.id}',this.checked)"><span class="feed-author">${item.coach}</span></div><span class="feed-date">${item.date}</span></div><div class="feed-section"><span class="feed-tag tag-riser">Riser</span><div class="feed-text">${item.riser}</div></div><div class="feed-section"><span class="feed-tag tag-struggler">Struggler</span><div class="feed-text">${item.struggler}</div></div><div class="feed-section"><span class="feed-tag tag-miscast">Miscast</span><div class="feed-text">${item.miscast}</div></div><div class="feed-section"><span class="feed-tag tag-scheme">Scheme</span><div class="feed-text">${item.scheme}</div></div></div>`).join("") : '<div style="color:var(--text-muted); text-align:center; padding:30px;">No reviews yet.</div>';
+      document.querySelectorAll(".feed-checkbox").forEach((b) => { b.style.display = window.appState.isSelectMode ? "inline-block" : "none"; });
+      document.getElementById("selectedCountText").textContent = `${window.appState.selectedFeedIds.size} selected`;
+    };
+
+    window.handleMatrixSearchChange = () => { window.appState.searchQuery = document.getElementById("matrixSearchInput").value; renderMatrix(); };
+    window.handleMatrixSortChange = () => { window.appState.sortOption = document.getElementById("matrixSortSelect").value; renderMatrix(); };
+    window.updateScore = async (id, k, v) => { const p = window.appState.players.find((x) => x.id === id); if (p) { p[k] = +v; renderMatrix(); await persistSurveyState(); } };
+    window.updatePlayerNotes = async (id, txt) => { const p = window.appState.players.find((x) => x.id === id); if (p) { p.notes = txt; const el = document.getElementById(`notes-saved-${id}`); if (el) { el.style.display = "inline"; setTimeout(() => el.style.display = "none", 1500); } await persistSurveyState(); } };
+    window.openAddPlayerModal = () => openModal("addPlayerModal");
+    window.openAddCoachModal = () => openModal("addCoachModal");
+    window.openRubricModal = () => openModal("rubricModal");
+    window.openClearFeedModal = () => openModal("clearFeedModal");
+    window.openImportModal = () => openModal("importModal");
+    window.openDeleteSelectedModal = () => { document.getElementById("deleteSelectedCountPrompt").textContent = window.appState.selectedFeedIds.size; openModal("deleteSelectedModal"); };
+    window.openEditPositionModal = (id) => { const p = window.appState.players.find((x) => x.id === id); if (!p) return; editPositionPlayerId.value = p.id; editPositionPlayerName.textContent = p.name; editPlayerNumber.value = p.number || ""; editPositionCustom.value = p.pos || ""; openModal("editPositionModal"); };
+    window.saveUpdatedPosition = async () => { const p = window.appState.players.find((x) => x.id === editPositionPlayerId.value); if (p) { p.number = editPlayerNumber.value.trim(); p.pos = editPositionCustom.value.trim() || p.pos; closeModal("editPositionModal"); renderManagePlayersUI(); renderMatrix(); renderSummary(); await persistSurveyState(); } };
+    window.saveNewPlayer = async () => { const name = newPlayerName.value.trim(); if (!name) return; window.appState.players.push({ id: "p_" + Date.now(), number: newPlayerNumber.value.trim(), name, pos: newPlayerPos.value.trim() || "Athlete", courage: 3, speed: 3, leverage: 3, iq: 3, notes: "" }); newPlayerName.value = newPlayerNumber.value = newPlayerPos.value = ""; closeModal("addPlayerModal"); renderManagePlayersUI(); renderMatrix(); renderSummary(); await persistSurveyState(); };
+    window.deletePlayer = async (id) => { window.appState.players = window.appState.players.filter((p) => p.id !== id); renderManagePlayersUI(); renderMatrix(); renderSummary(); await persistSurveyState(); };
+    window.saveNewCoach = async () => { const name = newCoachName.value.trim(); if (!name) return; window.appState.coaches.push(name); newCoachName.value = ""; closeModal("addCoachModal"); renderCoachesUI(); await persistSurveyState(); };
+    window.deleteCoach = async (i) => { window.appState.coaches.splice(i, 1); renderCoachesUI(); await persistSurveyState(); };
+    window.toggleSelectMode = () => { window.appState.isSelectMode = !window.appState.isSelectMode; document.getElementById("feedSelectToolbar").style.display = window.appState.isSelectMode ? "flex" : "none"; renderFeed(feedFilter.value); };
+    window.cancelSelectMode = () => { window.appState.isSelectMode = false; window.appState.selectedFeedIds.clear(); document.getElementById("feedSelectToolbar").style.display = "none"; renderFeed(feedFilter.value); };
+    window.handleFeedCheckboxChange = (id, chk) => { if (chk) window.appState.selectedFeedIds.add(id); else window.appState.selectedFeedIds.delete(id); document.getElementById("selectedCountText").textContent = `${window.appState.selectedFeedIds.size} selected`; };
+    window.selectAllFeedItems = () => { window.appState.feed.forEach((f) => window.appState.selectedFeedIds.add(f.id)); renderFeed(feedFilter.value); };
+    window.executeDeleteSelectedFeed = async () => { window.appState.feed = window.appState.feed.filter((f) => !window.appState.selectedFeedIds.has(f.id)); cancelSelectMode(); closeModal("deleteSelectedModal"); await persistSurveyState(); };
+    window.executeClearFeed = async () => { window.appState.feed = []; closeModal("clearFeedModal"); renderFeed("ALL"); await persistSurveyState(); };
+    window.exportCompleteTeamBackup = () => { const b = new Blob([JSON.stringify(window.appState, null, 2)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `SquadOpEx_survey_${new Date().toISOString().slice(0, 10)}.json`; a.click(); };
+    window.executeImport = async () => { const f = importFileInput.files[0]; if (!f) return; const d = JSON.parse(await f.text()); if (d.coaches) window.appState.coaches = d.coaches; if (d.players) window.appState.players = d.players; if (d.feed) window.appState.feed = d.feed; closeModal("importModal"); renderCoachesUI(); renderManagePlayersUI(); renderMatrix(); renderFeed(); renderSummary(); await persistSurveyState(); };
+    window.exportSummaryCSV = () => { let csv = "Jersey #,Name,Position,Courage,Speed,Leverage,IQ,Recommended\n"; window.appState.players.forEach((p) => { csv += `"${p.number || ""}","${p.name}","${p.pos}",${p.courage},${p.speed},${p.leverage},${p.iq},"${calcPosition(p.courage, p.speed, p.leverage, p.iq)}"\n`; }); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "SquadOpEx_survey_summary.csv"; a.click(); };
+    window.refreshGeminiPrompt = () => { document.getElementById("geminiPromptBox").textContent = "Survey Summary:\n" + window.appState.players.map((p) => `#${p.number || "--"} ${p.name} (${p.pos}) -> ${calcPosition(p.courage, p.speed, p.leverage, p.iq)}`).join("\n"); };
+    window.copyGeminiPrompt = async () => { await navigator.clipboard.writeText(document.getElementById("geminiPromptBox").textContent); copyBtnText.textContent = "✓ Copied"; setTimeout(() => copyBtnText.textContent = "Copy Prompt", 2000); };
+    window.switchTab = (name) => { document.querySelectorAll(".tab-content").forEach((s) => s.classList.remove("active")); document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active")); document.getElementById("tab-" + name).classList.add("active"); const idx = ["survey", "feed", "matrix", "summary", "gemini", "manage"].indexOf(name); if (idx >= 0) document.querySelectorAll(".nav-btn")[idx].classList.add("active"); if (name === "gemini") refreshGeminiPrompt(); };
+
+    document.getElementById("surveyForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      window.appState.feed.unshift({ id: "f_" + Date.now(), coach: coachSelect.value, date: surveyDate.value, riser: inputRiser.value, struggler: inputStruggler.value, miscast: inputMiscast.value, scheme: inputScheme.value, timestamp: Date.now() });
+      e.target.reset(); surveyDate.value = new Date().toISOString().split("T")[0];
+      await persistSurveyState(); switchTab("feed"); renderFeed(feedFilter.value);
+    });
+    document.getElementById("feedFilter").addEventListener("change", (e) => renderFeed(e.target.value));
+
+    auth.onAuthStateChanged(async (user) => {
+      currentUser = user;
+      if (unsubDoc) { unsubDoc(); unsubDoc = null; }
+      const pill = document.getElementById("cloudStatus"), txt = document.getElementById("syncText");
+      if (!user) { canSaveToCloud = false; pill.classList.add("readonly"); txt.textContent = "View Only"; return; }
+      if (!activeOrgId) { const u = await db.collection("users").doc(user.uid).get(); activeOrgId = u.exists ? u.data().defaultOrgId : null; }
+      if (!activeOrgId) return;
+      const org = await db.collection("organizations").doc(activeOrgId).get();
+      const tier = org.exists ? (org.data().tier || "free") : "free";
+      canSaveToCloud = (tier === "single_team" || tier === "organization");
+      pill.classList.toggle("readonly", !canSaveToCloud);
+      txt.textContent = canSaveToCloud ? "Cloud Sync Active" : "Free Tier (No Save)";
+      unsubDoc = getScopeRef().collection("apps").doc(APP_KEY).onSnapshot((snap) => {
+        if (!snap.exists) return;
+        const d = snap.data().data;
+        if (!d) return;
+        if (d.coaches) window.appState.coaches = d.coaches;
+        if (d.players) window.appState.players = d.players;
+        if (d.feed) window.appState.feed = d.feed;
+        renderCoachesUI(); renderManagePlayersUI(); renderMatrix(); renderFeed(feedFilter.value); renderSummary();
+      });
+    });
+
+    renderCoachesUI(); renderManagePlayersUI(); renderMatrix(); renderFeed(); renderSummary();
+  </script>
+</body>
+</html>
