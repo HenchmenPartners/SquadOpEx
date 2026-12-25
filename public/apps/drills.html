@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drills &amp; Practice Planner — SquadOpEx</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Oswald', 'sans-serif'] },
+          colors: { navy: { 950: '#071120', 900: '#0B192C', 800: '#132743', 700: '#1E3E62' } }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media print {
+      @page { size: letter portrait; margin: 0.45in; }
+      body { background: #ffffff !important; color: #0f172a !important; font-size: 10pt !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .no-print { display: none !important; }
+      .circuit-section:not(:first-child) { page-break-before: always; break-before: page; }
+      .drill-card { break-inside: avoid !important; page-break-inside: avoid !important; box-shadow: none !important; border: 1.5px solid #cbd5e1 !important; margin-bottom: 10px !important; }
+      .drill-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased selection:bg-blue-600 selection:text-white">
+  <div id="runtimeErrorBanner" class="hidden bg-red-600 text-white px-4 py-3 text-sm font-bold text-center no-print"></div>
+
+  <header class="bg-gradient-to-r from-navy-950 via-navy-900 to-navy-800 text-white border-b-4 border-amber-500 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-4">
+          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 flex flex-col items-center justify-center shrink-0 shadow-md border border-amber-300/40">
+            <span class="font-display text-xl sm:text-2xl font-bold tracking-wider text-navy-950 leading-none">9U/10U</span>
+            <span class="text-[10px] font-extrabold uppercase tracking-widest text-navy-950 mt-0.5">COWBOYS</span>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-semibold tracking-wide uppercase">
+                <span>SquadOpEx Drills Suite</span><span>•</span><span>Coaching Staff Playbook</span>
+              </div>
+              <span id="headerAutoSavePill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold no-print">
+                <span id="headerAutoSaveDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="headerAutoSaveText">Connecting...</span>
+              </span>
+            </div>
+            <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white uppercase">
+              Drills &amp; Practice Playbook
+            </h1>
+            <p class="text-slate-300 text-sm mt-0.5">
+              Station-Based Practice Plan, Swappable Drills &amp; Full-Team Skill Games <span class="text-amber-400 font-semibold">(6 Circuits + 8 Full-Team Games | Illustrated Drills)</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button type="button" data-action="toggle-edit-mode" id="editModeToggleBtn" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold border border-emerald-400/50 shadow-sm transition cursor-pointer">
+            <span id="editModeLabel">Edit Mode: ON</span>
+          </button>
+          <button type="button" data-action="save-cloud-backup" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-bold transition cursor-pointer">
+            <span>☁ Backup Snapshot</span>
+          </button>
+          <button type="button" data-action="toggle-legend" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-navy-700 hover:bg-navy-800 text-slate-100 text-xs sm:text-sm font-semibold border border-slate-600 transition cursor-pointer">
+            <span>Diagram Key</span>
+          </button>
+          <button type="button" data-action="export-json" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-navy-700 hover:bg-navy-800 text-slate-100 text-xs sm:text-sm font-semibold border border-slate-600 transition cursor-pointer">
+            <span>Export JSON</span>
+          </button>
+          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-navy-700 hover:bg-navy-800 text-slate-100 text-xs sm:text-sm font-semibold border border-slate-600 transition cursor-pointer">
+            <span>Import JSON</span>
+            <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+          </label>
+          <button type="button" data-action="open-reset-modal" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-navy-700 hover:bg-red-900/80 text-slate-200 hover:text-white text-xs sm:text-sm font-semibold border border-slate-600 transition cursor-pointer">
+            <span>Reset Defaults</span>
+          </button>
+          <button type="button" data-action="print-page" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-navy-950 text-xs sm:text-sm font-extrabold shadow-md transition cursor-pointer">
+            <span>Print / Save PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="editModeBanner" class="mt-4 px-4 py-2.5 rounded-lg bg-blue-600/25 border border-blue-400/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-blue-100 no-print">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span><strong>Staff Edit Mode:</strong> Edits, swaps, duplications, and turf diagrams sync to your SquadOpEx program on paid tiers.</span>
+        </div>
+        <span id="saveToast" class="font-bold text-emerald-300">● Ready</span>
+      </div>
+
+      <div id="diagramLegend" class="hidden mt-4 pt-4 border-t border-slate-700/80 no-print">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+          <div class="flex items-center gap-2 bg-navy-950/60 px-3 py-2 rounded-lg border border-slate-700"><span class="w-4 h-4 rounded-full bg-blue-600 border-2 border-white inline-flex items-center justify-center text-[8px] font-bold">O</span><span class="text-slate-200 font-medium">Offense</span></div>
+          <div class="flex items-center gap-2 bg-navy-950/60 px-3 py-2 rounded-lg border border-slate-700"><span class="w-4 h-4 rounded-full bg-red-600 border-2 border-white inline-flex items-center justify-center text-[8px] font-bold">D</span><span class="text-slate-200 font-medium">Defense</span></div>
+          <div class="flex items-center gap-2 bg-navy-950/60 px-3 py-2 rounded-lg border border-slate-700"><span class="w-4 h-4 rounded-full bg-amber-500 text-navy-950 border border-white inline-flex items-center justify-center text-[9px] font-extrabold">C</span><span class="text-slate-200 font-medium">Coach</span></div>
+          <div class="flex items-center gap-2 bg-navy-950/60 px-3 py-2 rounded-lg border border-slate-700"><span class="w-3.5 h-3.5 bg-orange-500 rotate-45 inline-block border border-white"></span><span class="text-slate-200 font-medium">Cone</span></div>
+          <div class="flex items-center gap-2 bg-navy-950/60 px-3 py-2 rounded-lg border border-slate-700"><span class="w-5 h-3 bg-yellow-400 border border-slate-900 rounded-xs inline-block"></span><span class="text-slate-200 font-medium">Tackle Bag</span></div>
+          <div class="flex items-center gap-2 bg-navy-950/60 px-3 py-2 rounded-lg border border-slate-700"><span class="text-amber-300 font-mono font-bold">━━▶ / ┅┅▶</span><span class="text-slate-200 font-medium">Sprint / Pass</span></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div id="circuitTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:pb-0"></div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="relative flex-1 sm:w-64">
+            <input id="searchInput" type="text" placeholder="Filter drills, cues, equipment..." class="w-full pl-3 pr-8 py-1.5 text-sm bg-slate-100 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition" />
+            <button type="button" id="clearSearchBtn" data-action="clear-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-bold cursor-pointer">✕</button>
+          </div>
+          <select id="typeFilter" class="py-1.5 px-2.5 text-sm bg-slate-100 border border-slate-300 rounded-lg font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer">
+            <option value="all">All Drills (Top 5 + Alts)</option>
+            <option value="core">Top 5 Core Stations Only</option>
+            <option value="alt">Alternate Swap-Ins Only</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-navy-900">9U/10U Practice Circuit Cadence &amp; Field Management</h2>
+        <p class="text-xs sm:text-sm text-slate-600 mt-1">Run <strong>4–5 simultaneous stations</strong> (30–35 min). Click any turf diagram to customize curves, angles, and markers.</p>
+      </div>
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="text-center px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200"><div class="text-lg font-display font-bold text-navy-900 leading-none">6</div><div class="text-[10px] font-bold uppercase text-slate-500 mt-1">Circuits</div></div>
+        <div class="text-center px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200"><div id="statCoreCount" class="text-lg font-display font-bold text-blue-700 leading-none">30</div><div class="text-[10px] font-bold uppercase text-slate-500 mt-1">Core</div></div>
+        <div class="text-center px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200"><div id="statAltCount" class="text-lg font-display font-bold text-amber-600 leading-none">21</div><div class="text-[10px] font-bold uppercase text-slate-500 mt-1">Alts</div></div>
+        <div class="text-center px-3 py-1.5 rounded-lg bg-purple-50 border border-purple-200"><div id="statGamesCount" class="text-lg font-display font-bold text-purple-700 leading-none">8</div><div class="text-[10px] font-bold uppercase text-purple-700 mt-1">Games</div></div>
+      </div>
+    </div>
+  </section>
+
+  <main id="circuitsContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-10"></main>
+
+  <footer class="bg-navy-950 text-slate-400 border-t border-slate-800 mt-12 py-6 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <div class="font-semibold text-slate-300">SquadOpEx Drills • Interactive Practice Circuit &amp; Full-Team Skill Games</div>
+      <div id="footerCloudInfo">Scoped to your SquadOpEx Program</div>
+    </div>
+  </footer>
+
+  <!-- Drill & Diagram Editor Modal -->
+  <div id="drillEditorModal" class="fixed inset-0 z-50 hidden bg-navy-950/80 overflow-y-auto p-2 sm:p-4 no-print">
+    <div class="max-w-6xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-2 sm:my-6">
+      <div class="bg-navy-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-navy-700">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="px-2.5 py-1 rounded bg-amber-500 text-navy-950 text-xs font-extrabold uppercase">Playbook Studio</span>
+          <h3 id="editorModalHeading" class="font-display text-xl sm:text-2xl font-bold uppercase">Edit Drill &amp; Interactive Diagram</h3>
+          <span id="modalAutoSaveText" class="text-xs font-bold text-emerald-300">Ready</span>
+        </div>
+        <button type="button" data-action="close-drill-editor" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold cursor-pointer">✓ Done</button>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12">
+        <div class="lg:col-span-5 p-5 border-b lg:border-b-0 lg:border-r border-slate-200 space-y-4 bg-slate-50/60 max-h-[82vh] overflow-y-auto">
+          <div class="grid grid-cols-3 gap-2.5">
+            <input id="edStation" type="text" class="ed-live-field col-span-1 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg font-bold text-navy-900" />
+            <input id="edTitle" type="text" class="ed-live-field col-span-2 px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg font-bold text-slate-900" />
+          </div>
+          <div id="edSkillDisguisedWrap">
+            <label class="block text-[11px] font-extrabold uppercase text-purple-700 mb-1">Players / Skill Disguised</label>
+            <input id="edSkillDisguised" type="text" class="ed-live-field w-full px-3 py-2 text-sm bg-purple-50/60 border border-purple-300 rounded-lg font-semibold text-purple-950" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-slate-600 mb-1">Setup &amp; Equipment</label>
+            <textarea id="edSetup" rows="3" class="ed-live-field w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"></textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-slate-600 mb-1">Execution</label>
+            <textarea id="edExecution" rows="4" class="ed-live-field w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"></textarea>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-[11px] font-extrabold uppercase text-emerald-800">Coaching Cues</label>
+              <button type="button" data-action="add-coaching-point" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-bold cursor-pointer">+ Add Cue</button>
+            </div>
+            <div id="edPointsList" class="space-y-2"></div>
+          </div>
+        </div>
+        <div class="lg:col-span-7 p-5 flex flex-col justify-between bg-white">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <p id="canvasModeHint" class="text-xs text-slate-500">Drag items or lines; hold <strong>Shift</strong> to snap angles.</p>
+              <input id="edYardLabel" type="text" class="w-24 px-2 py-1 text-xs font-bold bg-slate-100 border border-slate-300 rounded text-center" />
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-200 space-y-2 text-xs">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-action="set-draw-tool" data-tool="select" class="draw-tool-btn px-2.5 py-1.5 rounded-lg bg-navy-900 text-white font-bold cursor-pointer">↖ Select</button>
+                <button type="button" data-action="set-draw-tool" data-tool="arrow" class="draw-tool-btn px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 font-bold cursor-pointer">↗ Arrow</button>
+                <button type="button" data-action="set-draw-tool" data-tool="passArc" class="draw-tool-btn px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 font-bold text-sky-700 cursor-pointer">↷ Arc</button>
+                <button type="button" data-action="set-draw-tool" data-tool="wave" class="draw-tool-btn px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 font-bold cursor-pointer">〰 Wave</button>
+                <button type="button" data-action="set-draw-tool" data-tool="block" class="draw-tool-btn px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 font-bold text-amber-800 cursor-pointer">⊣ Block</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-200">
+                <button type="button" data-action="add-shape" data-shape="cone" class="px-2 py-1 rounded-lg bg-white border border-slate-300 font-bold cursor-pointer">+ Cone</button>
+                <button type="button" data-action="add-shape" data-shape="bag" class="px-2 py-1 rounded-lg bg-white border border-slate-300 font-bold cursor-pointer">+ Bag</button>
+                <button type="button" data-action="add-shape" data-shape="ring" class="px-2 py-1 rounded-lg bg-white border border-slate-300 font-bold cursor-pointer">+ Ring</button>
+                <button type="button" data-action="add-shape" data-shape="playerO" class="px-2 py-1 rounded-lg bg-blue-600 text-white font-bold cursor-pointer">+ O</button>
+                <button type="button" data-action="add-shape" data-shape="playerD" class="px-2 py-1 rounded-lg bg-red-600 text-white font-bold cursor-pointer">+ D</button>
+                <button type="button" data-action="add-shape" data-shape="coach" class="px-2 py-1 rounded-lg bg-amber-500 text-navy-950 font-extrabold cursor-pointer">+ Coach</button>
+                <button type="button" data-action="add-shape" data-shape="zone" class="px-2 py-1 rounded-lg bg-white border border-slate-300 font-bold cursor-pointer">+ Zone</button>
+                <button type="button" data-action="add-shape" data-shape="label" class="px-2 py-1 rounded-lg bg-white border border-slate-300 font-bold cursor-pointer">+ Text</button>
+              </div>
+            </div>
+            <div class="relative rounded-xl overflow-hidden border-2 border-slate-300 bg-emerald-900">
+              <svg id="editorSvgCanvas" viewBox="0 0 320 185" class="w-full h-64 sm:h-72 touch-none select-none"></svg>
+            </div>
+            <div class="p-3 rounded-xl bg-navy-900 text-white flex flex-col gap-2 text-xs">
+              <div id="inspectorPrompt" class="text-slate-300">Click any item on the turf to edit or delete.</div>
+              <div id="inspectorControls" class="hidden flex-col gap-2 w-full">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="inspectorTypeBadge" class="px-2 py-0.5 rounded bg-amber-500 text-navy-950 font-extrabold text-[10px]">ITEM</span>
+                  <input id="inspectorLabelInput" type="text" placeholder="Label" class="w-28 px-2 py-1 rounded bg-navy-800 border border-slate-600 text-white font-bold text-xs" />
+                  <span id="inspectorAngleReadout" class="hidden px-2 py-0.5 rounded bg-navy-800 font-mono text-[11px] text-amber-300"></span>
+                  <button type="button" data-action="delete-shape" class="ml-auto px-2.5 py-1 rounded bg-red-600 text-white font-bold cursor-pointer">Delete</button>
+                </div>
+                <div id="inspectorLineControls" class="hidden flex-wrap items-center gap-2 pt-2 border-t border-slate-700">
+                  <button type="button" data-action="set-line-color" data-color="#fbbf24" class="w-5 h-5 rounded-full bg-amber-400 border border-white cursor-pointer"></button>
+                  <button type="button" data-action="set-line-color" data-color="#ffffff" class="w-5 h-5 rounded-full bg-white border border-slate-400 cursor-pointer"></button>
+                  <button type="button" data-action="set-line-color" data-color="#7dd3fc" class="w-5 h-5 rounded-full bg-sky-300 border border-white cursor-pointer"></button>
+                  <button type="button" data-action="set-line-color" data-color="#fca5a5" class="w-5 h-5 rounded-full bg-red-300 border border-white cursor-pointer"></button>
+                  <button type="button" data-action="straighten-line" class="px-2 py-0.5 rounded bg-navy-800 border border-slate-600 font-bold text-sky-300 cursor-pointer">Straighten</button>
+                  <button type="button" data-action="flip-arrow" class="px-2 py-0.5 rounded bg-navy-800 border border-slate-600 font-bold text-amber-300 cursor-pointer">⇄ Reverse</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="pt-4 mt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="undo-diagram" class="px-3 py-2 rounded-lg bg-slate-100 border border-slate-300 text-xs font-bold cursor-pointer">↶ Undo</button>
+              <button type="button" data-action="flip-diagram-horizontal" class="px-3 py-2 rounded-lg bg-slate-100 border border-slate-300 text-xs font-bold cursor-pointer">⇄ Flip L/R</button>
+              <button type="button" data-action="clear-diagram" class="px-3 py-2 rounded-lg bg-slate-100 border border-slate-300 text-xs font-bold text-red-700 cursor-pointer">Clear</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="duplicate-from-editor" class="px-3.5 py-2 rounded-lg bg-indigo-50 text-indigo-800 text-xs font-extrabold border border-indigo-200 cursor-pointer">⧉ Duplicate</button>
+              <button type="button" data-action="close-drill-editor" class="px-5 py-2 rounded-lg bg-emerald-600 text-white text-xs sm:text-sm font-extrabold cursor-pointer">✓ Done</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Circuit Header Modal -->
+  <div id="circuitHeaderModal" class="fixed inset-0 z-50 hidden bg-navy-950/80 overflow-y-auto p-4 no-print">
+    <div class="max-w-xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-10">
+      <div class="bg-navy-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-display text-xl font-bold uppercase">Edit Section Details</h3>
+        <button type="button" data-action="close-circuit-modal" class="text-slate-300 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-sm">
+        <input id="chShortName" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-bold" />
+        <input id="chTitle" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg font-bold" />
+        <input id="chStations" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+        <input id="chTiming" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+        <input id="chRatios" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+        <input id="chEquipment" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" data-action="close-circuit-modal" class="px-4 py-2 rounded-lg bg-slate-200 text-xs font-bold cursor-pointer">Cancel</button>
+        <button type="button" data-action="save-circuit-header" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-extrabold cursor-pointer">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Swap Modal -->
+  <div id="swapPickerModal" class="fixed inset-0 z-50 hidden bg-navy-950/80 overflow-y-auto p-4 no-print">
+    <div class="max-w-lg mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-12">
+      <div class="bg-navy-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-display text-xl font-bold uppercase">Swap Into Active 5</h3>
+        <button type="button" data-action="close-swap-modal" class="text-slate-300 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="swapAltTitle" class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-sm font-bold text-slate-900"></div>
+        <div id="swapCoreTargetsList" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Modal -->
+  <div id="resetConfirmModal" class="fixed inset-0 z-50 hidden bg-navy-950/80 p-4 no-print">
+    <div class="max-w-md mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 my-20">
+      <h3 class="font-display text-xl font-bold uppercase text-navy-900">Reset to Defaults?</h3>
+      <p class="text-sm text-slate-600 mt-2">Restore all 6 circuits and 8 skill games to defaults.</p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" data-action="close-reset-modal" class="px-4 py-2 rounded-lg bg-slate-200 text-xs font-bold cursor-pointer">Cancel</button>
+        <button type="button" data-action="confirm-reset" class="px-4 py-2 rounded-lg bg-red-600 text-white text-xs font-extrabold cursor-pointer">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SQUADOPEX_CONFIG = {
+      apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
+      authDomain: "squadopex-5c5f4.firebaseapp.com",
+      projectId: "squadopex-5c5f4",
+      storageBucket: "squadopex-5c5f4.firebasestorage.app",
+      messagingSenderId: "588337882692",
+      appId: "1:588337882692:web:8c07be8b94b14a83243e11",
+      measurementId: "G-ZF8JKF26R1"
+    };
+    const APP_KEY = "drills";
+
+    if (!firebase.apps.length) firebase.initializeApp(SQUADOPEX_CONFIG);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    const params = new URLSearchParams(window.location.search);
+    let activeOrgId = params.get("orgId") || null;
+    let activeTeamId = params.get("teamId") || null;
+    let currentUser = null;
+    let canSaveToCloud = false;
+    let unsubDoc = null;
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    const deepClone = (o) => JSON.parse(JSON.stringify(o));
+    const isLinearShape = (s) => Boolean(s && (s.type === "arrow" || s.type === "passArc" || s.type === "wave"));
+
+    function getLineEndpoints(s) {
+      if (s.type === "wave" && typeof s.x2 !== "number") { const w = s.w || 48; return { x1: s.x - w / 2, y1: s.y, x2: s.x + w / 2, y2: s.y }; }
+      return { x1: s.x, y1: s.y, x2: typeof s.x2 === "number" ? s.x2 : s.x + 55, y2: typeof s.y2 === "number" ? s.y2 : s.y };
+    }
+    function getLineControlPoint(s) {
+      const { x1, y1, x2, y2 } = getLineEndpoints(s);
+      if (typeof s.cx === "number" && typeof s.cy === "number") return { cx: s.cx, cy: s.cy };
+      if (s.type === "passArc") return { cx: (x1 + x2) / 2, cy: Math.min(y1, y2) - 24 };
+      return { cx: (x1 + x2) / 2, cy: (y1 + y2) / 2 };
+    }
+    const isLineCurved = (s) => { const { x1, y1, x2, y2 } = getLineEndpoints(s); const { cx, cy } = getLineControlPoint(s); return Math.hypot(cx - (x1 + x2) / 2, cy - (y1 + y2) / 2) > 2; };
+
+    function buildWavePath(x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+      const cycles = Math.max(2, Math.round(len / 14)), step = len / cycles;
+      let d = `M ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+      for (let i = 0; i < cycles; i++) {
+        const sx = x1 + ux * i * step, sy = y1 + uy * i * step, mx = x1 + ux * (i + 0.5) * step, my = y1 + uy * (i + 0.5) * step, ex = x1 + ux * (i + 1) * step, ey = y1 + uy * (i + 1) * step;
+        d += ` Q ${(sx + ux * step * 0.25 + nx * 6.5).toFixed(1)} ${(sy + uy * step * 0.25 + ny * 6.5).toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)} Q ${(mx + ux * step * 0.25 - nx * 6.5).toFixed(1)} ${(my + uy * step * 0.25 - ny * 6.5).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+      }
+      return d;
+    }
+
+    function renderDiagramSVG(diagram, opts = {}) {
+      const d = diagram || { yardLabel: "10x10 YDS", shapes: [] };
+      const interactive = Boolean(opts.interactive), selectedIdx = typeof opts.selectedIdx === "number" ? opts.selectedIdx : -1;
+      let svg = `<rect x="0" y="0" width="320" height="185" fill="#14532d"/><rect x="256" y="4" width="60" height="15" rx="3" fill="#071120" fill-opacity="0.72"/><text x="286" y="14" text-anchor="middle" fill="#fbbf24" font-family="Inter,sans-serif" font-size="8" font-weight="800">${escapeHtml(d.yardLabel || "10x10 YDS")}</text>`;
+      (d.shapes || []).forEach((s, idx) => {
+        const sel = interactive && idx === selectedIdx, attr = interactive ? `data-shape-idx="${idx}" style="cursor:grab;"` : "";
+        if (isLinearShape(s)) {
+          const { x1, y1, x2, y2 } = getLineEndpoints(s), { cx, cy } = getLineControlPoint(s);
+          const color = s.color || (s.type === "passArc" ? "#7dd3fc" : s.type === "wave" ? "#ffffff" : "#fbbf24");
+          const pathD = s.type === "wave" ? buildWavePath(x1, y1, x2, y2) : isLineCurved(s) ? `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}` : `M ${x1} ${y1} L ${x2} ${y2}`;
+          svg += `<g ${attr}>${sel ? `<path d="${pathD}" fill="none" stroke="#38bdf8" stroke-width="7" stroke-opacity="0.4"/>` : ""}<path d="${pathD}" fill="none" stroke="transparent" stroke-width="14"/><path d="${pathD}" fill="none" stroke="${color}" stroke-width="2.5" ${s.type === "passArc" ? 'stroke-dasharray="4.5,3.5"' : ""}/></g>`;
+          if (sel) svg += `<circle data-handle="start" data-shape-idx="${idx}" cx="${x1}" cy="${y1}" r="5.5" fill="#10b981" stroke="#fff" stroke-width="1.5"/><circle data-handle="curve" data-shape-idx="${idx}" cx="${cx}" cy="${cy}" r="5" fill="#38bdf8" stroke="#fff" stroke-width="1.5"/><circle data-handle="end" data-shape-idx="${idx}" cx="${x2}" cy="${y2}" r="5.5" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>`;
+        } else if (s.type === "cone") svg += `<g ${attr} transform="translate(${s.x},${s.y})"><polygon points="0,-6 6,5 -6,5" fill="#f97316" stroke="#fff" stroke-width="1.2"/></g>`;
+        else if (s.type === "bag") svg += `<g ${attr} transform="translate(${s.x},${s.y}) rotate(${s.angle || 0})"><rect x="${-(s.w || 28) / 2}" y="${-(s.h || 12) / 2}" width="${s.w || 28}" height="${s.h || 12}" rx="3" fill="#facc15" stroke="#0f172a" stroke-width="1.5"/></g>`;
+        else if (s.type === "ring") svg += `<g ${attr} transform="translate(${s.x},${s.y})"><circle r="${s.r || 15}" fill="#facc15" fill-opacity="0.2" stroke="#facc15" stroke-width="3"/></g>`;
+        else if (s.type === "zone") svg += `<g ${attr} transform="translate(${s.x},${s.y})"><rect x="${-(s.w || 70) / 2}" y="${-(s.h || 44) / 2}" width="${s.w || 70}" height="${s.h || 44}" rx="4" fill="#38bdf8" fill-opacity="0.16" stroke="#7dd3fc" stroke-dasharray="4,3"/></g>`;
+        else if (s.type === "label") svg += `<g ${attr} transform="translate(${s.x},${s.y})"><rect x="-32" y="-6.5" width="64" height="13" rx="3" fill="#071120"/><text y="2.5" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="800">${escapeHtml(s.label || "CUE")}</text></g>`;
+        else {
+          const fill = s.type === "playerO" ? "#2563eb" : s.type === "playerD" ? "#dc2626" : "#f59e0b";
+          svg += `<g ${attr} transform="translate(${s.x},${s.y})">${sel ? `<circle r="13" fill="none" stroke="#38bdf8" stroke-width="2.2"/>` : ""}<circle r="9.5" fill="${fill}" stroke="#fff" stroke-width="1.8"/><text y="3" text-anchor="middle" fill="${s.type === "coach" ? "#071120" : "#fff"}" font-size="7.5" font-weight="900">${escapeHtml(s.label || "O")}</text></g>`;
+        }
+      });
+      return interactive ? svg : `<svg viewBox="0 0 320 185" class="w-full h-44 block select-none">${svg}</svg>`;
+    }
+
+    const DEFAULT_PLAYBOOK = [
+      {
+        id: "tackling", shortName: "1. Tackling", title: "1. Tackling & Leverage Circuit", badgeColor: "bg-red-600", isGamesSection: false,
+        overview: { stations: "5 Stations", timing: "6 Min / Station", ratios: "4–5 Players / Coach", equipment: "Cones, Rings, Bags" },
+        coreDrills: [
+          { id: "t-1", station: "Station 1", isAlt: false, title: "Near-Hip Profile & Fit", setup: "5x5 yd box", execution: "Near foot, near shoulder, wrap & drive.", coachingPoints: ["Eyes up", "Cheek-to-cheek"], diagram: { yardLabel: "5x5 YDS", shapes: [{ type: "playerO", x: 185, y: 92, label: "RB" }, { type: "playerD", x: 130, y: 108, label: "T" }, { type: "arrow", x: 140, y: 104, x2: 174, y2: 95 }] } }
+        ],
+        altDrills: []
+      },
+      {
+        id: "games", shortName: "6. Skill Games", title: "6. Full-Team Skill Games", badgeColor: "bg-purple-600", isGamesSection: true,
+        overview: { stations: "Full Roster", timing: "8–10 Min", ratios: "All Active", equipment: "Cones, Balls" },
+        coreDrills: [
+          { id: "gm-1", station: "Game 1", isAlt: false, skillDisguised: "20–26 Players", title: "Sharks & Minnows", setup: "25x30 yd grid", execution: "Protect ball across grid.", coachingPoints: ["High & tight"], diagram: { yardLabel: "25x30 YDS", shapes: [{ type: "playerO", x: 70, y: 92, label: "M" }, { type: "playerD", x: 160, y: 92, label: "S" }] } }
+        ],
+        altDrills: []
+      }
+    ];
+
+    const state = { playbook: deepClone(DEFAULT_PLAYBOOK), activeTab: "all", searchQuery: "", typeFilter: "all", editMode: true, editorCtx: null, draftDiagram: null, diagramHistory: [], selectedShapeIdx: -1, draggingIdx: -1, dragMode: null, dragOffset: { x: 0, y: 0 }, activeTool: "select", editingCircuitId: null, swapCtx: null, autoSaveTimer: null };
+
+    function getScopeRef() {
+      if (!activeOrgId) return null;
+      const orgRef = db.collection("organizations").doc(activeOrgId);
+      return activeTeamId ? orgRef.collection("teams").doc(activeTeamId) : orgRef;
+    }
+
+    function setSaveStatus(msg, ok = true) {
+      document.getElementById("headerAutoSaveText").textContent = msg;
+      document.getElementById("saveToast").textContent = "● " + msg;
+      document.getElementById("headerAutoSaveDot").className = "w-2 h-2 rounded-full " + (ok ? "bg-emerald-400" : "bg-amber-400");
+    }
+
+    async function savePlaybook() {
+      if (!canSaveToCloud || !currentUser || !activeOrgId) { setSaveStatus("Free Tier — No cloud save", false); return; }
+      await getScopeRef().collection("apps").doc(APP_KEY).set({ data: { playbook: state.playbook }, updatedBy: currentUser.uid, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      setSaveStatus("Synced to SquadOpEx", true);
+    }
+
+    function scheduleAutoSave() {
+      if (!canSaveToCloud) { setSaveStatus("Free Tier — Upgrade to save", false); return; }
+      clearTimeout(state.autoSaveTimer);
+      state.autoSaveTimer = setTimeout(savePlaybook, 500);
+    }
+
+    async function createCloudBackup() {
+      if (!canSaveToCloud || !currentUser || !activeOrgId) { setSaveStatus("Free Tier — Backup disabled", false); return; }
+      await getScopeRef().collection("backups").add({ appKey: APP_KEY, snapshot: { playbook: state.playbook }, createdBy: currentUser.uid, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      setSaveStatus("Cloud backup saved", true);
+    }
+
+    function renderTabs() {
+      const el = document.getElementById("circuitTabs");
+      el.innerHTML = `<button type="button" data-action="select-tab" data-tab="all" class="px-3 py-1.5 rounded-lg text-xs font-bold ${state.activeTab === "all" ? "bg-navy-900 text-white" : "bg-slate-100 text-slate-700"}">All</button>` +
+        state.playbook.map((c) => `<button type="button" data-action="select-tab" data-tab="${c.id}" class="px-3 py-1.5 rounded-lg text-xs font-bold ${state.activeTab === c.id ? "bg-navy-900 text-white" : "bg-slate-100 text-slate-700"}">${escapeHtml(c.shortName)}</button>`).join("");
+    }
+
+    function renderCircuits() {
+      const container = document.getElementById("circuitsContainer");
+      const q = state.searchQuery.trim().toLowerCase();
+      const visible = state.playbook.filter((c) => state.activeTab === "all" || c.id === state.activeTab);
+      container.innerHTML = visible.map((circuit) => {
+        const cards = [...circuit.coreDrills.map((d, i) => ({ d, l: "coreDrills", i })), ...circuit.altDrills.map((d, i) => ({ d, l: "altDrills", i }))]
+          .filter(({ d }) => !q || (d.title + " " + d.setup + " " + d.execution).toLowerCase().includes(q));
+        return `<section class="circuit-section space-y-4">
+          <div class="bg-navy-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="font-display text-2xl font-bold uppercase">${escapeHtml(circuit.title)}</h2><p class="text-xs text-slate-300">${escapeHtml(circuit.overview.stations)} • ${escapeHtml(circuit.overview.timing)}</p></div>
+            ${state.editMode ? `<div class="flex gap-2 no-print"><button type="button" data-action="open-circuit-modal" data-circuit="${circuit.id}" class="px-3 py-1.5 rounded-lg bg-white/15 text-xs font-bold cursor-pointer">✎ Info</button><button type="button" data-action="add-new-drill" data-circuit="${circuit.id}" data-list="coreDrills" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-navy-950 text-xs font-extrabold cursor-pointer">+ Drill</button></div>` : ""}
+          </div>
+          <div class="drill-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            ${cards.map(({ d, l, i }) => `<article class="drill-card bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div data-action="open-drill-editor" data-circuit="${circuit.id}" data-drill="${d.id}" class="cursor-pointer bg-emerald-950">${renderDiagramSVG(d.diagram)}</div>
+              <div class="p-4"><span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${circuit.isGamesSection ? "bg-purple-600 text-white" : "bg-blue-700 text-white"}">${escapeHtml(d.station)}</span><h4 class="text-base font-extrabold text-navy-900 mt-1">${escapeHtml(d.title)}</h4><p class="text-xs text-slate-600 mt-1">${escapeHtml(d.execution)}</p>
+              <div class="mt-3 flex flex-wrap gap-1.5 no-print">
+                <button type="button" data-action="open-drill-editor" data-circuit="${circuit.id}" data-drill="${d.id}" class="px-2.5 py-1 rounded bg-slate-100 text-xs font-bold cursor-pointer">✎ Edit</button>
+                <button type="button" data-action="duplicate-drill" data-circuit="${circuit.id}" data-list="${l}" data-index="${i}" class="px-2.5 py-1 rounded bg-indigo-50 text-indigo-800 text-xs font-bold cursor-pointer">⧉ Duplicate</button>
+                ${l === "altDrills" ? `<button type="button" data-action="open-swap-modal" data-circuit="${circuit.id}" data-alt-index="${i}" class="px-2.5 py-1 rounded bg-amber-500 text-navy-950 text-xs font-extrabold cursor-pointer">⇄ Swap</button>` : ""}
+              </div></div>
+            </article>`).join("")}
+          </div>
+        </section>`;
+      }).join("");
+    }
+
+    function findDrill(cId, dId) {
+      const c = state.playbook.find((x) => x.id === cId); if (!c) return null;
+      let i = c.coreDrills.findIndex((d) => d.id === dId); if (i !== -1) return { c, l: "coreDrills", i, d: c.coreDrills[i] };
+      i = c.altDrills.findIndex((d) => d.id === dId); if (i !== -1) return { c, l: "altDrills", i, d: c.altDrills[i] };
+      return null;
+    }
+
+    function openDrillEditor(cId, dId) {
+      const loc = findDrill(cId, dId); if (!loc) return;
+      state.editorCtx = { cId, dId }; state.draftDiagram = deepClone(loc.d.diagram); state.diagramHistory = []; state.selectedShapeIdx = -1;
+      document.getElementById("edStation").value = loc.d.station; document.getElementById("edTitle").value = loc.d.title;
+      document.getElementById("edSkillDisguised").value = loc.d.skillDisguised || ""; document.getElementById("edSetup").value = loc.d.setup;
+      document.getElementById("edExecution").value = loc.d.execution; document.getElementById("edYardLabel").value = state.draftDiagram.yardLabel;
+      document.getElementById("edPointsList").innerHTML = (loc.d.coachingPoints || []).map((p) => `<input type="text" value="${escapeHtml(p)}" class="ed-point-input w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg" />`).join("");
+      renderEditorCanvas(); document.getElementById("drillEditorModal").classList.remove("hidden");
+    }
+
+    function renderEditorCanvas() {
+      document.getElementById("editorSvgCanvas").innerHTML = renderDiagramSVG(state.draftDiagram, { interactive: true, selectedIdx: state.selectedShapeIdx });
+    }
+
+    function syncEditor() {
+      if (!state.editorCtx) return;
+      const loc = findDrill(state.editorCtx.cId, state.editorCtx.dId); if (!loc) return;
+      loc.d.station = document.getElementById("edStation").value; loc.d.title = document.getElementById("edTitle").value;
+      loc.d.skillDisguised = document.getElementById("edSkillDisguised").value; loc.d.setup = document.getElementById("edSetup").value;
+      loc.d.execution = document.getElementById("edExecution").value;
+      loc.d.coachingPoints = Array.from(document.querySelectorAll(".ed-point-input")).map((i) => i.value).filter(Boolean);
+      state.draftDiagram.yardLabel = document.getElementById("edYardLabel").value;
+      loc.d.diagram = deepClone(state.draftDiagram);
+      renderCircuits(); scheduleAutoSave();
+    }
+
+    document.addEventListener("input", (e) => {
+      if (e.target.id === "searchInput") { state.searchQuery = e.target.value; renderCircuits(); }
+      if (e.target.closest("#drillEditorModal")) syncEditor();
+    });
+
+    document.addEventListener("click", (e) => {
+      const el = e.target.closest("[data-action]"); if (!el) return;
+      const act = el.dataset.action;
+      if (act === "toggle-edit-mode") { state.editMode = !state.editMode; document.getElementById("editModeLabel").textContent = state.editMode ? "Edit Mode: ON" : "Edit Mode: OFF"; renderCircuits(); }
+      else if (act === "save-cloud-backup") createCloudBackup();
+      else if (act === "toggle-legend") document.getElementById("diagramLegend").classList.toggle("hidden");
+      else if (act === "print-page") window.print();
+      else if (act === "select-tab") { state.activeTab = el.dataset.tab; renderTabs(); renderCircuits(); }
+      else if (act === "open-drill-editor") openDrillEditor(el.dataset.circuit, el.dataset.drill);
+      else if (act === "close-drill-editor") { syncEditor(); document.getElementById("drillEditorModal").classList.add("hidden"); state.editorCtx = null; }
+      else if (act === "duplicate-drill") {
+        const c = state.playbook.find((x) => x.id === el.dataset.circuit); if (!c) return;
+        const copy = deepClone(c[el.dataset.list][+el.dataset.index]); copy.id = "d-" + Date.now(); copy.title += " (Copy)"; copy.isAlt = !c.isGamesSection;
+        (c.isGamesSection ? c.coreDrills : c.altDrills).push(copy); renderCircuits(); scheduleAutoSave();
+      } else if (act === "add-new-drill") {
+        const c = state.playbook.find((x) => x.id === el.dataset.circuit); if (!c) return;
+        const id = "d-" + Date.now(); c.coreDrills.push({ id, station: "Station " + (c.coreDrills.length + 1), isAlt: false, title: "New Drill", setup: "10x10 yds", execution: "Coaching rep", coachingPoints: ["Focus"], diagram: { yardLabel: "10x10 YDS", shapes: [] } });
+        renderCircuits(); scheduleAutoSave(); openDrillEditor(c.id, id);
+      } else if (act === "open-circuit-modal") {
+        const c = state.playbook.find((x) => x.id === el.dataset.circuit); if (!c) return; state.editingCircuitId = c.id;
+        ["chShortName", "chTitle", "chStations", "chTiming", "chRatios", "chEquipment"].forEach((k, idx) => { document.getElementById(k).value = [c.shortName, c.title, c.overview.stations, c.overview.timing, c.overview.ratios, c.overview.equipment][idx]; });
+        document.getElementById("circuitHeaderModal").classList.remove("hidden");
+      } else if (act === "close-circuit-modal") document.getElementById("circuitHeaderModal").classList.add("hidden");
+      else if (act === "save-circuit-header") {
+        const c = state.playbook.find((x) => x.id === state.editingCircuitId); if (!c) return;
+        c.shortName = chShortName.value; c.title = chTitle.value; c.overview.stations = chStations.value; c.overview.timing = chTiming.value; c.overview.ratios = chRatios.value; c.overview.equipment = chEquipment.value;
+        document.getElementById("circuitHeaderModal").classList.add("hidden"); renderTabs(); renderCircuits(); scheduleAutoSave();
+      } else if (act === "open-swap-modal") {
+        const c = state.playbook.find((x) => x.id === el.dataset.circuit); if (!c) return;
+        state.swapCtx = { cId: c.id, altIdx: +el.dataset.altIndex };
+        document.getElementById("swapAltTitle").textContent = c.altDrills[+el.dataset.altIndex].title;
+        document.getElementById("swapCoreTargetsList").innerHTML = c.coreDrills.map((d, i) => `<button type="button" data-action="confirm-swap" data-core-index="${i}" class="w-full text-left p-3 rounded-xl bg-slate-50 border font-bold text-sm cursor-pointer">Replace ${escapeHtml(d.title)}</button>`).join("");
+        document.getElementById("swapPickerModal").classList.remove("hidden");
+      } else if (act === "close-swap-modal") document.getElementById("swapPickerModal").classList.add("hidden");
+      else if (act === "confirm-swap") {
+        const c = state.playbook.find((x) => x.id === state.swapCtx.cId); if (!c) return;
+        const ci = +el.dataset.coreIndex, ai = state.swapCtx.altIdx;
+        [c.coreDrills[ci], c.altDrills[ai]] = [c.altDrills[ai], c.coreDrills[ci]];
+        document.getElementById("swapPickerModal").classList.add("hidden"); renderCircuits(); scheduleAutoSave();
+      } else if (act === "open-reset-modal") document.getElementById("resetConfirmModal").classList.remove("hidden");
+      else if (act === "close-reset-modal") document.getElementById("resetConfirmModal").classList.add("hidden");
+      else if (act === "confirm-reset") { state.playbook = deepClone(DEFAULT_PLAYBOOK); document.getElementById("resetConfirmModal").classList.add("hidden"); renderTabs(); renderCircuits(); scheduleAutoSave(); }
+      else if (act === "export-json") {
+        const b = new Blob([JSON.stringify(state.playbook, null, 2)], { type: "application/json" }), a = document.createElement("a");
+        a.href = URL.createObjectURL(b); a.download = "SquadOpEx_drills.json"; a.click();
+      } else if (act === "add-shape" && state.draftDiagram) {
+        state.draftDiagram.shapes.push({ type: el.dataset.shape, x: 160, y: 92, label: "C" }); renderEditorCanvas(); syncEditor();
+      } else if (act === "delete-shape" && state.draftDiagram && state.selectedShapeIdx >= 0) {
+        state.draftDiagram.shapes.splice(state.selectedShapeIdx, 1); state.selectedShapeIdx = -1; renderEditorCanvas(); syncEditor();
+      } else if (act === "clear-diagram" && state.draftDiagram) { state.draftDiagram.shapes = []; renderEditorCanvas(); syncEditor(); }
+      else if (act === "flip-diagram-horizontal" && state.draftDiagram) { state.draftDiagram.shapes.forEach((s) => { s.x = 320 - s.x; }); renderEditorCanvas(); syncEditor(); }
+    });
+
+    auth.onAuthStateChanged(async (user) => {
+      currentUser = user;
+      if (unsubDoc) { unsubDoc(); unsubDoc = null; }
+      if (!user) { setSaveStatus("View Only — Sign in via Hub", false); return; }
+      if (!activeOrgId) { const u = await db.collection("users").doc(user.uid).get(); activeOrgId = u.exists ? u.data().defaultOrgId : null; }
+      if (!activeOrgId) return;
+      const org = await db.collection("organizations").doc(activeOrgId).get();
+      const tier = org.exists ? (org.data().tier || "free") : "free";
+      canSaveToCloud = (tier === "single_team" || tier === "organization");
+      setSaveStatus(canSaveToCloud ? "Cloud Sync Active" : "Free Tier — No cloud save", canSaveToCloud);
+      unsubDoc = getScopeRef().collection("apps").doc(APP_KEY).onSnapshot((snap) => {
+        if (!snap.exists) return;
+        const d = snap.data().data;
+        if (d?.playbook?.length) { state.playbook = d.playbook; renderTabs(); renderCircuits(); }
+      });
+    });
+
+    renderTabs();
+    renderCircuits();
+  </script>
+</body>
+</html>
