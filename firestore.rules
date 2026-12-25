@@ -1,22 +1,78 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function authEmailLower() {
+      return isSignedIn() && request.auth.token.email != null
+        ? request.auth.token.email.lower()
+        : "";
+    }
+
+    function isOrgOwner(orgId) {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid == request.auth.uid;
+    }
+
+    function isMember(orgId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid));
+    }
+
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
     }
 
     match /organizations/{orgId} {
-      allow read, create: if request.auth != null;
-      allow update, delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow read: if isMember(orgId);
+      allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isOrgOwner(orgId);
 
       match /members/{uid} {
-        allow read, write: if request.auth != null && request.auth.uid == uid;
+        allow read: if isMember(orgId);
+        allow create, update: if isOrgOwner(orgId)
+          || (isSignedIn() && request.auth.uid == uid && request.resource.data.role != "owner");
+        allow delete: if isOrgOwner(orgId);
+      }
+
+      match /invites/{inviteId} {
+        allow read: if isMember(orgId)
+          || (authEmailLower() != "" && resource.data.emailLower == authEmailLower());
+        allow create, delete: if isOrgOwner(orgId);
+        allow update: if isOrgOwner(orgId)
+          || (
+            authEmailLower() != ""
+            && resource.data.emailLower == authEmailLower()
+            && request.resource.data.status == "accepted"
+            && request.resource.data.acceptedBy == request.auth.uid
+          );
+      }
+
+      match /apps/{appKey} {
+        allow read, write: if isMember(orgId);
+      }
+
+      match /backups/{backupId} {
+        allow read, create: if isMember(orgId);
+        allow delete: if isOrgOwner(orgId);
       }
     }
 
+    // Enables collectionGroup("invites") queries used by app.html invite lookup
+    match /{path=**}/invites/{inviteId} {
+      allow read: if authEmailLower() != "" && resource.data.emailLower == authEmailLower();
+    }
+
     match /upgrade_requests/{reqId} {
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
-      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /support_requests/{reqId} {
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
     }
   }
 }
