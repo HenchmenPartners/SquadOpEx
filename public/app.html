@@ -58,9 +58,9 @@
       <nav id="appNavList" class="flex-1 overflow-y-auto scrollbar-thin p-2.5 space-y-1.5">
         <button data-app="playmaker" data-src="./apps/playmaker.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center space-x-2.5"><i class="fa-solid fa-football w-4"></i><span>Playmaker &amp; Wristbands</span></button>
         <button data-app="cheatsheet" data-src="./apps/cheatsheet.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5"><i class="fa-solid fa-bolt w-4 text-amber-400"></i><span>Game-Day Call Sheet</span></button>
-        <button data-app="tcdrills" data-src="./apps/tcdrills.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5"><i class="fa-solid fa-stopwatch w-4 text-sky-400"></i><span>TC Drills &amp; Practice</span></button>
+        <button data-app="drills" data-src="./apps/drills.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5"><i class="fa-solid fa-stopwatch w-4 text-sky-400"></i><span>Drills &amp; Practice</span></button>
         <button data-app="survey" data-src="./apps/survey.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5"><i class="fa-solid fa-clipboard-check w-4 text-purple-400"></i><span>Coaches Survey</span></button>
-        <button data-app="roster" data-src="./apps/roster.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5"><i class="fa-solid fa-users-gear w-4 text-teal-400"></i><span>FRoster &amp; Depth Chart</span></button>
+        <button data-app="roster" data-src="./apps/roster.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5"><i class="fa-solid fa-users-gear w-4 text-teal-400"></i><span>Roster &amp; Depth Chart</span></button>
       </nav>
 
       <div id="pendingInvitesBox" class="hidden m-2.5 p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-600/50 text-xs space-y-1.5">
@@ -79,7 +79,7 @@
               <p class="text-xs text-slate-400">Click your team to open the apps.</p>
             </div>
             <div class="flex items-center space-x-2">
-              <input id="newTeamNameInput" type="text" placeholder="e.g. 10U Cowboys" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+              <input id="newTeamNameInput" type="text" placeholder="e.g. Varsity Offense" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
               <button id="createTeamBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">+ Add Team</button>
             </div>
           </div>
@@ -123,8 +123,11 @@
       </div>
       <form id="helpRequestForm" class="space-y-3">
         <select id="helpTopicSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
-          <option value="playmaker">Playmaker</option><option value="cheatsheet">Game-Day Call Sheet</option>
-          <option value="tcdrills">TC Drills</option><option value="survey">Coaches Survey</option><option value="roster">FRoster</option>
+          <option value="playmaker">Playmaker</option>
+          <option value="cheatsheet">Game-Day Call Sheet</option>
+          <option value="drills">Drills</option>
+          <option value="survey">Coaches Survey</option>
+          <option value="roster">Roster</option>
         </select>
         <input id="helpPhoneInput" type="tel" required placeholder="Callback phone number" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
         <textarea id="helpCommentsInput" rows="4" required placeholder="Describe the problem..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></textarea>
@@ -155,13 +158,19 @@
     const normEmail = (e) => (e || "").trim().toLowerCase();
 
     function reloadFrame() {
-      const q = activeTeamId ? `?orgId=${encodeURIComponent(activeOrgId)}&teamId=${encodeURIComponent(activeTeamId)}` : `?orgId=${encodeURIComponent(activeOrgId || "")}`;
+      const q = activeTeamId
+        ? `?orgId=${encodeURIComponent(activeOrgId)}&teamId=${encodeURIComponent(activeTeamId)}`
+        : `?orgId=${encodeURIComponent(activeOrgId || "")}`;
       $("appFrame").src = `./apps/${currentApp}.html${q}`;
     }
 
     document.querySelectorAll(".app-nav-btn").forEach((btn) => btn.addEventListener("click", () => {
       currentApp = btn.dataset.app;
-      document.querySelectorAll(".app-nav-btn").forEach((b) => { b.className = b === btn ? "app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center space-x-2.5" : "app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5"; });
+      document.querySelectorAll(".app-nav-btn").forEach((b) => {
+        b.className = b === btn
+          ? "app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center space-x-2.5"
+          : "app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5";
+      });
       $("orgTeamsOverlay").classList.add("hidden");
       reloadFrame();
     }));
