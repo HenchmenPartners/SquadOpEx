@@ -34,9 +34,11 @@
   </main>
 
   <main id="adminContent" class="hidden max-w-6xl mx-auto p-5 space-y-6">
+    <div id="toastBanner" class="hidden px-4 py-2.5 rounded-xl bg-emerald-950/80 border border-emerald-600/50 text-xs text-emerald-200 font-semibold"></div>
+
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
-        <h2 class="font-bold text-sm uppercase tracking-wider text-amber-300">Pending Tier Upgrade Requests</h2>
+        <h2 class="font-bold text-sm uppercase tracking-wider text-amber-300">Tier Upgrade Requests</h2>
         <span id="reqCount" class="text-xs text-slate-400">0 requests</span>
       </div>
       <div id="requestsList" class="space-y-2 text-xs"></div>
@@ -96,9 +98,7 @@
     };
 
     if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-    const auth = firebase.auth();
-    const db = firebase.firestore();
-    const $ = (id) => document.getElementById(id);
+    const auth = firebase.auth(), db = firebase.firestore(), $ = (id) => document.getElementById(id);
 
     const TIER_LIMITS = {
       free: { maxTeams: 1, maxSeats: 1 },
@@ -106,14 +106,32 @@
       organization: { maxTeams: 999, maxSeats: 999 }
     };
 
+    function notify(msg, isErr = false) {
+      const b = $("toastBanner");
+      b.textContent = msg;
+      b.className = isErr
+        ? "px-4 py-2.5 rounded-xl bg-red-950/80 border border-red-600/50 text-xs text-red-200 font-semibold"
+        : "px-4 py-2.5 rounded-xl bg-emerald-950/80 border border-emerald-600/50 text-xs text-emerald-200 font-semibold";
+    }
+
     async function updateOrgTier(orgId, newTier) {
       const cfg = TIER_LIMITS[newTier] || TIER_LIMITS.free;
-      await db.collection("organizations").doc(orgId).update({
+      const orgRef = db.collection("organizations").doc(orgId);
+      await orgRef.set({
         tier: newTier,
         maxTeams: cfg.maxTeams,
         maxSeats: cfg.maxSeats,
+        tierUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
+      }, { merge: true });
+
+      // Propagate tier metadata to any matching upgrade requests for visibility
+      const reqs = await db.collection("upgrade_requests").where("orgId", "==", orgId).get();
+      const batch = db.batch();
+      reqs.forEach((d) => batch.update(d.ref, { appliedTier: newTier, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }));
+      await batch.commit();
+
+      notify(`Updated ${orgId} to ${newTier.replace("_", " ").toUpperCase()} across SquadOpEx.`);
       await loadDashboard();
     }
 
@@ -122,7 +140,7 @@
       const [orgsSnap, usersSnap, reqSnap] = await Promise.all([
         db.collection("organizations").get(),
         db.collection("users").get(),
-        db.collection("upgrade_requests").orderBy("createdAt", "desc").get()
+        db.collection("upgrade_requests").get()
       ]);
 
       const orgMap = {};
@@ -147,7 +165,10 @@
       }).join("");
 
       document.querySelectorAll(".tier-select").forEach((sel) => {
-        sel.addEventListener("change", () => updateOrgTier(sel.dataset.org, sel.value));
+        sel.addEventListener("change", async () => {
+          try { await updateOrgTier(sel.dataset.org, sel.value); }
+          catch (e) { notify(e.message, true); }
+        });
       });
 
       $("userCount").textContent = `${usersSnap.size} users`;
@@ -162,25 +183,43 @@
         </tr>`;
       }).join("");
 
-      $("reqCount").textContent = `${reqSnap.size} requests`;
-      $("requestsList").innerHTML = reqSnap.docs.map((doc) => {
+      const reqDocs = reqSnap.docs.sort((a, b) => (b.data().createdAt?.toMillis?.() || 0) - (a.data().createdAt?.toMillis?.() || 0));
+      $("reqCount").textContent = `${reqDocs.length} requests`;
+      $("requestsList").innerHTML = reqDocs.map((doc) => {
         const r = doc.data();
+        const status = r.status || "pending";
         return `<div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg p-3">
           <div>
-            <div class="font-bold text-white">${r.email} <span class="text-amber-300 uppercase">→ ${r.requestedTier}</span></div>
-            <div class="text-slate-400 font-mono text-[11px]">Org: ${r.orgId || "none"} · Status: ${r.status || "pending"}</div>
+            <div class="font-bold text-white">${r.email || r.uid} <span class="text-amber-300 uppercase">→ ${r.requestedTier || "free"}</span></div>
+            <div class="text-slate-400 font-mono text-[11px]">Org: ${r.orgId || "none"} · Status: <span class="text-sky-300 uppercase">${status}</span></div>
           </div>
           <div class="flex items-center space-x-2">
-            ${r.orgId ? `<button data-approve-org="${r.orgId}" data-approve-tier="${r.requestedTier}" data-req="${doc.id}" class="approve-btn px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Approve</button>` : ""}
+            <button data-proc-req="${doc.id}" class="proc-btn px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">Processing</button>
+            <button data-clear-req="${doc.id}" class="clear-btn px-2.5 py-1 rounded bg-red-950/80 hover:bg-red-900 border border-red-700/60 text-red-200 font-bold">Clear</button>
           </div>
         </div>`;
-      }).join("") || "<div class='text-slate-500'>No tier requests yet.</div>";
+      }).join("") || "<div class='text-slate-500'>No tier requests.</div>";
 
-      document.querySelectorAll(".approve-btn").forEach((btn) => {
+      document.querySelectorAll(".proc-btn").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          await updateOrgTier(btn.dataset.approveOrg, btn.dataset.approveTier);
-          await db.collection("upgrade_requests").doc(btn.dataset.req).update({ status: "approved" });
-          await loadDashboard();
+          try {
+            await db.collection("upgrade_requests").doc(btn.dataset.procReq).update({
+              status: "processing",
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            notify("Marked request as Processing.");
+            await loadDashboard();
+          } catch (e) { notify(e.message, true); }
+        });
+      });
+
+      document.querySelectorAll(".clear-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          try {
+            await db.collection("upgrade_requests").doc(btn.dataset.clearReq).delete();
+            notify("Cleared request.");
+            await loadDashboard();
+          } catch (e) { notify(e.message, true); }
         });
       });
 
