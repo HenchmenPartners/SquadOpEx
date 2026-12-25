@@ -6,140 +6,64 @@
   <title>SquadOpEx — Run Your Entire Football Program From One Hub</title>
   <style>
     :root {
-      --bg: #070b14;
-      --bg-soft: #0f172a;
-      --card: #111827;
-      --line: #1f2937;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --green: #10b981;
-      --red: #ef4444;
+      --bg: #070b14; --bg-soft: #0f172a; --card: #111827; --line: #1f2937;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6; --accent-hover: #2563eb;
+      --green: #10b981; --red: #ef4444;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.55;
-    }
+    body { margin: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; }
     a { color: inherit; text-decoration: none; }
     .wrap { max-width: 1120px; margin: 0 auto; padding: 0 1.25rem; }
-
-    nav {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(7, 11, 20, 0.88);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--line);
-    }
-    .nav-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 68px;
-      gap: 1rem;
-    }
+    nav { position: sticky; top: 0; z-index: 40; background: rgba(7, 11, 20, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 1rem; }
     .brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 800; font-size: 1.15rem; }
-    .brand-dot {
-      width: 28px; height: 28px; border-radius: 8px;
-      background: linear-gradient(135deg, #3b82f6, #10b981);
-      display: grid; place-items: center; font-size: 0.8rem; color: #fff;
-    }
+    .brand-dot { width: 32px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #3b82f6, #10b981); display: grid; place-items: center; font-size: 0.75rem; color: #fff; }
     .nav-links { display: flex; gap: 1.4rem; color: var(--muted); font-size: 0.93rem; font-weight: 500; }
     .nav-links a:hover, .nav-links button:hover { color: #fff; }
     .nav-actions { display: flex; gap: 0.6rem; align-items: center; }
-
-    button, .btn {
-      font: inherit; font-weight: 600; font-size: 0.92rem;
-      padding: 0.6rem 1.05rem; border-radius: 9px; border: 1px solid transparent;
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
-    }
+    button, .btn { font: inherit; font-weight: 600; font-size: 0.92rem; padding: 0.6rem 1.05rem; border-radius: 9px; border: 1px solid transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; }
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-primary:hover { background: var(--accent-hover); }
     .btn-ghost { background: transparent; color: var(--text); border-color: #334155; }
     .btn-ghost:hover { border-color: #64748b; background: rgba(255,255,255,0.04); }
     .btn-link { background: transparent; color: var(--muted); padding: 0; border: 0; }
     .btn-lg { padding: 0.85rem 1.45rem; font-size: 1rem; }
-
-    .hero {
-      padding: 5.5rem 0 4.5rem; text-align: center;
-      background: radial-gradient(600px circle at 50% 0%, rgba(59, 130, 246, 0.2), transparent 70%), var(--bg);
-    }
-    .pill {
-      display: inline-flex; align-items: center; gap: 0.5rem;
-      padding: 0.35rem 0.9rem; border-radius: 999px;
-      border: 1px solid #1e3a8a; background: rgba(30, 58, 138, 0.25);
-      color: #93c5fd; font-size: 0.83rem; font-weight: 600; margin-bottom: 1.5rem;
-    }
+    .hero { padding: 5.5rem 0 4.5rem; text-align: center; background: radial-gradient(600px circle at 50% 0%, rgba(59, 130, 246, 0.2), transparent 70%), var(--bg); }
+    .pill { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid #1e3a8a; background: rgba(30, 58, 138, 0.25); color: #93c5fd; font-size: 0.83rem; font-weight: 600; margin-bottom: 1.5rem; }
     .hero h1 { margin: 0 auto 1.15rem; max-width: 820px; font-size: clamp(2.25rem, 5vw, 3.8rem); line-height: 1.08; }
     .hero p { margin: 0 auto 2rem; max-width: 640px; color: var(--muted); font-size: 1.12rem; }
     .hero-cta { display: flex; gap: 0.85rem; justify-content: center; flex-wrap: wrap; }
     .hero-note { margin-top: 1.15rem; font-size: 0.85rem; color: #64748b; }
-
     section { padding: 4.5rem 0; }
     .section-head { text-align: center; max-width: 680px; margin: 0 auto 3rem; }
     .section-head h2 { font-size: clamp(1.75rem, 3.5vw, 2.4rem); margin: 0 0 0.6rem; }
     .section-head p { margin: 0; color: var(--muted); font-size: 1.02rem; }
-
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; }
-    .card {
-      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-      padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between;
-    }
-    .icon-box {
-      width: 42px; height: 42px; border-radius: 10px;
-      background: rgba(59, 130, 246, 0.14); border: 1px solid rgba(59, 130, 246, 0.3);
-      display: grid; place-items: center; font-size: 1.2rem; margin-bottom: 1rem;
-    }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; }
+    .icon-box { width: 42px; height: 42px; border-radius: 10px; background: rgba(59, 130, 246, 0.14); border: 1px solid rgba(59, 130, 246, 0.3); display: grid; place-items: center; font-size: 1.2rem; margin-bottom: 1rem; }
     .card h3 { margin: 0 0 0.5rem; font-size: 1.2rem; }
     .card p { margin: 0 0 1rem; color: var(--muted); font-size: 0.94rem; }
     .card ul { margin: 0 0 1.25rem; padding-left: 1.15rem; color: #cbd5e1; font-size: 0.89rem; }
     .card-link { color: #60a5fa; font-weight: 600; font-size: 0.9rem; }
-
     footer { border-top: 1px solid var(--line); padding: 2.25rem 0; color: #64748b; font-size: 0.88rem; }
     .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; align-items: center; }
-
-    .modal-backdrop {
-      position: fixed; inset: 0; z-index: 100;
-      background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(6px);
-      display: none; place-items: center; padding: 1rem;
-    }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(6px); display: none; place-items: center; padding: 1rem; }
     .modal-backdrop.open { display: grid; }
-    .modal {
-      background: #0f172a; border: 1px solid #334155; border-radius: 16px;
-      width: 100%; max-width: 440px; padding: 1.5rem; position: relative;
-      max-height: 92vh; overflow-y: auto;
-    }
+    .modal { background: #0f172a; border: 1px solid #334155; border-radius: 16px; width: 100%; max-width: 440px; padding: 1.5rem; position: relative; max-height: 92vh; overflow-y: auto; }
     .modal.wide { max-width: 920px; }
-    .modal-close {
-      position: absolute; top: 1rem; right: 1rem;
-      background: #1e293b; color: #cbd5e1; border: 0;
-      width: 32px; height: 32px; border-radius: 8px; padding: 0; font-size: 1.1rem;
-    }
+    .modal-close { position: absolute; top: 1rem; right: 1rem; background: #1e293b; color: #cbd5e1; border: 0; width: 32px; height: 32px; border-radius: 8px; padding: 0; font-size: 1.1rem; }
     .field { margin-bottom: 0.85rem; }
     .field label { display: block; font-size: 0.84rem; color: #cbd5e1; margin-bottom: 0.35rem; }
-    .field input {
-      width: 100%; padding: 0.65rem 0.85rem; border-radius: 8px;
-      border: 1px solid #334155; background: #070b14; color: #fff; font-size: 0.95rem;
-    }
+    .field input { width: 100%; padding: 0.65rem 0.85rem; border-radius: 8px; border: 1px solid #334155; background: #070b14; color: #fff; font-size: 0.95rem; }
     .stack { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.75rem; }
     .status { margin-top: 0.85rem; font-size: 0.88rem; color: var(--green); white-space: pre-wrap; }
     .status.err { color: var(--red); }
-
     .price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin-top: 1.25rem; }
-    .price-card {
-      background: #070b14; border: 1px solid #1f2937; border-radius: 12px;
-      padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;
-    }
+    .price-card { background: #070b14; border: 1px solid #1f2937; border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between; }
     .price-card.featured { border-color: var(--accent); }
     .price { font-size: 1.9rem; font-weight: 800; margin: 0.35rem 0 0.75rem; }
     .price small { font-size: 0.9rem; font-weight: 500; color: var(--muted); }
-
     .is-hidden { display: none !important; }
     @media (max-width: 720px) { .nav-links { display: none; } }
   </style>
@@ -156,6 +80,7 @@
         <button class="btn-link" type="button" data-open="pricing-modal">Pricing</button>
       </div>
       <div class="nav-actions">
+        <a id="nav-admin" class="btn-ghost is-hidden" href="./admin.html">Admin</a>
         <button id="nav-signin" class="btn-ghost" type="button" data-open="auth-modal">Sign In</button>
         <button id="nav-workspace" class="btn-primary is-hidden" type="button">Open Workspace</button>
         <button id="nav-start" class="btn-primary" type="button" data-open="auth-modal">Start Free</button>
@@ -172,7 +97,7 @@
         <button id="hero-start" class="btn-primary btn-lg" type="button">Launch Free Workspace</button>
         <button class="btn-ghost btn-lg" type="button" data-open="pricing-modal">View Pricing Plans</button>
       </div>
-      <div id="global-status" class="hero-note">Ready &bull; No credit card required for Free Starter</div>
+      <div id="global-status" class="hero-note">Ready &bull; Free tier lets you explore all apps (saving requires a paid tier)</div>
     </div>
   </header>
 
@@ -188,11 +113,7 @@
             <div class="icon-box">📋</div>
             <h3>Playmaker &amp; Wristbands</h3>
             <p>Drag-and-drop 11-on-11 play designer with motion-plus-route and motion-plus-block paths, formation grouping, and printable QB wristband cards.</p>
-            <ul>
-              <li>Dotted motion into solid route or T-bar block</li>
-              <li>Cloud auto-save across devices</li>
-              <li>Formation-filtered printing &amp; wristband sync</li>
-            </ul>
+            <ul><li>Dotted motion into solid route or T-bar block</li><li>Cloud auto-save on paid tiers</li><li>Formation-filtered printing &amp; wristband sync</li></ul>
           </div>
           <a class="card-link" href="https://henchmenpartners.github.io/Playmaker/" target="_blank" rel="noopener">Try Playmaker Live &rarr;</a>
         </article>
@@ -201,11 +122,7 @@
             <div class="icon-box">⚡</div>
             <h3>Game-Day Call Sheet</h3>
             <p>One-page laminatable press-box and sideline cheat sheet matched to defensive looks, situations, and exact wristband play numbers.</p>
-            <ul>
-              <li>Organized by down, distance &amp; defensive front</li>
-              <li>Editable chess-match counter combos</li>
-              <li>Fast booth-to-sideline lookup</li>
-            </ul>
+            <ul><li>Organized by down, distance &amp; defensive front</li><li>Editable chess-match counter combos</li><li>Fast booth-to-sideline lookup</li></ul>
           </div>
           <a class="card-link" href="https://henchmenpartners.github.io/Football_CheatSheet/" target="_blank" rel="noopener">Open Call Sheet Live &rarr;</a>
         </article>
@@ -214,11 +131,7 @@
             <div class="icon-box">⏱️</div>
             <h3>TC Drills &amp; Practice Planner</h3>
             <p>Run 4–5 simultaneous practice stations with setup notes, coaching cues, alternates, and interactive turf drill diagrams.</p>
-            <ul>
-              <li>Tackling, RB, OL, LB/DB, WR &amp; agility circuits</li>
-              <li>One-click drill swapping &amp; duplication</li>
-              <li>Editable vector diagrams with curve handles</li>
-            </ul>
+            <ul><li>Tackling, RB, OL, LB/DB, WR &amp; agility circuits</li><li>One-click drill swapping &amp; duplication</li><li>Editable vector diagrams with curve handles</li></ul>
           </div>
           <a class="card-link" href="https://henchmenpartners.github.io/TCDrills/" target="_blank" rel="noopener">Launch TC Drills Live &rarr;</a>
         </article>
@@ -227,11 +140,7 @@
             <div class="icon-box">📊</div>
             <h3>Coaches Survey &amp; Player Matrix</h3>
             <p>Collect weekly assistant-coach feedback and track player improvement across physical, mental, and positional attributes.</p>
-            <ul>
-              <li>Structured coaching staff evaluations</li>
-              <li>Position-fit visibility for youth rosters</li>
-              <li>Tracks weekly progress over the season</li>
-            </ul>
+            <ul><li>Structured coaching staff evaluations</li><li>Position-fit visibility for youth rosters</li><li>Tracks weekly progress over the season</li></ul>
           </div>
           <a class="card-link" href="https://henchmenpartners.github.io/CoachesSurvey/" target="_blank" rel="noopener">Open Coaches Survey &rarr;</a>
         </article>
@@ -240,11 +149,7 @@
             <div class="icon-box">🛡️</div>
             <h3>FRoster &amp; Depth Chart Planner</h3>
             <p>Keep jerseys, positions, starter/backup rotations, and game-day assignments organized without wrestling with stale spreadsheets.</p>
-            <ul>
-              <li>Clean roster &amp; depth-chart management</li>
-              <li>Built for multi-position youth tackle squads</li>
-              <li>Ready for coaching staff sharing</li>
-            </ul>
+            <ul><li>Clean roster &amp; depth-chart management</li><li>Built for multi-position youth tackle squads</li><li>Ready for coaching staff sharing</li></ul>
           </div>
           <a class="card-link" href="https://henchmenpartners.github.io/FRoster/" target="_blank" rel="noopener">Open FRoster Live &rarr;</a>
         </article>
@@ -269,14 +174,8 @@
       <h2 id="auth-title" style="margin:0 0 0.35rem;">Coach Sign In</h2>
       <p style="margin:0 0 1.15rem;color:var(--muted);font-size:0.9rem;">Access your SquadOpEx workspace or create a free starter account.</p>
       <div id="auth-out">
-        <div class="field">
-          <label for="email">Email</label>
-          <input id="email" type="email" autocomplete="email" placeholder="coach@league.org" />
-        </div>
-        <div class="field">
-          <label for="password">Password (6+ chars)</label>
-          <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" />
-        </div>
+        <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" placeholder="coach@league.org" /></div>
+        <div class="field"><label for="password">Password (6+ chars)</label><input id="password" type="password" autocomplete="current-password" placeholder="••••••••" /></div>
         <div class="stack">
           <button id="btn-signin" class="btn-primary" type="button">Sign In</button>
           <button id="btn-signup" class="btn-ghost" type="button">Create Free Account</button>
@@ -298,43 +197,40 @@
     <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="pricing-title">
       <button class="modal-close" type="button" data-close="pricing-modal">&times;</button>
       <h2 id="pricing-title" style="margin:0 0 0.35rem;">Simple Season Pricing</h2>
-      <p style="margin:0;color:var(--muted);font-size:0.94rem;">Start free. Upgrade any time via league invoice, check, or Zelle—no surprise auto-renewals.</p>
+      <p style="margin:0;color:var(--muted);font-size:0.94rem;">Explore free with no saving, or request a paid tier and we'll activate it for your program.</p>
       <div class="price-grid">
         <div class="price-card">
           <div>
-            <h3 style="margin:0;">Free Starter</h3>
+            <h3 style="margin:0;">Free Tier</h3>
             <div class="price">$0</div>
             <ul style="padding-left:1.1rem;color:var(--muted);font-size:0.9rem;">
-              <li>1 team &bull; 1 coach seat</li>
-              <li>Instant workspace provisioning</li>
-              <li>Access to all 5 core tools</li>
+              <li>Access all 5 coaching apps</li>
+              <li>Nothing saves to the cloud</li>
             </ul>
           </div>
           <button id="btn-free" class="btn-ghost" type="button" style="width:100%;">Launch Free</button>
         </div>
         <div class="price-card featured">
           <div>
-            <h3 style="margin:0;">Team Season</h3>
-            <div class="price">$199 <small>/ yr</small></div>
+            <h3 style="margin:0;">Single Team</h3>
+            <div class="price">$20 <small>/ yr</small></div>
             <ul style="padding-left:1.1rem;color:#cbd5e1;font-size:0.9rem;">
-              <li>Up to 2 teams &bull; 8 coaches</li>
-              <li>Shared staff drills &amp; surveys</li>
-              <li>Manual invoice / Zelle upgrade</li>
+              <li>1 Head Coach + up to 5 Assistants</li>
+              <li>Full cloud save &amp; backups</li>
             </ul>
           </div>
-          <button class="btn-primary" data-tier="team" type="button" style="width:100%;">Request Team Tier</button>
+          <button class="btn-primary" data-tier="single_team" type="button" style="width:100%;">Request Single Team</button>
         </div>
         <div class="price-card">
           <div>
-            <h3 style="margin:0;">League Pro</h3>
-            <div class="price">$699 <small>/ yr</small></div>
+            <h3 style="margin:0;">Organization</h3>
+            <div class="price">$80 <small>/ yr</small></div>
             <ul style="padding-left:1.1rem;color:var(--muted);font-size:0.9rem;">
-              <li>Up to 12 teams &bull; 50 coaches</li>
-              <li>Program-wide rosters &amp; playbooks</li>
-              <li>Dedicated league onboarding</li>
+              <li>Unlimited teams &amp; assistants</li>
+              <li>Multiple HCs + org team switcher</li>
             </ul>
           </div>
-          <button class="btn-ghost" data-tier="league" type="button" style="width:100%;">Request League Tier</button>
+          <button class="btn-ghost" data-tier="organization" type="button" style="width:100%;">Request Organization</button>
         </div>
       </div>
       <div id="pricing-status" class="status"></div>
@@ -342,6 +238,7 @@
   </div>
 
   <script>
+    const ADMIN_EMAIL = "menaghattas@gmail.com";
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
       authDomain: "squadopex-5c5f4.firebaseapp.com",
@@ -355,40 +252,17 @@
     const $ = (id) => document.getElementById(id);
     let activeOrgId = null;
 
-    function openModal(id) { const el = $(id); if (el) el.classList.add("open"); }
-    function closeModal(id) { const el = $(id); if (el) el.classList.remove("open"); }
+    function openModal(id) { $(id)?.classList.add("open"); }
+    function closeModal(id) { $(id)?.classList.remove("open"); }
+    function setMsg(id, msg, isErr) { const el = $(id); if (!el) return; el.textContent = msg; el.className = "status" + (isErr ? " err" : ""); }
 
-    function setMsg(id, msg, isErr) {
-      const el = $(id);
-      if (!el) return;
-      el.textContent = msg;
-      el.className = "status" + (isErr ? " err" : "");
-    }
+    document.querySelectorAll("[data-open]").forEach((el) => el.addEventListener("click", () => openModal(el.dataset.open)));
+    document.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", () => closeModal(el.dataset.close)));
+    document.querySelectorAll(".modal-backdrop").forEach((bd) => bd.addEventListener("click", (e) => { if (e.target === bd) bd.classList.remove("open"); }));
 
-    // Bind UI modals immediately so buttons work even if Firebase is slow.
-    document.querySelectorAll("[data-open]").forEach((el) => {
-      el.addEventListener("click", () => openModal(el.dataset.open));
-    });
-    document.querySelectorAll("[data-close]").forEach((el) => {
-      el.addEventListener("click", () => closeModal(el.dataset.close));
-    });
-    document.querySelectorAll(".modal-backdrop").forEach((bd) => {
-      bd.addEventListener("click", (e) => {
-        if (e.target === bd) bd.classList.remove("open");
-      });
-    });
-
-    let auth = null;
-    let db = null;
-
-    if (window.firebase) {
-      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-      auth = firebase.auth();
-      db = firebase.firestore();
-    } else {
-      setMsg("auth-status", "Firebase SDK failed to load.", true);
-      $("global-status").textContent = "Firebase SDK failed to load — check network or ad blocker.";
-    }
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
 
     async function ensureFreeOrg(user) {
       const userRef = db.collection("users").doc(user.uid);
@@ -406,111 +280,62 @@
         maxSeats: 1,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
-      batch.set(orgRef.collection("members").doc(user.uid), {
-        role: "owner",
-        email,
-        joinedAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
+      batch.set(orgRef.collection("members").doc(user.uid), { role: "owner", email, joinedAt: firebase.firestore.FieldValue.serverTimestamp() });
       batch.set(userRef, { email, defaultOrgId: orgRef.id }, { merge: true });
       await batch.commit();
       return orgRef.id;
     }
 
-    $("hero-start").onclick = () => {
-      if (auth && auth.currentUser) window.location.href = "./app.html";
-      else openModal("auth-modal");
-    };
+    $("hero-start").onclick = () => (auth.currentUser ? (window.location.href = "./app.html") : openModal("auth-modal"));
     $("nav-workspace").onclick = () => { window.location.href = "./app.html"; };
     $("btn-open").onclick = () => { window.location.href = "./app.html"; };
-    $("btn-free").onclick = () => {
-      if (auth && auth.currentUser) window.location.href = "./app.html";
-      else { closeModal("pricing-modal"); openModal("auth-modal"); }
-    };
+    $("btn-free").onclick = () => (auth.currentUser ? (window.location.href = "./app.html") : (closeModal("pricing-modal"), openModal("auth-modal")));
 
-    $("btn-signin").onclick = async () => {
-      if (!auth) return setMsg("auth-status", "Firebase not ready.", true);
-      try {
-        setMsg("auth-status", "Signing in...");
-        await auth.signInWithEmailAndPassword($("email").value.trim(), $("password").value);
-      } catch (e) { setMsg("auth-status", e.message, true); }
-    };
-
-    $("btn-signup").onclick = async () => {
-      if (!auth) return setMsg("auth-status", "Firebase not ready.", true);
-      try {
-        setMsg("auth-status", "Creating account...");
-        await auth.createUserWithEmailAndPassword($("email").value.trim(), $("password").value);
-      } catch (e) { setMsg("auth-status", e.message, true); }
-    };
-
-    $("btn-google").onclick = async () => {
-      if (!auth) return setMsg("auth-status", "Firebase not ready.", true);
-      try {
-        setMsg("auth-status", "Opening Google sign-in...");
-        await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
-      } catch (e) { setMsg("auth-status", e.message, true); }
-    };
-
-    $("btn-signout").onclick = async () => {
-      if (!auth) return;
-      try {
-        await auth.signOut();
-        setMsg("auth-status", "Signed out.");
-      } catch (e) { setMsg("auth-status", e.message, true); }
-    };
+    $("btn-signin").onclick = async () => { try { setMsg("auth-status", "Signing in..."); await auth.signInWithEmailAndPassword($("email").value.trim(), $("password").value); } catch (e) { setMsg("auth-status", e.message, true); } };
+    $("btn-signup").onclick = async () => { try { setMsg("auth-status", "Creating account..."); await auth.createUserWithEmailAndPassword($("email").value.trim(), $("password").value); } catch (e) { setMsg("auth-status", e.message, true); } };
+    $("btn-google").onclick = async () => { try { setMsg("auth-status", "Opening Google sign-in..."); await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); } catch (e) { setMsg("auth-status", e.message, true); } };
+    $("btn-signout").onclick = async () => { await auth.signOut(); setMsg("auth-status", "Signed out."); };
 
     document.querySelectorAll("button[data-tier]").forEach((btn) => {
       btn.onclick = async () => {
-        const user = auth && auth.currentUser;
-        if (!user) {
-          closeModal("pricing-modal");
-          openModal("auth-modal");
-          setMsg("auth-status", "Sign in first to request an upgrade.", true);
-          return;
-        }
+        const user = auth.currentUser;
+        if (!user) { closeModal("pricing-modal"); openModal("auth-modal"); setMsg("auth-status", "Sign in first to request an upgrade.", true); return; }
         try {
           const tier = btn.dataset.tier;
-          setMsg("pricing-status", `Submitting ${tier.toUpperCase()} request...`);
+          setMsg("pricing-status", `Submitting ${tier} request...`);
           const orgId = activeOrgId || (await ensureFreeOrg(user));
           activeOrgId = orgId;
-          await db.collection("upgrade_requests").add({
-            uid: user.uid,
-            email: user.email || "",
-            orgId,
-            requestedTier: tier,
-            status: "pending",
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          await db.collection("upgrade_requests").add({ uid: user.uid, email: user.email || "", orgId, requestedTier: tier, status: "pending", createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+          await db.collection("mail").add({
+            to: [ADMIN_EMAIL],
+            message: {
+              subject: `SquadOpEx Tier Request: ${tier} (${user.email})`,
+              text: `Coach ${user.email} (org: ${orgId}) requested ${tier}. Approve in admin.html.`
+            }
           });
-          setMsg("pricing-status", `Request received for ${tier.toUpperCase()} (org: ${orgId}). We'll follow up with invoice/Zelle details.`);
+          setMsg("pricing-status", `Request sent for ${tier}. Admin email notification queued.`);
         } catch (e) { setMsg("pricing-status", e.message, true); }
       };
     });
 
-    if (auth) {
-      auth.onAuthStateChanged(async (user) => {
-        if (!user) {
-          activeOrgId = null;
-          $("auth-out").classList.remove("is-hidden");
-          $("auth-in").classList.add("is-hidden");
-          $("nav-signin").classList.remove("is-hidden");
-          $("nav-start").classList.remove("is-hidden");
-          $("nav-workspace").classList.add("is-hidden");
-          setMsg("auth-status", "Ready");
-          return;
-        }
-        $("auth-out").classList.add("is-hidden");
-        $("auth-in").classList.remove("is-hidden");
-        $("user-email").textContent = user.email || user.uid;
-        $("nav-signin").classList.add("is-hidden");
-        $("nav-start").classList.add("is-hidden");
-        $("nav-workspace").classList.remove("is-hidden");
-        try {
-          activeOrgId = await ensureFreeOrg(user);
-          setMsg("auth-status", `Workspace ready (${activeOrgId})`);
-          $("global-status").textContent = `Signed in as ${user.email || user.uid} • Workspace ready`;
-        } catch (e) { setMsg("auth-status", e.message, true); }
-      });
-    }
+    auth.onAuthStateChanged(async (user) => {
+      const isAdmin = user && (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      $("nav-admin").classList.toggle("is-hidden", !isAdmin);
+      if (!user) {
+        activeOrgId = null;
+        $("auth-out").classList.remove("is-hidden"); $("auth-in").classList.add("is-hidden");
+        $("nav-signin").classList.remove("is-hidden"); $("nav-start").classList.remove("is-hidden"); $("nav-workspace").classList.add("is-hidden");
+        setMsg("auth-status", "Ready"); return;
+      }
+      $("auth-out").classList.add("is-hidden"); $("auth-in").classList.remove("is-hidden");
+      $("user-email").textContent = user.email || user.uid;
+      $("nav-signin").classList.add("is-hidden"); $("nav-start").classList.add("is-hidden"); $("nav-workspace").classList.remove("is-hidden");
+      try {
+        activeOrgId = await ensureFreeOrg(user);
+        setMsg("auth-status", `Workspace ready (${activeOrgId})`);
+        $("global-status").textContent = `Signed in as ${user.email || user.uid} • Workspace ready`;
+      } catch (e) { setMsg("auth-status", e.message, true); }
+    });
   </script>
 </body>
 </html>
