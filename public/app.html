@@ -21,196 +21,124 @@
   </style>
 </head>
 <body class="h-screen w-screen overflow-hidden flex flex-col bg-slate-950 text-slate-100">
-
-  <!-- Top Bar -->
   <header class="h-14 bg-slate-900 border-b border-slate-800 px-3 sm:px-5 flex items-center justify-between shrink-0 z-30">
     <div class="flex items-center space-x-3 min-w-0">
       <a href="./index.html" class="flex items-center space-x-2 shrink-0">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center text-white font-black text-xs shadow">
-          SOE
-        </div>
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center text-white font-black text-xs shadow">SOE</div>
         <span class="font-chalk text-base font-bold text-white tracking-wide">SquadOpEx</span>
       </a>
-
       <div class="hidden md:flex items-center space-x-2 pl-2 border-l border-slate-800 text-xs">
         <span class="text-slate-400">Program:</span>
-        <select id="orgSwitcherSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-emerald-300 font-semibold focus:outline-none focus:border-emerald-500">
-          <option value="">Loading...</option>
-        </select>
+        <select id="orgSwitcherSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-emerald-300 font-semibold focus:outline-none"></select>
         <span id="orgTierBadge" class="px-2 py-0.5 rounded bg-sky-950 border border-sky-700/60 text-sky-300 font-bold uppercase text-[10px]">FREE</span>
       </div>
     </div>
-
     <div class="flex items-center space-x-2">
-      <button id="staffInviteBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-xs font-bold flex items-center space-x-1.5 transition">
-        <i class="fa-solid fa-user-plus"></i>
-        <span class="hidden sm:inline">Staff &amp; Invites</span>
-      </button>
-
-      <button id="helpMeBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 text-xs font-bold flex items-center space-x-1.5 transition">
-        <i class="fa-solid fa-life-ring"></i>
-        <span>Help Me</span>
-      </button>
-
-      <button id="popoutAppBtn" type="button" class="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold items-center space-x-1.5 transition" title="Open active app in a full browser tab">
-        <i class="fa-solid fa-up-right-from-square text-sky-400"></i>
-        <span>Pop Out</span>
-      </button>
-
-      <button id="signOutBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900/70 border border-red-700/50 text-red-300 text-xs font-bold transition">
-        Sign Out
-      </button>
+      <a id="adminLinkBtn" href="./admin.html" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-extrabold">Admin</a>
+      <button id="teamsSwitchBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 text-xs font-bold">Teams</button>
+      <button id="staffInviteBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-xs font-bold">Staff &amp; Invites</button>
+      <button id="helpMeBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 text-xs font-bold">Help Me</button>
+      <button id="signOutBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900/70 border border-red-700/50 text-red-300 text-xs font-bold">Sign Out</button>
     </div>
   </header>
 
-  <!-- Main Layout -->
+  <div id="freeTierBanner" class="hidden bg-amber-950/80 border-b border-amber-600/50 px-4 py-1.5 text-xs text-amber-200 flex items-center justify-between">
+    <span><strong>Free Tier:</strong> You can open any app, but cloud saving is disabled until upgraded to Single Team ($20/yr) or Organization ($80/yr).</span>
+    <a href="./index.html#pricing-modal" class="underline font-bold text-white">Upgrade</a>
+  </div>
+
   <div class="flex-1 flex overflow-hidden">
-    <!-- App Sidebar -->
     <aside class="w-60 sm:w-64 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0">
       <div class="p-3 border-b border-slate-800">
         <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Signed In Coach</div>
         <div id="coachEmailLabel" class="text-xs font-semibold text-white truncate">Checking session...</div>
-        <div id="coachRoleLabel" class="text-[10px] text-emerald-400 font-bold uppercase mt-0.5">Role: --</div>
+        <div id="activeTeamLabel" class="text-[10px] text-sky-400 font-bold mt-0.5"></div>
       </div>
 
       <nav id="appNavList" class="flex-1 overflow-y-auto scrollbar-thin p-2.5 space-y-1.5">
-        <button data-app="playmaker" data-src="./apps/playmaker.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center space-x-2.5 shadow transition">
-          <i class="fa-solid fa-football w-4 text-center"></i>
-          <span>Playmaker &amp; Wristbands</span>
-        </button>
-        <button data-app="cheatsheet" data-src="./apps/cheatsheet.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5 border border-slate-700/70 transition">
-          <i class="fa-solid fa-bolt w-4 text-center text-amber-400"></i>
-          <span>Game-Day Call Sheet</span>
-        </button>
-        <button data-app="tcdrills" data-src="./apps/tcdrills.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5 border border-slate-700/70 transition">
-          <i class="fa-solid fa-stopwatch w-4 text-center text-sky-400"></i>
-          <span>TC Drills &amp; Practice</span>
-        </button>
-        <button data-app="survey" data-src="./apps/survey.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5 border border-slate-700/70 transition">
-          <i class="fa-solid fa-clipboard-check w-4 text-center text-purple-400"></i>
-          <span>Coaches Survey</span>
-        </button>
-        <button data-app="roster" data-src="./apps/roster.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5 border border-slate-700/70 transition">
-          <i class="fa-solid fa-users-gear w-4 text-center text-teal-400"></i>
-          <span>FRoster &amp; Depth Chart</span>
-        </button>
+        <button data-app="playmaker" data-src="./apps/playmaker.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center space-x-2.5"><i class="fa-solid fa-football w-4"></i><span>Playmaker &amp; Wristbands</span></button>
+        <button data-app="cheatsheet" data-src="./apps/cheatsheet.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5"><i class="fa-solid fa-bolt w-4 text-amber-400"></i><span>Game-Day Call Sheet</span></button>
+        <button data-app="tcdrills" data-src="./apps/tcdrills.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5"><i class="fa-solid fa-stopwatch w-4 text-sky-400"></i><span>TC Drills &amp; Practice</span></button>
+        <button data-app="survey" data-src="./apps/survey.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5"><i class="fa-solid fa-clipboard-check w-4 text-purple-400"></i><span>Coaches Survey</span></button>
+        <button data-app="roster" data-src="./apps/roster.html" class="app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5"><i class="fa-solid fa-users-gear w-4 text-teal-400"></i><span>FRoster &amp; Depth Chart</span></button>
       </nav>
 
       <div id="pendingInvitesBox" class="hidden m-2.5 p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-600/50 text-xs space-y-1.5">
-        <div class="font-bold text-emerald-300 flex items-center space-x-1.5">
-          <i class="fa-solid fa-envelope-open-text"></i>
-          <span>Pending Staff Invite</span>
-        </div>
+        <div class="font-bold text-emerald-300">Pending Staff Invite</div>
         <p id="pendingInviteText" class="text-[11px] text-slate-200"></p>
-        <button id="acceptInviteBtn" type="button" class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]">
-          Join Program
-        </button>
-      </div>
-
-      <div class="p-3 border-t border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
-        <span id="hubStatusText">Connected</span>
-        <a href="./index.html" class="text-sky-400 hover:text-sky-300 font-semibold">Landing</a>
+        <button id="acceptInviteBtn" type="button" class="w-full py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">Join Program</button>
       </div>
     </aside>
 
-    <!-- App Viewport -->
     <main class="flex-1 bg-slate-950 relative overflow-hidden">
+      <div id="orgTeamsOverlay" class="hidden absolute inset-0 z-20 bg-slate-950 p-6 overflow-y-auto">
+        <div class="max-w-4xl mx-auto space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-lg font-bold text-white font-chalk">ORGANIZATION TEAMS</h2>
+              <p class="text-xs text-slate-400">Click your team to open the apps.</p>
+            </div>
+            <div class="flex items-center space-x-2">
+              <input id="newTeamNameInput" type="text" placeholder="e.g. 10U Cowboys" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+              <button id="createTeamBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">+ Add Team</button>
+            </div>
+          </div>
+          <div id="orgTeamsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+
       <iframe id="appFrame" src="./apps/playmaker.html" class="w-full h-full border-0 block bg-slate-950" title="SquadOpEx Coaching Tool"></iframe>
     </main>
   </div>
 
-  <!-- MODAL: STAFF & INVITES -->
-  <div id="staffModal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+  <!-- Staff Modal -->
+  <div id="staffModal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-        <div>
-          <h2 class="text-base font-bold text-white font-chalk">COACHING STAFF &amp; INVITES</h2>
-          <p class="text-xs text-slate-400">Invite assistant coaches so your staff shares the same org playbook &amp; backups.</p>
-        </div>
+        <h2 class="text-base font-bold text-white font-chalk">COACHING STAFF &amp; INVITES</h2>
         <button id="closeStaffModalBtn" type="button" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
-
       <form id="inviteCoachForm" class="space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div class="sm:col-span-2">
-            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Assistant Coach Email</label>
-            <input id="inviteEmailInput" type="email" required placeholder="assistant@league.org" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Role</label>
-            <select id="inviteRoleSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-              <option value="coach">Coach</option>
-              <option value="viewer">Viewer</option>
-            </select>
-          </div>
+          <input id="inviteEmailInput" type="email" required placeholder="assistant@league.org" class="sm:col-span-2 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+          <select id="inviteRoleSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white">
+            <option value="coach">Coach</option>
+            <option value="head_coach">Head Coach</option>
+          </select>
         </div>
-        <button id="sendInviteBtn" type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
-          Send Staff Invite
-        </button>
+        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Send Staff Invite</button>
       </form>
-
-      <div id="staffStatusMsg" class="text-xs text-emerald-400 min-h-[1rem]"></div>
-
-      <div class="pt-3 border-t border-slate-800 space-y-2">
-        <div class="text-xs font-bold uppercase tracking-wider text-slate-300">Active Members</div>
-        <div id="membersList" class="space-y-1.5 text-xs text-slate-300"></div>
-      </div>
-
-      <div class="pt-3 border-t border-slate-800 space-y-2">
-        <div class="text-xs font-bold uppercase tracking-wider text-slate-300">Pending Invites</div>
-        <div id="invitesList" class="space-y-1.5 text-xs text-slate-400"></div>
-      </div>
+      <div id="staffStatusMsg" class="text-xs text-emerald-400"></div>
+      <div id="membersList" class="space-y-1.5 text-xs"></div>
+      <div id="invitesList" class="space-y-1.5 text-xs text-slate-400"></div>
     </div>
   </div>
 
-  <!-- MODAL: HELP ME CALLBACK -->
-  <div id="helpModal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4">
+  <!-- Help Me Modal -->
+  <div id="helpModal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4">
       <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-        <div>
-          <h2 class="text-base font-bold text-white font-chalk">HELP ME — REQUEST CALLBACK</h2>
-          <p class="text-xs text-slate-400">Describe what's happening and leave a phone number for a callback.</p>
-        </div>
+        <h2 class="text-base font-bold text-white font-chalk">HELP ME — REQUEST CALLBACK</h2>
         <button id="closeHelpModalBtn" type="button" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
-
       <form id="helpRequestForm" class="space-y-3">
-        <div>
-          <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Topic / Tool</label>
-          <select id="helpTopicSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
-            <option value="playmaker">Playmaker &amp; Wristbands</option>
-            <option value="cheatsheet">Game-Day Call Sheet</option>
-            <option value="tcdrills">TC Drills &amp; Practice</option>
-            <option value="survey">Coaches Survey</option>
-            <option value="roster">FRoster &amp; Depth Chart</option>
-            <option value="staff_access">Coach Invites &amp; Permissions</option>
-            <option value="billing">Tier Upgrade / Invoice</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Callback Phone Number</label>
-          <input id="helpPhoneInput" type="tel" required placeholder="(248) 555-0199" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Problem &amp; Comments</label>
-          <textarea id="helpCommentsInput" rows="4" required placeholder="What happened, which play/drill/team was affected, and best time to call..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 resize-none"></textarea>
-        </div>
-
-        <div id="helpStatusMsg" class="text-xs text-emerald-400 min-h-[1rem]"></div>
-
-        <div class="flex justify-end space-x-2 pt-2 border-t border-slate-800">
-          <button id="cancelHelpBtn" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">Cancel</button>
-          <button id="submitHelpBtn" type="submit" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">
-            Submit Callback Request
-          </button>
+        <select id="helpTopicSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+          <option value="playmaker">Playmaker</option><option value="cheatsheet">Game-Day Call Sheet</option>
+          <option value="tcdrills">TC Drills</option><option value="survey">Coaches Survey</option><option value="roster">FRoster</option>
+        </select>
+        <input id="helpPhoneInput" type="tel" required placeholder="Callback phone number" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+        <textarea id="helpCommentsInput" rows="4" required placeholder="Describe the problem..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></textarea>
+        <div id="helpStatusMsg" class="text-xs text-emerald-400"></div>
+        <div class="flex justify-end space-x-2">
+          <button id="cancelHelpBtn" type="button" class="px-4 py-2 rounded-lg bg-slate-800 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold">Submit Callback Request</button>
         </div>
       </form>
     </div>
   </div>
 
   <script>
+    const ADMIN_EMAIL = "menaghattas@gmail.com";
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
       authDomain: "squadopex-5c5f4.firebaseapp.com",
@@ -222,242 +150,124 @@
     };
 
     if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-    const auth = firebase.auth();
-    const db = firebase.firestore();
+    const auth = firebase.auth(), db = firebase.firestore(), $ = (id) => document.getElementById(id);
+    let currentUser = null, activeOrgId = null, activeOrgTier = "free", activeTeamId = null, activeInviteDoc = null, currentApp = "playmaker";
+    const normEmail = (e) => (e || "").trim().toLowerCase();
 
-    const $ = (id) => document.getElementById(id);
-    let currentUser = null;
-    let activeOrgId = null;
-    let activeInviteDoc = null;
-
-    function normEmail(email) {
-      return (email || "").trim().toLowerCase();
+    function reloadFrame() {
+      const q = activeTeamId ? `?orgId=${encodeURIComponent(activeOrgId)}&teamId=${encodeURIComponent(activeTeamId)}` : `?orgId=${encodeURIComponent(activeOrgId || "")}`;
+      $("appFrame").src = `./apps/${currentApp}.html${q}`;
     }
 
-    function setActiveApp(appKey, src) {
-      document.querySelectorAll(".app-nav-btn").forEach((btn) => {
-        const active = btn.dataset.app === appKey;
-        btn.className = active
-          ? "app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center space-x-2.5 shadow transition"
-          : "app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5 border border-slate-700/70 transition";
-      });
-      $("appFrame").src = src;
-      $("helpTopicSelect").value = appKey;
+    document.querySelectorAll(".app-nav-btn").forEach((btn) => btn.addEventListener("click", () => {
+      currentApp = btn.dataset.app;
+      document.querySelectorAll(".app-nav-btn").forEach((b) => { b.className = b === btn ? "app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center space-x-2.5" : "app-nav-btn w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs flex items-center space-x-2.5"; });
+      $("orgTeamsOverlay").classList.add("hidden");
+      reloadFrame();
+    }));
+
+    $("teamsSwitchBtn").addEventListener("click", async () => { $("orgTeamsOverlay").classList.toggle("hidden"); await loadTeams(); });
+    $("signOutBtn").addEventListener("click", async () => { await auth.signOut(); window.location.href = "./index.html"; });
+
+    async function loadTeams() {
+      if (!activeOrgId) return;
+      const snap = await db.collection("organizations").doc(activeOrgId).collection("teams").get();
+      $("orgTeamsGrid").innerHTML = snap.docs.map((d) => `<button data-team-id="${d.id}" data-team-name="${d.data().name || d.id}" class="team-card text-left p-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 transition"><div class="font-bold text-white text-sm">${d.data().name || d.id}</div><div class="text-[11px] text-emerald-400 mt-1">Click to open apps &rarr;</div></button>`).join("") || "<div class='text-xs text-slate-400'>No teams yet. Add your first team above.</div>";
+      document.querySelectorAll(".team-card").forEach((card) => card.addEventListener("click", () => {
+        activeTeamId = card.dataset.teamId;
+        $("activeTeamLabel").textContent = `Team: ${card.dataset.teamName}`;
+        $("orgTeamsOverlay").classList.add("hidden");
+        reloadFrame();
+      }));
     }
 
-    document.querySelectorAll(".app-nav-btn").forEach((btn) => {
-      btn.addEventListener("click", () => setActiveApp(btn.dataset.app, btn.dataset.src));
+    $("createTeamBtn").addEventListener("click", async () => {
+      const name = $("newTeamNameInput").value.trim();
+      if (!name || !activeOrgId || activeOrgTier !== "organization") return;
+      const ref = await db.collection("organizations").doc(activeOrgId).collection("teams").add({ name, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      $("newTeamNameInput").value = "";
+      activeTeamId = ref.id;
+      $("activeTeamLabel").textContent = `Team: ${name}`;
+      $("orgTeamsOverlay").classList.add("hidden");
+      await loadTeams();
+      reloadFrame();
     });
-
-    $("popoutAppBtn").addEventListener("click", () => {
-      const src = $("appFrame").src;
-      if (src) window.open(src, "_blank", "noopener");
-    });
-
-    $("signOutBtn").addEventListener("click", async () => {
-      await auth.signOut();
-      window.location.href = "./index.html";
-    });
-
-    async function loadOrgsForUser(user) {
-      const userRef = db.collection("users").doc(user.uid);
-      const userSnap = await userRef.get();
-      const orgIds = new Set();
-
-      if (userSnap.exists && userSnap.data().defaultOrgId) {
-        orgIds.add(userSnap.data().defaultOrgId);
-      }
-
-      // Check for pending invites matching this coach's email
-      const emailLower = normEmail(user.email);
-      activeInviteDoc = null;
-      $("pendingInvitesBox").classList.add("hidden");
-      if (emailLower) {
-        const invSnap = await db.collectionGroup("invites")
-          .where("emailLower", "==", emailLower)
-          .where("status", "==", "pending")
-          .limit(1)
-          .get();
-        if (!invSnap.empty) {
-          const doc = invSnap.docs[0];
-          const parentOrgId = doc.ref.parent.parent.id;
-          if (!orgIds.has(parentOrgId)) {
-            activeInviteDoc = { ref: doc.ref, orgId: parentOrgId, data: doc.data() };
-            $("pendingInviteText").textContent = `Invited to ${doc.data().orgName || parentOrgId} as ${doc.data().role || "coach"}.`;
-            $("pendingInvitesBox").classList.remove("hidden");
-          } else {
-            orgIds.add(parentOrgId);
-          }
-        }
-      }
-
-      const select = $("orgSwitcherSelect");
-      select.innerHTML = "";
-
-      for (const id of orgIds) {
-        const orgSnap = await db.collection("organizations").doc(id).get();
-        if (!orgSnap.exists) continue;
-        const opt = document.createElement("option");
-        opt.value = id;
-        opt.textContent = orgSnap.data().name || id;
-        opt.dataset.tier = orgSnap.data().tier || "free";
-        select.appendChild(opt);
-      }
-
-      const preferred = (userSnap.exists && userSnap.data().defaultOrgId && orgIds.has(userSnap.data().defaultOrgId))
-        ? userSnap.data().defaultOrgId
-        : Array.from(orgIds)[0];
-
-      if (preferred) {
-        select.value = preferred;
-        await selectOrg(preferred, user);
-      } else {
-        $("hubStatusText").textContent = "No program";
-      }
-    }
 
     async function selectOrg(orgId, user) {
-      activeOrgId = orgId;
-      await db.collection("users").doc(user.uid).set({
-        email: user.email || "",
-        defaultOrgId: orgId
-      }, { merge: true });
-
+      activeOrgId = orgId; activeTeamId = null;
+      await db.collection("users").doc(user.uid).set({ email: user.email || "", defaultOrgId: orgId }, { merge: true });
       const orgSnap = await db.collection("organizations").doc(orgId).get();
-      if (orgSnap.exists) {
-        $("orgTierBadge").textContent = (orgSnap.data().tier || "free").toUpperCase();
-      }
-
-      const memSnap = await db.collection("organizations").doc(orgId).collection("members").doc(user.uid).get();
-      const role = memSnap.exists ? memSnap.data().role : "member";
-      $("coachRoleLabel").textContent = `Role: ${role}`;
-      $("hubStatusText").textContent = `Org: ${orgId.slice(0, 8)}...`;
-
-      // Reload active iframe so apps read the updated defaultOrgId
-      const frame = $("appFrame");
-      frame.src = frame.src;
+      activeOrgTier = orgSnap.exists ? (orgSnap.data().tier || "free") : "free";
+      $("orgTierBadge").textContent = activeOrgTier.toUpperCase();
+      $("freeTierBanner").classList.toggle("hidden", activeOrgTier !== "free");
+      $("teamsSwitchBtn").classList.toggle("hidden", activeOrgTier !== "organization");
+      if (activeOrgTier === "organization") { $("orgTeamsOverlay").classList.remove("hidden"); await loadTeams(); }
+      else { $("orgTeamsOverlay").classList.add("hidden"); $("activeTeamLabel").textContent = ""; reloadFrame(); }
     }
 
-    $("orgSwitcherSelect").addEventListener("change", async (e) => {
-      if (currentUser && e.target.value) await selectOrg(e.target.value, currentUser);
-    });
+    async function loadOrgsForUser(user) {
+      const uSnap = await db.collection("users").doc(user.uid).get();
+      const orgIds = new Set(uSnap.exists && uSnap.data().defaultOrgId ? [uSnap.data().defaultOrgId] : []);
+      const emailLower = normEmail(user.email);
+      activeInviteDoc = null; $("pendingInvitesBox").classList.add("hidden");
+      if (emailLower) {
+        const invSnap = await db.collectionGroup("invites").where("emailLower", "==", emailLower).where("status", "==", "pending").limit(1).get();
+        if (!invSnap.empty) {
+          const doc = invSnap.docs[0], parentOrgId = doc.ref.parent.parent.id;
+          if (!orgIds.has(parentOrgId)) { activeInviteDoc = { ref: doc.ref, orgId: parentOrgId, data: doc.data() }; $("pendingInviteText").textContent = `Invited to ${doc.data().orgName || parentOrgId}.`; $("pendingInvitesBox").classList.remove("hidden"); }
+          else orgIds.add(parentOrgId);
+        }
+      }
+      const sel = $("orgSwitcherSelect"); sel.innerHTML = "";
+      for (const id of orgIds) { const s = await db.collection("organizations").doc(id).get(); if (s.exists) sel.innerHTML += `<option value="${id}">${s.data().name || id}</option>`; }
+      const preferred = (uSnap.exists && orgIds.has(uSnap.data().defaultOrgId)) ? uSnap.data().defaultOrgId : Array.from(orgIds)[0];
+      if (preferred) { sel.value = preferred; await selectOrg(preferred, user); }
+    }
 
+    $("orgSwitcherSelect").addEventListener("change", async (e) => { if (currentUser && e.target.value) await selectOrg(e.target.value, currentUser); });
     $("acceptInviteBtn").addEventListener("click", async () => {
       if (!currentUser || !activeInviteDoc) return;
-      const { ref, orgId, data } = activeInviteDoc;
-      const emailLower = normEmail(currentUser.email);
-      const batch = db.batch();
-      batch.set(db.collection("organizations").doc(orgId).collection("members").doc(currentUser.uid), {
-        role: data.role || "coach",
-        email: currentUser.email || "",
-        emailLower,
-        joinedAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
+      const { ref, orgId, data } = activeInviteDoc, batch = db.batch();
+      batch.set(db.collection("organizations").doc(orgId).collection("members").doc(currentUser.uid), { role: data.role || "coach", email: currentUser.email || "", emailLower: normEmail(currentUser.email), joinedAt: firebase.firestore.FieldValue.serverTimestamp() });
       batch.update(ref, { status: "accepted", acceptedBy: currentUser.uid });
-      batch.set(db.collection("users").doc(currentUser.uid), {
-        email: currentUser.email || "",
-        defaultOrgId: orgId
-      }, { merge: true });
-      await batch.commit();
-      await loadOrgsForUser(currentUser);
+      batch.set(db.collection("users").doc(currentUser.uid), { email: currentUser.email || "", defaultOrgId: orgId }, { merge: true });
+      await batch.commit(); await loadOrgsForUser(currentUser);
     });
 
-    // Staff & Invites Modal
-    async function refreshStaffModal() {
-      if (!activeOrgId) return;
-      const memSnap = await db.collection("organizations").doc(activeOrgId).collection("members").get();
-      $("membersList").innerHTML = memSnap.docs.map((d) => {
-        const m = d.data();
-        return `<div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2">
-          <span class="text-white font-medium">${m.email || d.id}</span>
-          <span class="uppercase text-[10px] font-bold text-emerald-400">${m.role || "coach"}</span>
-        </div>`;
-      }).join("") || "<div class='text-slate-500'>No members found.</div>";
-
-      const invSnap = await db.collection("organizations").doc(activeOrgId).collection("invites").get();
-      $("invitesList").innerHTML = invSnap.docs.map((d) => {
-        const inv = d.data();
-        return `<div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2">
-          <span>${inv.email} <span class="text-slate-500">(${inv.role})</span></span>
-          <span class="uppercase text-[10px] font-bold text-amber-400">${inv.status || "pending"}</span>
-        </div>`;
-      }).join("") || "<div class='text-slate-500'>No invites sent yet.</div>";
-    }
-
     $("staffInviteBtn").addEventListener("click", async () => {
-      $("staffStatusMsg").textContent = "";
       $("staffModal").classList.remove("hidden");
-      await refreshStaffModal();
+      if (!activeOrgId) return;
+      const [mSnap, iSnap] = await Promise.all([db.collection("organizations").doc(activeOrgId).collection("members").get(), db.collection("organizations").doc(activeOrgId).collection("invites").get()]);
+      $("membersList").innerHTML = mSnap.docs.map((d) => `<div class="flex justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2"><span>${d.data().email || d.id}</span><span class="uppercase text-emerald-400 font-bold">${d.data().role || "coach"}</span></div>`).join("");
+      $("invitesList").innerHTML = iSnap.docs.map((d) => `<div class="flex justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2"><span>${d.data().email} (${d.data().role})</span><span class="uppercase text-amber-400 font-bold">${d.data().status}</span></div>`).join("");
     });
     $("closeStaffModalBtn").addEventListener("click", () => $("staffModal").classList.add("hidden"));
 
     $("inviteCoachForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!currentUser || !activeOrgId) return;
-      const email = $("inviteEmailInput").value.trim();
-      const role = $("inviteRoleSelect").value;
+      e.preventDefault(); if (!currentUser || !activeOrgId) return;
+      const email = $("inviteEmailInput").value.trim(), role = $("inviteRoleSelect").value;
       const orgSnap = await db.collection("organizations").doc(activeOrgId).get();
-      const orgName = orgSnap.exists ? orgSnap.data().name : activeOrgId;
-
-      try {
-        await db.collection("organizations").doc(activeOrgId).collection("invites").add({
-          email,
-          emailLower: normEmail(email),
-          role,
-          orgName,
-          status: "pending",
-          invitedBy: currentUser.uid,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-        $("inviteEmailInput").value = "";
-        $("staffStatusMsg").textContent = `Invite saved for ${email}. Have them sign in with that email to join.`;
-        await refreshStaffModal();
-      } catch (err) {
-        $("staffStatusMsg").textContent = err.message;
-      }
+      await db.collection("organizations").doc(activeOrgId).collection("invites").add({ email, emailLower: normEmail(email), role, orgName: orgSnap.exists ? orgSnap.data().name : activeOrgId, status: "pending", invitedBy: currentUser.uid, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      $("inviteEmailInput").value = ""; $("staffStatusMsg").textContent = `Invite sent to ${email}.`;
     });
 
-    // Help Me Callback Modal
-    $("helpMeBtn").addEventListener("click", () => {
-      $("helpStatusMsg").textContent = "";
-      $("helpModal").classList.remove("hidden");
-    });
+    $("helpMeBtn").addEventListener("click", () => { $("helpStatusMsg").textContent = ""; $("helpModal").classList.remove("hidden"); });
     $("closeHelpModalBtn").addEventListener("click", () => $("helpModal").classList.add("hidden"));
     $("cancelHelpBtn").addEventListener("click", () => $("helpModal").classList.add("hidden"));
 
     $("helpRequestForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!currentUser) return;
-      const topic = $("helpTopicSelect").value;
-      const phone = $("helpPhoneInput").value.trim();
-      const comments = $("helpCommentsInput").value.trim();
-
-      try {
-        await db.collection("support_requests").add({
-          uid: currentUser.uid,
-          email: currentUser.email || "",
-          orgId: activeOrgId || "",
-          topic,
-          phone,
-          comments,
-          status: "open",
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-        $("helpPhoneInput").value = "";
-        $("helpCommentsInput").value = "";
-        $("helpStatusMsg").textContent = "Callback request submitted. We will reach out to your phone number.";
-      } catch (err) {
-        $("helpStatusMsg").textContent = err.message;
-      }
+      e.preventDefault(); if (!currentUser) return;
+      const topic = $("helpTopicSelect").value, phone = $("helpPhoneInput").value.trim(), comments = $("helpCommentsInput").value.trim();
+      await db.collection("support_requests").add({ uid: currentUser.uid, email: currentUser.email || "", orgId: activeOrgId || "", topic, phone, comments, status: "open", createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      await db.collection("mail").add({ to: [ADMIN_EMAIL], message: { subject: `SquadOpEx Callback: ${phone} (${currentUser.email})`, text: `Topic: ${topic}\nPhone: ${phone}\nOrg: ${activeOrgId}\nComments: ${comments}` } });
+      $("helpPhoneInput").value = ""; $("helpCommentsInput").value = ""; $("helpStatusMsg").textContent = "Callback request submitted.";
     });
 
     auth.onAuthStateChanged(async (user) => {
-      if (!user) {
-        window.location.href = "./index.html";
-        return;
-      }
+      if (!user) { window.location.href = "./index.html"; return; }
       currentUser = user;
       $("coachEmailLabel").textContent = user.email || user.uid;
+      $("adminLinkBtn").classList.toggle("hidden", normEmail(user.email) !== ADMIN_EMAIL);
       await loadOrgsForUser(user);
     });
   </script>
