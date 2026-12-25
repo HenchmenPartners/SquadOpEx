@@ -3,59 +3,540 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>SquadOpex</title>
+  <title>SquadOpex — Run Your Entire Football Program From One Hub</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; background: #f8fafc; color: #0f172a; }
-    .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
-    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
-    input, button { padding: 0.6rem 0.9rem; border-radius: 8px; border: 1px solid #94a3b8; font-size: 0.95rem; }
-    button { background: #1d4ed8; color: #fff; border: 0; font-weight: 600; cursor: pointer; }
-    button.alt { background: #e2e8f0; color: #0f172a; }
-    #status { margin-top: 0.75rem; font-weight: 600; color: #0f766e; white-space: pre-wrap; }
-    #status.err { color: #b91c1c; }
+    :root {
+      --bg: #070b14;
+      --bg-soft: #0f172a;
+      --card: #111827;
+      --line: #1f2937;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 1.25rem; }
+
+    /* Nav */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(7, 11, 20, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #3b82f6, #10b981);
+      display: grid;
+      place-items: center;
+      font-size: 0.8rem;
+      color: #fff;
+    }
+    .nav-links { display: flex; gap: 1.4rem; color: var(--muted); font-size: 0.93rem; font-weight: 500; }
+    .nav-links a:hover, .nav-links button:hover { color: #fff; }
+    .nav-actions { display: flex; gap: 0.6rem; align-items: center; }
+
+    /* Buttons */
+    button, .btn {
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 0.6rem 1.05rem;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    button:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost { background: transparent; color: var(--text); border-color: #334155; }
+    .btn-ghost:hover { border-color: #64748b; background: rgba(255,255,255,0.04); }
+    .btn-link { background: transparent; color: var(--muted); padding: 0; border: 0; }
+    .btn-lg { padding: 0.85rem 1.45rem; font-size: 1rem; }
+
+    /* Hero */
+    .hero {
+      padding: 5.5rem 0 4.5rem;
+      text-align: center;
+      background:
+        radial-gradient(600px circle at 50% 0%, rgba(59, 130, 246, 0.2), transparent 70%),
+        var(--bg);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid #1e3a8a;
+      background: rgba(30, 58, 138, 0.25);
+      color: #93c5fd;
+      font-size: 0.83rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+    }
+    .hero h1 {
+      margin: 0 auto 1.15rem;
+      max-width: 820px;
+      font-size: clamp(2.25rem, 5vw, 3.8rem);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+    }
+    .hero p {
+      margin: 0 auto 2rem;
+      max-width: 640px;
+      color: var(--muted);
+      font-size: 1.12rem;
+    }
+    .hero-cta { display: flex; gap: 0.85rem; justify-content: center; flex-wrap: wrap; }
+    .hero-note { margin-top: 1.15rem; font-size: 0.85rem; color: #64748b; }
+
+    /* Section */
+    section { padding: 4.5rem 0; }
+    .section-head { text-align: center; max-width: 680px; margin: 0 auto 3rem; }
+    .section-head h2 { font-size: clamp(1.75rem, 3.5vw, 2.4rem); margin: 0 0 0.6rem; letter-spacing: -0.02em; }
+    .section-head p { margin: 0; color: var(--muted); font-size: 1.02rem; }
+
+    /* Tool Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: #334155; transform: translateY(-2px); }
+    .icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+      margin-bottom: 1rem;
+    }
+    .card h3 { margin: 0 0 0.5rem; font-size: 1.2rem; }
+    .card p { margin: 0 0 1rem; color: var(--muted); font-size: 0.94rem; }
+    .card ul { margin: 0 0 1.25rem; padding-left: 1.15rem; color: #cbd5e1; font-size: 0.89rem; }
+    .card ul li { margin-bottom: 0.3rem; }
+    .card-link {
+      color: #60a5fa;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .card-link:hover { color: #93c5fd; }
+
+    /* Compare */
+    .compare-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.94rem; }
+    th, td { padding: 0.95rem 1.2rem; border-bottom: 1px solid var(--line); }
+    th { background: rgba(255,255,255,0.03); color: #e2e8f0; font-weight: 700; }
+    td { color: var(--muted); }
+    td:nth-child(2) { color: #f8fafc; font-weight: 600; }
+    .yes { color: var(--green); }
+    .mid { color: #fbbf24; }
+    tr:last-child td { border-bottom: 0; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 2.25rem 0;
+      color: #64748b;
+      font-size: 0.88rem;
+    }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; align-items: center; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+    }
+    .modal {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 440px;
+      padding: 1.5rem;
+      position: relative;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .modal.wide { max-width: 920px; }
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      padding: 0;
+      font-size: 1.1rem;
+    }
+    .field { margin-bottom: 0.85rem; }
+    .field label { display: block; font-size: 0.84rem; color: #cbd5e1; margin-bottom: 0.35rem; font-weight: 500; }
+    .field input {
+      width: 100%;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #070b14;
+      color: #fff;
+      font-size: 0.95rem;
+    }
+    .stack { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.75rem; }
+    .status {
+      margin-top: 0.85rem;
+      font-size: 0.88rem;
+      color: var(--green);
+      font-weight: 500;
+      white-space: pre-wrap;
+    }
+    .status.err { color: var(--red); }
+
+    .price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+    .price-card {
+      background: #070b14;
+      border: 1px solid #1f2937;
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .price-card.featured { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(59,130,246,0.3); }
+    .price { font-size: 1.9rem; font-weight: 800; margin: 0.35rem 0 0.75rem; }
+    .price small { font-size: 0.9rem; font-weight: 500; color: var(--muted); }
+
     [hidden] { display: none !important; }
+    @media (max-width: 720px) { .nav-links { display: none; } }
   </style>
   <script defer src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/11.0.2/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
-  <h1>SquadOpex</h1>
-
-  <div class="card">
-    <div id="auth-out" class="row">
-      <input id="email" type="email" placeholder="coach@league.org" />
-      <input id="password" type="password" placeholder="Password (6+ chars)" />
-      <button id="btn-signin" type="button">Sign In</button>
-      <button id="btn-signup" class="alt" type="button">Create Account</button>
-      <button id="btn-google" class="alt" type="button">Google Sign-In</button>
+  <nav>
+    <div class="wrap nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-dot">SO</span>
+        SquadOpex
+      </a>
+      <div class="nav-links">
+        <a href="#tools">Coaching Suite</a>
+        <a href="#compare">Why SquadOpex</a>
+        <button class="btn-link" type="button" data-open="pricing-modal">Pricing</button>
+      </div>
+      <div class="nav-actions">
+        <button id="nav-signin" class="btn-ghost" type="button" data-open="auth-modal">Sign In</button>
+        <button id="nav-workspace" class="btn-primary" type="button" hidden>Open Workspace</button>
+        <button id="nav-start" class="btn-primary" type="button" data-open="auth-modal">Start Free</button>
+      </div>
     </div>
+  </nav>
 
-    <div id="auth-in" class="row" hidden>
-      <span>Signed in: <strong id="user-email"></strong></span>
-      <button id="btn-open" type="button">Open Workspace</button>
-      <button id="btn-signout" class="alt" type="button">Sign Out</button>
+  <header class="hero">
+    <div class="wrap">
+      <div class="pill">Built by youth tackle coaches &bull; 5 integrated coaching tools</div>
+      <h1>Design plays. Plan practices. Run the whole season from one hub.</h1>
+      <p>
+        Stop stitching together slide decks, spreadsheets, and PDF wristbands. SquadOpex unites play design, game-day call sheets, multi-circuit drill planning, player evaluations, and depth charts in one fast coaching suite.
+      </p>
+      <div class="hero-cta">
+        <button id="hero-start" class="btn-primary btn-lg" type="button">Launch Free Workspace</button>
+        <button class="btn-ghost btn-lg" type="button" data-open="pricing-modal">View Pricing Plans</button>
+      </div>
+      <div id="global-status" class="hero-note">Ready &bull; No credit card required for Free Starter</div>
     </div>
+  </header>
 
-    <div id="status">Loading Firebase...</div>
+  <section id="tools">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Everything Your Coaching Staff Actually Uses</h2>
+        <p>Every tool is built for real youth football sidelines—open any live module below to test it right now.</p>
+      </div>
+
+      <div class="grid">
+        <article class="card">
+          <div>
+            <div class="icon-box">📋</div>
+            <h3>Playmaker &amp; Wristbands</h3>
+            <p>Drag-and-drop 11-on-11 play designer with motion-plus-route and motion-plus-block paths, formation grouping, and printable QB wristband cards.</p>
+            <ul>
+              <li>Dotted motion into solid route or T-bar block</li>
+              <li>Cloud auto-save across devices</li>
+              <li>Formation-filtered printing &amp; wristband sync</li>
+            </ul>
+          </div>
+          <a class="card-link" href="https://henchmenpartners.github.io/Playmaker/" target="_blank" rel="noopener">Try Playmaker Live &rarr;</a>
+        </article>
+
+        <article class="card">
+          <div>
+            <div class="icon-box">⚡</div>
+            <h3>Game-Day Call Sheet</h3>
+            <p>One-page laminatable press-box and sideline cheat sheet matched to defensive looks, situations, and exact wristband play numbers.</p>
+            <ul>
+              <li>Organized by down, distance &amp; defensive front</li>
+              <li>Editable chess-match counter combos</li>
+              <li>Fast booth-to-sideline lookup</li>
+            </ul>
+          </div>
+          <a class="card-link" href="https://henchmenpartners.github.io/Football_CheatSheet/" target="_blank" rel="noopener">Open Call Sheet Live &rarr;</a>
+        </article>
+
+        <article class="card">
+          <div>
+            <div class="icon-box">⏱️</div>
+            <h3>TC Drills &amp; Practice Planner</h3>
+            <p>Run 4–5 simultaneous practice stations with setup notes, coaching cues, alternates, and interactive turf drill diagrams.</p>
+            <ul>
+              <li>Tackling, RB, OL, LB/DB, WR &amp; agility circuits</li>
+              <li>One-click drill swapping &amp; duplication</li>
+              <li>Editable vector diagrams with curve handles</li>
+            </ul>
+          </div>
+          <a class="card-link" href="https://henchmenpartners.github.io/TCDrills/" target="_blank" rel="noopener">Launch TC Drills Live &rarr;</a>
+        </article>
+
+        <article class="card">
+          <div>
+            <div class="icon-box">📊</div>
+            <h3>Coaches Survey &amp; Player Matrix</h3>
+            <p>Collect weekly assistant-coach feedback and track player improvement across physical, mental, and positional attributes.</p>
+            <ul>
+              <li>Structured coaching staff evaluations</li>
+              <li>Position-fit visibility for youth rosters</li>
+              <li>Tracks weekly progress over the season</li>
+            </ul>
+          </div>
+          <a class="card-link" href="https://henchmenpartners.github.io/CoachesSurvey/" target="_blank" rel="noopener">Open Coaches Survey &rarr;</a>
+        </article>
+
+        <article class="card">
+          <div>
+            <div class="icon-box">🛡️</div>
+            <h3>FRoster &amp; Depth Chart Planner</h3>
+            <p>Keep jerseys, positions, starter/backup rotations, and game-day assignments organized without wrestling with stale spreadsheets.</p>
+            <ul>
+              <li>Clean roster &amp; depth-chart management</li>
+              <li>Built for multi-position youth tackle squads</li>
+              <li>Ready for coaching staff sharing</li>
+            </ul>
+          </div>
+          <a class="card-link" href="https://henchmenpartners.github.io/FRoster/" target="_blank" rel="noopener">Open FRoster Live &rarr;</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="compare" style="padding-top:1rem;">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>How SquadOpex Compares</h2>
+        <p>Apps like XO Gridmaker are strong for quick flag/tackle play drawing. SquadOpex focuses on running the full coaching staff workflow.</p>
+      </div>
+
+      <div class="compare-box">
+        <table>
+          <thead>
+            <tr>
+              <th>Workflow</th>
+              <th>SquadOpex</th>
+              <th>Typical Playbook Apps (e.g., XO Gridmaker)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Play Designer &amp; QB Wristbands</td>
+              <td class="yes">&#10003; Included (11-on-11 + motion/block tools)</td>
+              <td class="yes">&#10003; Included (free tier capped at 10 plays)</td>
+            </tr>
+            <tr>
+              <td>Multi-Station Practice Circuit Builder</td>
+              <td class="yes">&#10003; 4–5 simultaneous stations + turf diagrams</td>
+              <td class="mid">Basic practice schedules / notes</td>
+            </tr>
+            <tr>
+              <td>Weekly Coaches Survey &amp; Player Matrix</td>
+              <td class="yes">&#10003; Built-in staff evaluation workflow</td>
+              <td>Not built for multi-coach attribute surveys</td>
+            </tr>
+            <tr>
+              <td>Booth Spotter &amp; Defensive-Look Cheat Sheet</td>
+              <td class="yes">&#10003; Dedicated one-page laminatable tool</td>
+              <td class="yes">&#10003; Two-sided call sheet</td>
+            </tr>
+            <tr>
+              <td>League Billing &amp; Multi-Team Onboarding</td>
+              <td class="yes">&#10003; Manual invoice / check / Zelle friendly</td>
+              <td>Per-coach app-store subscription</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <div><strong>SquadOpex</strong> &bull; Youth Football Coaching Suite</div>
+      <div style="display:flex;gap:1.25rem;">
+        <button class="btn-link" type="button" data-open="pricing-modal">Pricing</button>
+        <button class="btn-link" type="button" data-open="auth-modal">Sign In</button>
+        <a href="./app.html">Workspace</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- AUTH MODAL -->
+  <div id="auth-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <button class="modal-close" type="button" data-close="auth-modal">&times;</button>
+      <h2 id="auth-title" style="margin:0 0 0.35rem;">Coach Sign In</h2>
+      <p style="margin:0 0 1.15rem;color:var(--muted);font-size:0.9rem;">Access your SquadOpex workspace or create a free starter account.</p>
+
+      <div id="auth-out">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="email" placeholder="coach@league.org" />
+        </div>
+        <div class="field">
+          <label for="password">Password (6+ chars)</label>
+          <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" />
+        </div>
+        <div class="stack">
+          <button id="btn-signin" class="btn-primary" type="button">Sign In</button>
+          <button id="btn-signup" class="btn-ghost" type="button">Create Free Account</button>
+          <button id="btn-google" class="btn-ghost" type="button">Continue with Google</button>
+        </div>
+      </div>
+
+      <div id="auth-in" hidden>
+        <p style="margin:0 0 1rem;">Signed in as <strong id="user-email"></strong></p>
+        <div class="stack">
+          <button id="btn-open" class="btn-primary" type="button">Open Workspace</button>
+          <button id="btn-signout" class="btn-ghost" type="button">Sign Out</button>
+        </div>
+      </div>
+
+      <div id="auth-status" class="status">Ready</div>
+    </div>
   </div>
 
-  <div class="grid">
-    <div class="card">
-      <h3>Free Starter ($0)</h3>
-      <p>1 team · 1 seat</p>
-      <button id="btn-free" type="button">Launch Free Workspace</button>
-    </div>
-    <div class="card">
-      <h3>Team Season ($199/yr)</h3>
-      <p>Up to 2 teams · 8 coaches</p>
-      <button data-tier="team" type="button">Request Team Tier</button>
-    </div>
-    <div class="card">
-      <h3>League Pro ($699/yr)</h3>
-      <p>Up to 12 teams · 50 coaches</p>
-      <button data-tier="league" type="button">Request League Tier</button>
+  <!-- PRICING MODAL -->
+  <div id="pricing-modal" class="modal-backdrop" hidden>
+    <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="pricing-title">
+      <button class="modal-close" type="button" data-close="pricing-modal">&times;</button>
+      <h2 id="pricing-title" style="margin:0 0 0.35rem;">Simple Season Pricing</h2>
+      <p style="margin:0;color:var(--muted);font-size:0.94rem;">Start free. Upgrade any time via league invoice, check, or Zelle—no surprise auto-renewals.</p>
+
+      <div class="price-grid">
+        <div class="price-card">
+          <div>
+            <h3 style="margin:0;">Free Starter</h3>
+            <div class="price">$0</div>
+            <ul style="padding-left:1.1rem;color:var(--muted);font-size:0.9rem;">
+              <li>1 team &bull; 1 coach seat</li>
+              <li>Instant workspace provisioning</li>
+              <li>Access to all 5 core tools</li>
+            </ul>
+          </div>
+          <button id="btn-free" class="btn-ghost" type="button" style="width:100%;">Launch Free</button>
+        </div>
+
+        <div class="price-card featured">
+          <div>
+            <h3 style="margin:0;">Team Season</h3>
+            <div class="price">$199 <small>/ yr</small></div>
+            <ul style="padding-left:1.1rem;color:#cbd5e1;font-size:0.9rem;">
+              <li>Up to 2 teams &bull; 8 coaches</li>
+              <li>Shared staff drills &amp; surveys</li>
+              <li>Manual invoice / Zelle upgrade</li>
+            </ul>
+          </div>
+          <button class="btn-primary" data-tier="team" type="button" style="width:100%;">Request Team Tier</button>
+        </div>
+
+        <div class="price-card">
+          <div>
+            <h3 style="margin:0;">League Pro</h3>
+            <div class="price">$699 <small>/ yr</small></div>
+            <ul style="padding-left:1.1rem;color:var(--muted);font-size:0.9rem;">
+              <li>Up to 12 teams &bull; 50 coaches</li>
+              <li>Program-wide rosters &amp; playbooks</li>
+              <li>Dedicated league onboarding</li>
+            </ul>
+          </div>
+          <button class="btn-ghost" data-tier="league" type="button" style="width:100%;">Request League Tier</button>
+        </div>
+      </div>
+
+      <div id="pricing-status" class="status"></div>
     </div>
   </div>
 
@@ -73,27 +554,37 @@
     const $ = (id) => document.getElementById(id);
     let activeOrgId = null;
 
-    function setStatus(msg, isErr) {
-      const el = $("status");
+    function openModal(id) { $(id).hidden = false; }
+    function closeModal(id) { $(id).hidden = true; }
+
+    document.querySelectorAll("[data-open]").forEach((el) => {
+      el.addEventListener("click", () => openModal(el.dataset.open));
+    });
+    document.querySelectorAll("[data-close]").forEach((el) => {
+      el.addEventListener("click", () => closeModal(el.dataset.close));
+    });
+    document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+      bd.addEventListener("click", (e) => {
+        if (e.target === bd) bd.hidden = true;
+      });
+    });
+
+    function setMsg(id, msg, isErr) {
+      const el = $(id);
+      if (!el) return;
       el.textContent = msg;
-      el.className = isErr ? "err" : "";
+      el.className = "status" + (isErr ? " err" : "");
     }
 
     function startApp() {
-      if (!window.firebase) {
-        setStatus("Firebase SDK failed to load. Check network/ad-blocker.", true);
-        return;
-      }
       if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
       const auth = firebase.auth();
       const db = firebase.firestore();
 
       async function ensureFreeOrg(user) {
         const userRef = db.collection("users").doc(user.uid);
-        const userSnap = await userRef.get();
-        if (userSnap.exists && userSnap.data().defaultOrgId) {
-          return userSnap.data().defaultOrgId;
-        }
+        const snap = await userRef.get();
+        if (snap.exists && snap.data().defaultOrgId) return snap.data().defaultOrgId;
         const orgRef = db.collection("organizations").doc();
         const email = user.email || "coach@example.com";
         const batch = db.batch();
@@ -116,90 +607,53 @@
         return orgRef.id;
       }
 
+      $("hero-start").onclick = () => {
+        if (auth.currentUser) window.location.href = "./app.html";
+        else openModal("auth-modal");
+      };
+      $("nav-workspace").onclick = () => { window.location.href = "./app.html"; };
       $("btn-open").onclick = () => { window.location.href = "./app.html"; };
       $("btn-free").onclick = () => {
-        if (!auth.currentUser) return setStatus("Sign in or create an account first.", true);
-        window.location.href = "./app.html";
+        if (auth.currentUser) window.location.href = "./app.html";
+        else { closeModal("pricing-modal"); openModal("auth-modal"); }
       };
 
       $("btn-signin").onclick = async () => {
         try {
-          setStatus("Signing in...");
+          setMsg("auth-status", "Signing in...");
           await auth.signInWithEmailAndPassword($("email").value.trim(), $("password").value);
-        } catch (e) { setStatus(e.message, true); }
+        } catch (e) { setMsg("auth-status", e.message, true); }
       };
 
       $("btn-signup").onclick = async () => {
         try {
-          setStatus("Creating account...");
+          setMsg("auth-status", "Creating account...");
           await auth.createUserWithEmailAndPassword($("email").value.trim(), $("password").value);
-        } catch (e) { setStatus(e.message, true); }
+        } catch (e) { setMsg("auth-status", e.message, true); }
       };
 
       $("btn-google").onclick = async () => {
         try {
-          setStatus("Opening Google sign-in...");
+          setMsg("auth-status", "Opening Google sign-in...");
           await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
-        } catch (e) { setStatus(e.message, true); }
+        } catch (e) { setMsg("auth-status", e.message, true); }
       };
 
       $("btn-signout").onclick = async () => {
         await auth.signOut();
-        setStatus("Signed out.");
+        setMsg("auth-status", "Signed out.");
       };
 
       document.querySelectorAll("button[data-tier]").forEach((btn) => {
         btn.onclick = async () => {
           const user = auth.currentUser;
-          if (!user) return setStatus("Sign in first before requesting a tier.", true);
+          if (!user) {
+            closeModal("pricing-modal");
+            openModal("auth-modal");
+            setMsg("auth-status", "Sign in first to request an upgrade.", true);
+            return;
+          }
           try {
             const tier = btn.dataset.tier;
-            const orgId = activeOrgId || (await ensureFreeOrg(user));
-            activeOrgId = orgId;
-            await db.collection("upgrade_requests").add({
-              uid: user.uid,
-              email: user.email || "",
-              orgId,
-              requestedTier: tier,
-              status: "pending",
-              createdAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-            setStatus(`Requested ${tier.toUpperCase()} for org ${orgId}.`);
-          } catch (e) { setStatus(e.message, true); }
-        };
-      });
-
-      auth.onAuthStateChanged(async (user) => {
-        if (!user) {
-          activeOrgId = null;
-          $("auth-out").hidden = false;
-          $("auth-in").hidden = true;
-          setStatus("Ready. Sign in or create an account.");
-          return;
-        }
-        $("auth-out").hidden = true;
-        $("auth-in").hidden = false;
-        $("user-email").textContent = user.email || user.uid;
-        try {
-          activeOrgId = await ensureFreeOrg(user);
-          setStatus(`Ready. Active org: ${activeOrgId}`);
-        } catch (e) { setStatus(e.message, true); }
-      });
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      let tries = 0;
-      const timer = setInterval(() => {
-        tries++;
-        if (window.firebase && firebase.auth && firebase.firestore) {
-          clearInterval(timer);
-          startApp();
-        } else if (tries > 50) {
-          clearInterval(timer);
-          setStatus("Timed out loading Firebase SDK.", true);
-        }
-      }, 100);
-    });
-  </script>
-</body>
-</html>
+            setMsg("pricing-status", `Submitting ${tier.toUpperCase()} request...`);
+            const orgId = activeOrgId || (await ensureFreeOrg(
