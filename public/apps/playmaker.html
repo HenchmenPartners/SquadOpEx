@@ -29,7 +29,6 @@
         <input id="activePlayNameInput" type="text" value="Beast - Tank Wedge Right" class="bg-transparent text-xs text-emerald-400 font-semibold w-44 sm:w-56 focus:outline-none focus:bg-slate-800 rounded px-1" />
       </div>
     </div>
-
     <div class="flex items-center gap-1.5 flex-wrap">
       <button id="openAiBuildBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-wand-magic-sparkles"></i><span>AI Build Play</span></button>
       <button id="newPlayBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold">+ New</button>
@@ -41,20 +40,10 @@
 
   <div class="flex-1 flex overflow-hidden relative">
     <aside id="sidebar" class="w-72 bg-slate-900 border-r border-slate-800 p-3 space-y-4 overflow-y-auto shrink-0 absolute lg:static inset-y-0 left-0 z-40 -translate-x-full lg:translate-x-0 transition-transform">
-      <div>
-        <label class="text-[10px] font-bold uppercase text-slate-400">Formation Filter</label>
-        <select id="formationFilterSelect" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
-      </div>
-      <div>
-        <div class="text-[10px] font-bold uppercase text-slate-400 mb-1.5">Team Plays</div>
-        <div id="playsList" class="space-y-1.5"></div>
-      </div>
-      <div>
-        <div class="text-[10px] font-bold uppercase text-amber-400 mb-1.5">QB Armband Set A (1–12)</div>
-        <div id="armbandList" class="space-y-1"></div>
-      </div>
+      <div><label class="text-[10px] font-bold uppercase text-slate-400">Formation Filter</label><select id="formationFilterSelect" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select></div>
+      <div><div class="text-[10px] font-bold uppercase text-slate-400 mb-1.5">Team Plays</div><div id="playsList" class="space-y-1.5"></div></div>
+      <div><div class="text-[10px] font-bold uppercase text-amber-400 mb-1.5">QB Armband Set A (1–12)</div><div id="armbandList" class="space-y-1"></div></div>
     </aside>
-
     <main class="flex-1 flex flex-col bg-slate-950 relative overflow-hidden">
       <div class="h-11 bg-slate-900/90 border-b border-slate-800 px-3 flex items-center justify-between gap-2 overflow-x-auto text-xs">
         <div class="flex items-center gap-1">
@@ -70,36 +59,18 @@
           <button id="resetSimBtn" type="button" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300 font-bold">Reset</button>
         </div>
       </div>
-      <div class="flex-1 relative">
-        <canvas id="fieldCanvas" class="w-full h-full block cursor-crosshair"></canvas>
-      </div>
+      <div class="flex-1 relative"><canvas id="fieldCanvas" class="w-full h-full block cursor-crosshair"></canvas></div>
     </main>
   </div>
 
-  <!-- AI Build Play Pop-Out Modal -->
   <div id="aiBuildModal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 space-y-3.5">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-        <h3 class="font-chalk text-base font-bold text-white">AI PLAY BUILDER — DESCRIBE, REVIEW &amp; SAVE</h3>
-        <button id="closeAiBuildBtn" type="button" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Play Description / Comments</label>
-        <textarea id="aiDescInput" rows="3" placeholder="e.g. Trips Right, WR1 runs a 12-yd dig, TE runs a corner, RB blocks edge..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs text-white"></textarea>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Gemini API Key</label>
-        <input id="aiKeyInput" type="password" placeholder="Paste Google AI Studio key..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs text-white" />
-      </div>
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2"><h3 class="font-chalk text-base font-bold text-white">AI PLAY BUILDER — DESCRIBE, REVIEW &amp; SAVE</h3><button id="closeAiBuildBtn" type="button" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button></div>
+      <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Play Description / Comments</label><textarea id="aiDescInput" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs text-white"></textarea></div>
+      <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Gemini API Key</label><input id="aiKeyInput" type="password" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs text-white" /></div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div>
-          <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Play Name</label>
-          <input id="aiNameInput" type="text" placeholder="e.g. Trips Dig-Corner" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Formation</label>
-          <select id="aiFormSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white"></select>
-        </div>
+        <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Play Name</label><input id="aiNameInput" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white" /></div>
+        <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Formation</label><select id="aiFormSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white"></select></div>
       </div>
       <div id="aiStatusText" class="text-xs text-amber-300 min-h-[1rem]"></div>
       <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-800">
@@ -127,7 +98,8 @@
     const activeOrgId = params.get("orgId") || null;
     const activeTeamId = params.get("teamId") || null;
     const SCOPE_KEY = `${activeOrgId || "local"}_${activeTeamId || "org"}`;
-    const STORAGE_KEY = `squadopex_pm_${SCOPE_KEY}`;
+    const STORAGE_KEY = `squadopex_${APP_KEY}_${SCOPE_KEY}`;
+    const clientSessionId = "pm_" + Math.random().toString(36).slice(2);
     document.getElementById("scopeBadge").textContent = activeTeamId ? `Team: ${activeTeamId.slice(0, 6)}` : "Org Scope";
 
     const FORMATIONS = {
@@ -140,120 +112,68 @@
     let currentFormKey = "single_wing_beast", currentPlayId = "play_1", activeTool = "select";
     let players = [], plays = [], armbandCards = Array(8).fill(null).map(() => ({ slots: Array(12).fill(null) }));
     let selectedPlayer = null, isDragging = false, isDrawing = false, drawPts = [], simT = 0, simRaf = null;
-    const clientSessionId = "pm_" + Math.random().toString(36).slice(2);
 
     const canvas = document.getElementById("fieldCanvas"), ctx = canvas.getContext("2d");
-    const getScopeRef = () => activeOrgId
-      ? (activeTeamId ? db.collection("organizations").doc(activeOrgId).collection("teams").doc(activeTeamId) : db.collection("organizations").doc(activeOrgId))
-      : null;
+    const getPrimaryDocRef = () => activeOrgId ? (activeTeamId ? db.collection("organizations").doc(activeOrgId).collection("teams").doc(activeTeamId).collection("apps").doc(APP_KEY) : db.collection("organizations").doc(activeOrgId).collection("apps").doc(APP_KEY)) : null;
+    const getOrgFallbackDocRef = () => activeOrgId ? db.collection("organizations").doc(activeOrgId).collection("apps").doc(APP_KEY) : null;
+    const getBackupsColRef = () => activeOrgId ? (activeTeamId ? db.collection("organizations").doc(activeOrgId).collection("teams").doc(activeTeamId).collection("backups") : db.collection("organizations").doc(activeOrgId).collection("backups")) : null;
 
-    function buildPlayersFromForm(key, existing = null) {
-      const f = FORMATIONS[key] || FORMATIONS.single_wing_beast;
-      return f.coords.map(([x, y, label], idx) => ({ id: existing?.[idx]?.id || `p_${idx}`, label, x, y, route: existing?.[idx]?.route || null }));
-    }
+    const buildPlayersFromForm = (key) => (FORMATIONS[key] || FORMATIONS.single_wing_beast).coords.map(([x, y, label], idx) => ({ id: `p_${idx}`, label, x, y, route: null }));
 
     function loadLocal() {
-      plays = [];
-      armbandCards = Array(8).fill(null).map(() => ({ slots: Array(12).fill(null) }));
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const d = JSON.parse(raw);
-          if (Array.isArray(d.plays) && d.plays.length) plays = d.plays;
-          if (Array.isArray(d.armbandCards)) armbandCards = d.armbandCards;
-        }
-      } catch (e) {}
+      plays = []; armbandCards = Array(8).fill(null).map(() => ({ slots: Array(12).fill(null) }));
+      try { const r = localStorage.getItem(STORAGE_KEY); if (r) { const d = JSON.parse(r); if (Array.isArray(d.plays) && d.plays.length) plays = d.plays; if (Array.isArray(d.armbandCards)) armbandCards = d.armbandCards; } } catch (e) {}
       if (!plays.length) plays = [{ id: "play_1", name: "Beast - Tank Wedge Right", formationKey: "single_wing_beast", formationName: FORMATIONS.single_wing_beast.name, type: "run", players: buildPlayersFromForm("single_wing_beast") }];
       loadPlay(plays[0]);
     }
-
     function saveLocal() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ plays, armbandCards })); } catch (e) {} }
 
     function loadPlay(p) {
-      currentPlayId = p.id;
-      currentFormKey = p.formationKey || "single_wing_beast";
-      document.getElementById("formationFilterSelect").value = currentFormKey;
-      document.getElementById("activePlayNameInput").value = p.name;
+      currentPlayId = p.id; currentFormKey = p.formationKey || "single_wing_beast";
+      document.getElementById("formationFilterSelect").value = currentFormKey; document.getElementById("activePlayNameInput").value = p.name;
       players = (p.players || []).map((x) => ({ ...x, route: x.route ? { ...x.route, points: x.route.points.map((pt) => ({ ...pt })) } : null }));
-      renderLists();
-      render();
+      renderLists(); render();
     }
 
     function snapshotCurrentPlay(forceNew = false) {
-      const name = document.getElementById("activePlayNameInput").value.trim() || "Untitled Play";
-      const id = forceNew ? "play_" + Date.now() : currentPlayId;
+      const name = document.getElementById("activePlayNameInput").value.trim() || "Untitled Play", id = forceNew ? "play_" + Date.now() : currentPlayId;
       currentPlayId = id;
       const obj = { id, name, formationKey: currentFormKey, formationName: FORMATIONS[currentFormKey]?.name || currentFormKey, type: "run", players: JSON.parse(JSON.stringify(players)) };
-      const i = plays.findIndex((x) => x.id === id);
-      if (i >= 0) plays[i] = obj; else plays.unshift(obj);
-      saveLocal();
-      renderLists();
-      pushCloud();
+      const i = plays.findIndex((x) => x.id === id); if (i >= 0) plays[i] = obj; else plays.unshift(obj);
+      saveLocal(); renderLists(); pushCloud();
     }
 
-    async function pushCloud() {
-      if (!canSaveToCloud || !currentUser || !activeOrgId) return;
-      await getScopeRef().collection("apps").doc(APP_KEY).set({
-        data: { plays, armbandCards, updatedAt: Date.now() },
-        updatedBy: currentUser.uid,
-        updatedBySession: clientSessionId,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
-    }
+    async function pushCloud() { if (!canSaveToCloud || !currentUser || !activeOrgId) return; await getPrimaryDocRef().set({ data: { plays, armbandCards, updatedAt: Date.now() }, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }); }
 
     function renderLists() {
-      const fSel = document.getElementById("formationFilterSelect");
-      const prevForm = fSel.value || currentFormKey;
-      fSel.innerHTML = Object.entries(FORMATIONS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("");
-      fSel.value = FORMATIONS[prevForm] ? prevForm : currentFormKey;
-
-      const filteredPlays = plays.filter((p) => (p.formationKey || "single_wing_beast") === fSel.value);
-      const listToShow = filteredPlays.length ? filteredPlays : plays;
-      document.getElementById("playsList").innerHTML = listToShow.map((p) => `<button type="button" onclick="loadPlayById('${p.id}')" class="w-full text-left px-2.5 py-2 rounded-lg text-xs font-bold ${p.id === currentPlayId ? "bg-emerald-950 border border-emerald-500 text-emerald-300" : "bg-slate-800 text-slate-200"}">${p.name}</button>`).join("");
-
+      const fSel = document.getElementById("formationFilterSelect"), prev = fSel.value || currentFormKey;
+      fSel.innerHTML = Object.entries(FORMATIONS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join(""); fSel.value = FORMATIONS[prev] ? prev : currentFormKey;
+      const filtered = plays.filter((p) => (p.formationKey || "single_wing_beast") === fSel.value);
+      document.getElementById("playsList").innerHTML = (filtered.length ? filtered : plays).map((p) => `<button type="button" onclick="loadPlayById('${p.id}')" class="w-full text-left px-2.5 py-2 rounded-lg text-xs font-bold ${p.id===currentPlayId?"bg-emerald-950 border border-emerald-500 text-emerald-300":"bg-slate-800 text-slate-200"}">${p.name}</button>`).join("");
       const slots = armbandCards[0]?.slots || Array(12).fill(null);
-      document.getElementById("armbandList").innerHTML = slots.map((s, i) => `<div class="flex items-center gap-1 text-[10px]"><span class="w-4 text-amber-400 font-bold">${i + 1}</span><select onchange="assignArmband(${i},this.value)" class="flex-1 bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-white"><option value="">--</option>${plays.map((p) => `<option value="${p.id}" ${s?.playId === p.id ? "selected" : ""}>${p.name}</option>`).join("")}</select></div>`).join("");
+      document.getElementById("armbandList").innerHTML = slots.map((s, i) => `<div class="flex items-center gap-1 text-[10px]"><span class="w-4 text-amber-400 font-bold">${i+1}</span><select onchange="assignArmband(${i},this.value)" class="flex-1 bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-white"><option value="">--</option>${plays.map((p)=>`<option value="${p.id}" ${s?.playId===p.id?"selected":""}>${p.name}</option>`).join("")}</select></div>`).join("");
     }
-
     window.loadPlayById = (id) => { const p = plays.find((x) => x.id === id); if (p) loadPlay(p); };
-    window.assignArmband = (idx, playId) => { const p = plays.find((x) => x.id === playId); armbandCards[0].slots[idx] = p ? { playId: p.id, name: p.name } : null; saveLocal(); pushCloud(); };
+    window.assignArmband = (i, id) => { const p = plays.find((x) => x.id === id); armbandCards[0].slots[i] = p ? { playId: p.id, name: p.name } : null; saveLocal(); pushCloud(); };
 
     function resize() { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight; render(); }
     window.addEventListener("resize", resize);
-    function toWorld(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) - canvas.width / 2, y: (e.clientY - r.top) - canvas.height * 0.62 }; }
+    const toWorld = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) - canvas.width / 2, y: (e.clientY - r.top) - canvas.height * 0.62 }; };
 
     function render() {
       const cx = canvas.width / 2, cy = canvas.height * 0.62;
       ctx.fillStyle = "#14532d"; ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy); ctx.stroke();
-
       players.forEach((p) => {
-        if (p.route?.points?.length > 1) {
-          const pts = p.route.points;
-          ctx.beginPath(); ctx.moveTo(cx + pts[0].x, cy + pts[0].y);
-          for (let i = 1; i < pts.length; i++) ctx.lineTo(cx + pts[i].x, cy + pts[i].y);
-          ctx.strokeStyle = p.route.type === "block" ? "#38bdf8" : p.route.type === "carrier" ? "#facc15" : "#fb923c";
-          ctx.lineWidth = 3; ctx.stroke();
-        }
+        if (p.route?.points?.length > 1) { const pts = p.route.points; ctx.beginPath(); ctx.moveTo(cx + pts[0].x, cy + pts[0].y); for (let i = 1; i < pts.length; i++) ctx.lineTo(cx + pts[i].x, cy + pts[i].y); ctx.strokeStyle = p.route.type === "block" ? "#38bdf8" : p.route.type === "carrier" ? "#facc15" : "#fb923c"; ctx.lineWidth = 3; ctx.stroke(); }
         const pos = simT > 0 && p.route?.points?.length > 1 ? p.route.points[Math.min(p.route.points.length - 1, Math.floor(simT * (p.route.points.length - 1)))] : p;
-        ctx.beginPath(); ctx.arc(cx + pos.x, cy + pos.y, 13, 0, Math.PI * 2);
-        ctx.fillStyle = selectedPlayer?.id === p.id ? "#0284c7" : "#059669"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx + pos.x, cy + pos.y, 13, 0, Math.PI * 2); ctx.fillStyle = selectedPlayer?.id === p.id ? "#0284c7" : "#059669"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
         ctx.fillStyle = "#fff"; ctx.font = "bold 10px Oswald"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(p.label, cx + pos.x, cy + pos.y);
       });
     }
 
-    canvas.addEventListener("mousedown", (e) => {
-      const pt = toWorld(e);
-      const hit = players.find((p) => Math.hypot(p.x - pt.x, p.y - pt.y) < 20);
-      if (activeTool === "erase" && hit) { hit.route = null; render(); return; }
-      if (activeTool === "select") { selectedPlayer = hit || null; isDragging = !!hit; render(); return; }
-      if (hit || selectedPlayer) { selectedPlayer = hit || selectedPlayer; isDrawing = true; drawPts = [{ x: selectedPlayer.x, y: selectedPlayer.y }, pt]; selectedPlayer.route = { type: activeTool, points: drawPts }; render(); }
-    });
-    canvas.addEventListener("mousemove", (e) => {
-      const pt = toWorld(e);
-      if (isDragging && selectedPlayer) { selectedPlayer.x = pt.x; selectedPlayer.y = pt.y; render(); }
-      else if (isDrawing && selectedPlayer) { drawPts.push(pt); render(); }
-    });
+    canvas.addEventListener("mousedown", (e) => { const pt = toWorld(e), hit = players.find((p) => Math.hypot(p.x - pt.x, p.y - pt.y) < 20); if (activeTool === "erase" && hit) { hit.route = null; render(); return; } if (activeTool === "select") { selectedPlayer = hit || null; isDragging = !!hit; render(); return; } if (hit || selectedPlayer) { selectedPlayer = hit || selectedPlayer; isDrawing = true; drawPts = [{ x: selectedPlayer.x, y: selectedPlayer.y }, pt]; selectedPlayer.route = { type: activeTool, points: drawPts }; render(); } });
+    canvas.addEventListener("mousemove", (e) => { const pt = toWorld(e); if (isDragging && selectedPlayer) { selectedPlayer.x = pt.x; selectedPlayer.y = pt.y; render(); } else if (isDrawing && selectedPlayer) { drawPts.push(pt); render(); } });
     window.addEventListener("mouseup", () => { isDragging = false; isDrawing = false; });
 
     document.querySelectorAll(".tool-btn").forEach((b) => b.onclick = () => { activeTool = b.dataset.tool; document.querySelectorAll(".tool-btn").forEach((x) => x.className = "tool-btn px-2.5 py-1 rounded bg-slate-800 text-slate-300 font-bold"); b.className = "tool-btn px-2.5 py-1 rounded bg-emerald-600 text-white font-bold"; });
@@ -261,88 +181,28 @@
     document.getElementById("newPlayBtn").onclick = () => { currentPlayId = "play_" + Date.now(); document.getElementById("activePlayNameInput").value = "New Play"; players = buildPlayersFromForm(currentFormKey); snapshotCurrentPlay(false); };
     document.getElementById("savePlayBtn").onclick = () => snapshotCurrentPlay(false);
     document.getElementById("flipPlayBtn").onclick = () => { players.forEach((p) => { p.x = -p.x; p.route?.points?.forEach((pt) => pt.x = -pt.x); }); render(); };
-    document.getElementById("backupBtn").onclick = async () => { if (!canSaveToCloud || !currentUser || !activeOrgId) { alert("Upgrade to Single Team or Organization for cloud backups."); return; } await getScopeRef().collection("backups").add({ appKey: APP_KEY, snapshot: { plays, armbandCards }, createdBy: currentUser.uid, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); alert("Playmaker backup saved."); };
+    document.getElementById("backupBtn").onclick = async () => { if (!canSaveToCloud || !currentUser) return alert("Paid tier required."); await getBackupsColRef().add({ appKey: APP_KEY, snapshot: { plays, armbandCards }, createdBy: currentUser.uid, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); alert("Backup saved."); };
     document.getElementById("toggleSidebarBtn").onclick = () => document.getElementById("sidebar").classList.toggle("-translate-x-full");
     document.getElementById("runSimBtn").onclick = () => { simT = 0; const step = () => { simT += 0.03; render(); if (simT < 1) simRaf = requestAnimationFrame(step); }; step(); };
     document.getElementById("resetSimBtn").onclick = () => { cancelAnimationFrame(simRaf); simT = 0; render(); };
 
-    document.getElementById("openAiBuildBtn").onclick = () => {
-      const sel = document.getElementById("aiFormSelect");
-      sel.innerHTML = Object.entries(FORMATIONS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("");
-      sel.value = currentFormKey;
-      document.getElementById("aiStatusText").textContent = "";
-      document.getElementById("aiBuildModal").classList.remove("hidden");
-    };
-    document.getElementById("closeAiBuildBtn").onclick = () => document.getElementById("aiBuildModal").classList.add("hidden");
+    document.getElementById("openAiBuildBtn").onclick = () => { const sel = document.getElementById("aiFormSelect"); sel.innerHTML = Object.entries(FORMATIONS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join(""); sel.value = currentFormKey; aiStatusText.textContent = ""; aiBuildModal.classList.remove("hidden"); };
+    document.getElementById("closeAiBuildBtn").onclick = () => aiBuildModal.classList.add("hidden");
     document.getElementById("aiGenerateBtn").onclick = async () => {
-      const desc = document.getElementById("aiDescInput").value.trim(), key = document.getElementById("aiKeyInput").value.trim(), st = document.getElementById("aiStatusText");
-      if (!desc || !key) { st.textContent = "Enter both a play description and your Gemini API key."; return; }
-      st.textContent = "Building play with Gemini...";
+      const desc = aiDescInput.value.trim(), key = aiKeyInput.value.trim();
+      if (!desc || !key) { aiStatusText.textContent = "Enter both description and Gemini API key."; return; }
+      aiStatusText.textContent = "Generating...";
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: `Build a football play JSON for: ${desc}` }] }],
-            generationConfig: {
-              temperature: 0.2,
-              responseMimeType: "application/json",
-              responseSchema: {
-                type: "OBJECT",
-                properties: {
-                  name: { type: "STRING" },
-                  type: { type: "STRING" },
-                  players: {
-                    type: "ARRAY",
-                    items: {
-                      type: "OBJECT",
-                      properties: {
-                        id: { type: "STRING" },
-                        label: { type: "STRING" },
-                        x: { type: "NUMBER" },
-                        y: { type: "NUMBER" },
-                        route: {
-                          type: "OBJECT",
-                          properties: {
-                            type: { type: "STRING" },
-                            points: {
-                              type: "ARRAY",
-                              items: {
-                                type: "OBJECT",
-                                properties: { x: { type: "NUMBER" }, y: { type: "NUMBER" } },
-                                required: ["x", "y"]
-                              }
-                            }
-                          }
-                        }
-                      },
-                      required: ["id", "label", "x", "y"]
-                    }
-                  }
-                },
-                required: ["name", "players"]
-              }
-            }
-          })
-        });
-        const data = JSON.parse((await res.json()).candidates[0].content.parts[0].text);
-        currentFormKey = document.getElementById("aiFormSelect").value;
-        players = data.players?.length ? data.players : buildPlayersFromForm(currentFormKey);
-        document.getElementById("aiNameInput").value = data.name || "AI Play";
-        document.getElementById("activePlayNameInput").value = document.getElementById("aiNameInput").value;
-        render();
-        st.textContent = "Populated on canvas! Review routes, then click '2. Save to Playbook'.";
-      } catch (e) { st.textContent = e.message; }
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: `Build football play JSON for: ${desc}` }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json", responseSchema: { type: "OBJECT", properties: { name: { type: "STRING" }, players: { type: "ARRAY", items: { type: "OBJECT", properties: { id: { type: "STRING" }, label: { type: "STRING" }, x: { type: "NUMBER" }, y: { type: "NUMBER" }, route: { type: "OBJECT", properties: { type: "STRING" }, points: { type: "ARRAY", items: { type: "OBJECT", properties: { x: { type: "NUMBER" }, y: { type: "NUMBER" } } } } } } } } } } } }) });
+        const d = JSON.parse((await res.json()).candidates[0].content.parts[0].text);
+        currentFormKey = aiFormSelect.value; players = d.players?.length ? d.players : buildPlayersFromForm(currentFormKey);
+        aiNameInput.value = d.name || "AI Play"; activePlayNameInput.value = aiNameInput.value; render();
+        aiStatusText.textContent = "Populated! Review on canvas, then click '2. Save to Playbook'.";
+      } catch (e) { aiStatusText.textContent = e.message; }
     };
-    document.getElementById("aiSaveBtn").onclick = () => {
-      currentFormKey = document.getElementById("aiFormSelect").value;
-      document.getElementById("activePlayNameInput").value = document.getElementById("aiNameInput").value.trim() || "AI Play";
-      snapshotCurrentPlay(true);
-      document.getElementById("aiBuildModal").classList.add("hidden");
-    };
+    document.getElementById("aiSaveBtn").onclick = () => { currentFormKey = aiFormSelect.value; activePlayNameInput.value = aiNameInput.value.trim() || "AI Play"; snapshotCurrentPlay(true); aiBuildModal.classList.add("hidden"); };
 
-    loadLocal();
-    resize();
+    loadLocal(); resize();
 
     auth.onAuthStateChanged(async (user) => {
       currentUser = user;
@@ -353,18 +213,18 @@
       canSaveToCloud = tier === "single_team" || tier === "organization";
       activeListenerScope = SCOPE_KEY;
 
-      unsubDoc = getScopeRef().collection("apps").doc(APP_KEY).onSnapshot((snap) => {
-        if (activeListenerScope !== SCOPE_KEY || isDragging || isDrawing) return;
-        if (!snap.exists) return;
+      const primary = getPrimaryDocRef();
+      const snap0 = await primary.get();
+      if (!snap0.exists && activeTeamId) {
+        const fb = await getOrgFallbackDocRef().get();
+        if (fb.exists && fb.data()?.data?.plays?.length) { plays = fb.data().data.plays; armbandCards = fb.data().data.armbandCards || armbandCards; saveLocal(); loadPlay(plays[0]); }
+      }
+      unsubDoc = primary.onSnapshot((snap) => {
+        if (activeListenerScope !== SCOPE_KEY || isDragging || isDrawing || !snap.exists) return;
         const wrap = snap.data();
         if (wrap.updatedBySession === clientSessionId) return;
         const d = wrap.data || {};
-        if (Array.isArray(d.plays) && d.plays.length) {
-          plays = d.plays;
-          armbandCards = d.armbandCards || armbandCards;
-          saveLocal();
-          loadPlay(plays.find((x) => x.id === currentPlayId) || plays[0]);
-        }
+        if (Array.isArray(d.plays) && d.plays.length) { plays = d.plays; armbandCards = d.armbandCards || armbandCards; saveLocal(); loadPlay(plays.find((x) => x.id === currentPlayId) || plays[0]); }
       });
     });
   </script>
