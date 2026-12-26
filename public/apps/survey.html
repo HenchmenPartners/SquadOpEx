@@ -59,9 +59,9 @@
   </main>
 
   <nav class="bottom">
-    <button id="b-survey" class="active" onclick="showSec('survey')">Survey</button>
-    <button id="b-matrix" onclick="showSec('matrix')">Matrix</button>
-    <button id="b-feed" onclick="showSec('feed')">Feed</button>
+    <button type="button" id="b-survey" class="active" onclick="showSec('survey')">Survey</button>
+    <button type="button" id="b-matrix" onclick="showSec('matrix')">Matrix</button>
+    <button type="button" id="b-feed" onclick="showSec('feed')">Feed</button>
   </nav>
 
   <script>
@@ -83,54 +83,34 @@
     const activeTeamId = params.get("teamId") || null;
     const SCOPE_KEY = `${activeOrgId || "local"}_${activeTeamId || "org"}`;
     const STORAGE_KEY = `squadopex_survey_${SCOPE_KEY}`;
+    const clientSessionId = "srv_" + Math.random().toString(36).slice(2);
     document.getElementById("scopeSub").textContent = activeTeamId ? `Team ID: ${activeTeamId}` : "Organization Scope";
 
     let state = { coaches: ["Head Coach", "Assistant Coach"], players: [], feed: [] };
-    let currentUser = null, canSaveToCloud = false, unsubSurvey = null, unsubRoster = null;
-    const clientSessionId = "srv_" + Math.random().toString(36).slice(2);
+    let currentUser = null, canSaveToCloud = false, unsubSurvey = null, unsubRoster = null, activeListenerScope = "";
 
-    const getScopeRef = () => activeOrgId
-      ? (activeTeamId ? db.collection("organizations").doc(activeOrgId).collection("teams").doc(activeTeamId) : db.collection("organizations").doc(activeOrgId))
-      : null;
-
+    const getScopeRef = () => activeOrgId ? (activeTeamId ? db.collection("organizations").doc(activeOrgId).collection("teams").doc(activeTeamId) : db.collection("organizations").doc(activeOrgId)) : null;
     document.getElementById("surveyDate").value = new Date().toISOString().split("T")[0];
 
     function loadLocal() {
+      state = { coaches: ["Head Coach", "Assistant Coach"], players: [], feed: [] };
       try { const r = localStorage.getItem(STORAGE_KEY); if (r) state = { ...state, ...JSON.parse(r) }; } catch (e) {}
     }
-    function saveLocal() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-    }
+    function saveLocal() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
 
     async function persist() {
       saveLocal();
       if (!canSaveToCloud || !currentUser || !activeOrgId) return;
-      await getScopeRef().collection("apps").doc(APP_KEY).set({
-        data: state,
-        updatedBy: currentUser.uid,
-        updatedBySession: clientSessionId,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
+      await getScopeRef().collection("apps").doc(APP_KEY).set({ data: state, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
     }
 
     function mirrorRosterPlayers(rosterPlayers) {
       if (!Array.isArray(rosterPlayers)) return;
-      const merged = rosterPlayers.map((rp) => {
+      state.players = rosterPlayers.map((rp) => {
         const fullName = `${rp.firstName || ""} ${rp.lastName || ""}`.trim() || "Player";
         const prev = state.players.find((p) => String(p.num) === String(rp.num) || p.name.toLowerCase() === fullName.toLowerCase());
-        return {
-          id: prev?.id || `p_${rp.num}_${fullName.replace(/\W+/g, "")}`,
-          num: rp.num || "",
-          name: fullName,
-          pos: prev?.pos || "Athlete",
-          courage: prev?.courage ?? 3,
-          speed: prev?.speed ?? 3,
-          leverage: prev?.leverage ?? 3,
-          iq: prev?.iq ?? 3,
-          notes: prev?.notes || ""
-        };
+        return { id: prev?.id || `p_${rp.num}_${fullName.replace(/\W+/g, "")}`, num: rp.num || "", name: fullName, pos: prev?.pos || "Athlete", courage: prev?.courage ?? 3, speed: prev?.speed ?? 3, leverage: prev?.leverage ?? 3, iq: prev?.iq ?? 3, notes: prev?.notes || "" };
       });
-      state.players = merged;
       saveLocal();
       renderMatrix();
     }
@@ -142,43 +122,28 @@
       });
     };
 
-    function renderCoaches() {
-      document.getElementById("coachSelect").innerHTML = state.coaches.map((c) => `<option>${c}</option>`).join("");
-    }
+    function renderCoaches() { document.getElementById("coachSelect").innerHTML = state.coaches.map((c) => `<option>${c}</option>`).join(""); }
 
-    window.updateAttr = async (id, k, v) => {
-      const p = state.players.find((x) => x.id === id);
-      if (p) { p[k] = +v; renderMatrix(); await persist(); }
-    };
+    window.updateAttr = async (id, k, v) => { const p = state.players.find((x) => x.id === id); if (p) { p[k] = +v; renderMatrix(); await persist(); } };
 
     window.renderMatrix = function() {
       const q = (document.getElementById("searchBox")?.value || "").trim().toLowerCase();
       const rows = state.players.filter((p) => !q || `${p.num} ${p.name} ${p.pos}`.toLowerCase().includes(q));
       document.getElementById("matrixList").innerHTML = rows.map((p) => `
         <div class="card">
-          <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
-            <div><span class="badge">#${p.num || "--"}</span> <strong style="margin-left:6px;">${p.name}</strong></div>
-            <span style="font-size:0.78rem;color:var(--muted);">${p.pos}</span>
-          </div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><div><span class="badge">#${p.num || "--"}</span> <strong style="margin-left:6px;">${p.name}</strong></div><span style="font-size:0.78rem;color:var(--muted);">${p.pos}</span></div>
           ${["courage", "speed", "leverage", "iq"].map((k) => `<div style="display:flex;justify-content:space-between;font-size:0.78rem;"><span>${k.toUpperCase()}</span><span>${p[k]}/5</span></div><input type="range" min="1" max="5" value="${p[k]}" onchange="updateAttr('${p.id}','${k}',this.value)" />`).join("")}
         </div>`).join("") || '<div class="card" style="color:var(--muted);">No players in this team roster yet.</div>';
     };
 
     function renderFeed() {
       document.getElementById("feedList").innerHTML = state.feed.map((f) => `
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--muted);margin-bottom:6px;"><strong>${f.coach}</strong><span>${f.date}</span></div>
-          <div style="font-size:0.86rem;"><strong>Riser:</strong> ${f.riser}<br/><strong>Struggler:</strong> ${f.struggler}<br/><strong>Miscast:</strong> ${f.miscast}<br/><strong>Scheme:</strong> ${f.scheme}</div>
-        </div>`).join("") || '<div class="card" style="color:var(--muted);">No reviews submitted yet.</div>';
+        <div class="card"><div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--muted);margin-bottom:6px;"><strong>${f.coach}</strong><span>${f.date}</span></div><div style="font-size:0.86rem;"><strong>Riser:</strong> ${f.riser}<br/><strong>Struggler:</strong> ${f.struggler}<br/><strong>Miscast:</strong> ${f.miscast}<br/><strong>Scheme:</strong> ${f.scheme}</div></div>`).join("") || '<div class="card" style="color:var(--muted);">No reviews submitted yet.</div>';
     }
 
     document.getElementById("surveyForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      state.feed.unshift({
-        coach: coachSelect.value, date: surveyDate.value,
-        riser: inputRiser.value, struggler: inputStruggler.value,
-        miscast: inputMiscast.value, scheme: inputScheme.value
-      });
+      state.feed.unshift({ coach: coachSelect.value, date: surveyDate.value, riser: inputRiser.value, struggler: inputStruggler.value, miscast: inputMiscast.value, scheme: inputScheme.value });
       e.target.reset(); surveyDate.value = new Date().toISOString().split("T")[0];
       await persist(); renderFeed(); showSec("feed");
     });
@@ -187,22 +152,24 @@
 
     auth.onAuthStateChanged(async (user) => {
       currentUser = user;
-      if (unsubSurvey) unsubSurvey(); if (unsubRoster) unsubRoster();
+      if (unsubSurvey) { unsubSurvey(); unsubSurvey = null; }
+      if (unsubRoster) { unsubRoster(); unsubRoster = null; }
       const pill = document.getElementById("syncPill");
       if (!user || !activeOrgId) { pill.className = "pill warn"; pill.textContent = "View Only"; return; }
       const org = await db.collection("organizations").doc(activeOrgId).get();
       const tier = (org.data()?.tier || "free").toLowerCase();
       canSaveToCloud = tier === "single_team" || tier === "organization";
+      activeListenerScope = SCOPE_KEY;
       pill.className = canSaveToCloud ? "pill" : "pill warn";
       pill.textContent = canSaveToCloud ? "Team Synced" : "Free Tier (No Save)";
 
       const scope = getScopeRef();
-      unsubRoster = scope.collection("apps").doc("roster").onSnapshot((s) => {
-        if (s.exists) mirrorRosterPlayers(s.data()?.data?.players);
-      });
+      unsubRoster = scope.collection("apps").doc("roster").onSnapshot((s) => { if (activeListenerScope === SCOPE_KEY && s.exists) mirrorRosterPlayers(s.data()?.data?.players); });
       unsubSurvey = scope.collection("apps").doc(APP_KEY).onSnapshot((s) => {
-        if (!s.exists || s.data().updatedBySession === clientSessionId) return;
-        const d = s.data().data || {};
+        if (activeListenerScope !== SCOPE_KEY || !s.exists) return;
+        const wrap = s.data();
+        if (wrap.updatedBySession === clientSessionId) return;
+        const d = wrap.data || {};
         if (Array.isArray(d.coaches)) state.coaches = d.coaches;
         if (Array.isArray(d.feed)) state.feed = d.feed;
         if (Array.isArray(d.players) && !state.players.length) state.players = d.players;
