@@ -1,86 +1,549 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
-  <title>Playmaker — SquadOpEx</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <title>Playmaker - Football Play Diagrammer</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <style id="printPageOrientationStyle">
+    @media print { @page { size: letter landscape; margin: 0.3in; } }
+  </style>
+
   <style>
-    body { font-family: 'Inter', sans-serif; touch-action: manipulation; }
-    .font-chalk { font-family: 'Oswald', sans-serif; letter-spacing: 0.04em; }
+    body { font-family: 'Inter', sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    .font-chalk { font-family: 'Oswald', sans-serif; letter-spacing: 0.05em; }
     canvas { touch-action: none; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: #0f172a; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    .play-card-item { transition: transform 0.15s ease, background-color 0.15s ease, opacity 0.15s ease; }
+    .play-card-dragging { opacity: 0.45 !important; transform: scale(0.98); border: 1px dashed #38bdf8 !important; background: #082f49 !important; }
+    .play-drag-over-top { border-top: 2px solid #38bdf8 !important; transform: translateY(2px); }
+    .play-drag-over-bottom { border-bottom: 2px solid #38bdf8 !important; transform: translateY(-2px); }
+    .formation-drop-target { border: 2px dashed #34d399 !important; background: rgba(6, 78, 59, 0.75) !important; box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.35); transform: scale(1.02); }
+    .drag-handle { cursor: grab; }
+    .drag-handle:active { cursor: grabbing; }
+
+    @media print {
+      html, body { display: block !important; width: auto !important; height: auto !important; overflow: visible !important; background: white !important; color: black !important; margin: 0 !important; padding: 0 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      header, aside, #mainAppWorkspace, #sidebarBackdrop, #bottomToolBar, #floatingCanvasControls, #mobileInspectorSheet, #mobileRouteSheet, #mobileMenuModal, #newPlayModal, #saveAsModal, #saveFormationModal, #jsonImportModal, #aiBuildPlayModal, #renamePlayModal, #toastMessage, #activeToolHUD, #subToolbar, .no-print, #printModalControls, #fieldViewContainer, #armBandViewContainer, #coachingNotesDrawer { display: none !important; }
+      #printModal { position: static !important; display: block !important; background: white !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; width: 100% !important; inset: auto !important; }
+      #printModalContent { box-shadow: none !important; border: none !important; max-width: 100% !important; width: 100% !important; margin: 0 !important; padding: 0 !important; background: white !important; }
+      #printPreviewArea { display: block !important; padding: 0 !important; margin: 0 !important; width: 100% !important; }
+      .print-grid-1up .print-play-card { page-break-after: always; break-after: page; box-shadow: none !important; border: 1px solid #cbd5e1 !important; margin: 0 !important; padding: 10px 14px !important; width: 100% !important; box-sizing: border-box !important; }
+      .print-grid-1up .print-play-card:last-child { page-break-after: auto !important; break-after: auto !important; }
+      .print-grid-1up .print-play-diagram { width: 100% !important; height: auto !important; max-height: 6.1in !important; object-fit: contain !important; }
+      .print-grid-2up .print-play-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; margin: 0 0 0.16in 0 !important; padding: 8px 12px !important; width: 100% !important; box-sizing: border-box !important; page-break-inside: avoid; }
+      .print-grid-2up .print-play-card:nth-child(2n) { page-break-after: always; break-after: page; margin-bottom: 0 !important; }
+      .print-grid-2up .print-play-card:last-child { page-break-after: auto !important; break-after: auto !important; }
+      .print-grid-2up .print-play-diagram { width: 100% !important; height: auto !important; max-height: 3.15in !important; object-fit: contain !important; }
+      .armband-print-sheet { display: grid !important; grid-template-columns: repeat(2, 3.75in) !important; grid-template-rows: repeat(4, 2.35in) !important; gap: 0.12in 0.18in !important; justify-content: center !important; align-content: start !important; width: 100% !important; }
+      .armband-card-print { border: 1px dashed #64748b !important; padding: 6px 8px !important; background: white !important; color: black !important; box-sizing: border-box !important; font-size: 8.5pt !important; overflow: hidden !important; page-break-inside: avoid; display: flex !important; flex-direction: column !important; justify-content: space-between !important; }
+    }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 h-screen w-screen overflow-hidden flex flex-col">
-  <header class="min-h-14 bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30">
-    <div class="flex items-center gap-2 min-w-0">
-      <button id="toggleSidebarBtn" type="button" class="lg:hidden w-8 h-8 rounded-lg bg-slate-800 text-slate-200"><i class="fa-solid fa-bars"></i></button>
-      <div class="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white shrink-0"><i class="fa-solid fa-football"></i></div>
-      <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <span class="font-chalk text-sm font-bold text-white">PLAYMAKER</span>
-          <span id="scopeBadge" class="text-[10px] px-2 py-0.5 rounded bg-sky-950 border border-sky-700/60 text-sky-300 font-bold truncate">Team Scope</span>
+
+<body class="bg-slate-950 text-slate-100 flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- Top Header -->
+  <header class="min-h-14 bg-slate-900 border-b border-slate-800 px-3 sm:px-5 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30 select-none">
+    <div class="flex items-center space-x-2 sm:space-x-3 min-w-0">
+      <button id="sidebarToggleBtn" class="lg:hidden w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition active:scale-95" title="Toggle Playbook Library">
+        <i class="fa-solid fa-bars text-sm"></i>
+      </button>
+
+      <div class="flex items-center space-x-2 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white shadow-md shadow-emerald-900/40 shrink-0">
+          <i class="fa-solid fa-football text-base"></i>
         </div>
-        <input id="activePlayNameInput" type="text" value="Beast - Tank Wedge Right" class="bg-transparent text-xs text-emerald-400 font-semibold w-44 sm:w-56 focus:outline-none focus:bg-slate-800 rounded px-1" />
+        <div class="min-w-0">
+          <div class="flex items-center space-x-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight font-chalk">PLAYMAKER</h1>
+            <select id="activePlayTypeSelect" class="bg-sky-950/80 border border-sky-600/70 text-[10px] font-black uppercase rounded px-1.5 py-0.5 text-sky-300 focus:outline-none cursor-pointer" title="Change Play Scheme">
+              <option value="run">RUN</option>
+              <option value="pass">PASS</option>
+              <option value="rpo">RPO</option>
+              <option value="screen">SCREEN</option>
+            </select>
+            <span id="teamScopeBadge" class="hidden sm:inline text-[9px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-sky-300 font-bold uppercase truncate max-w-[110px]">Team</span>
+          </div>
+          <div class="flex items-center space-x-1">
+            <span id="activePlayNameHeader" class="text-[11px] text-emerald-400 font-semibold truncate block max-w-[115px] sm:max-w-[185px] cursor-pointer hover:text-emerald-300 transition" title="Click to rename or move play">Beast - Tank Wedge Right</span>
+            <button id="renameActivePlayBtn" class="text-slate-400 hover:text-amber-300 transition p-0.5 text-[10px] shrink-0" title="Rename or Move Play">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ml-1 sm:ml-3 bg-slate-950 p-0.5 rounded-lg border border-slate-800 flex items-center shrink-0">
+        <button id="tabFieldBtn" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white shadow transition flex items-center space-x-1.5">
+          <i class="fa-solid fa-chalkboard"></i>
+          <span class="hidden sm:inline">Field</span>
+        </button>
+        <button id="tabArmBandBtn" class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition flex items-center space-x-1.5">
+          <i class="fa-solid fa-id-card-clip"></i>
+          <span class="hidden sm:inline">Arm Band</span>
+          <span class="bg-amber-500/20 text-amber-400 text-[10px] px-1 rounded ml-1 font-bold">12</span>
+        </button>
       </div>
     </div>
-    <div class="flex items-center gap-1.5 flex-wrap">
-      <button id="openAiBuildBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-wand-magic-sparkles"></i><span>AI Build Play</span></button>
-      <button id="newPlayBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold">+ New</button>
-      <button id="savePlayBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Save</button>
-      <button id="flipPlayBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold">Flip</button>
-      <button id="backupBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">☁ Backup</button>
+
+    <!-- Desktop Top Actions -->
+    <div class="hidden lg:flex items-center space-x-1.5">
+      <span id="cloudSyncBadge" class="px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 text-[10px] font-bold text-slate-400 flex items-center space-x-1.5" title="Cloud Auto-Save Status">
+        <i id="cloudSyncIcon" class="fa-solid fa-cloud text-slate-500"></i>
+        <span id="cloudSyncText">Connecting...</span>
+      </span>
+
+      <button id="openAiBuildPlayBtn" class="px-2.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center space-x-1.5 transition active:scale-95 shadow" title="Build Play with Gemini AI">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <span>AI Build Play</span>
+      </button>
+
+      <button id="headerNotesToggleBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-semibold flex items-center space-x-1.5 transition active:scale-95 relative" title="Toggle Coaching Notes">
+        <i class="fa-solid fa-clipboard-list text-amber-400"></i>
+        <span>Notes</span>
+        <span id="notesIndicatorDot" class="w-2 h-2 rounded-full bg-amber-400 hidden"></span>
+      </button>
+
+      <button id="newPlayBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center space-x-1.5 transition active:scale-95">
+        <i class="fa-solid fa-plus text-emerald-400"></i>
+        <span>New</span>
+      </button>
+      <button id="savePlayBtn" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center space-x-1.5 transition active:scale-95 shadow" title="Sync to Cloud">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+        <span>Sync</span>
+      </button>
+      <button id="saveAsBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-400 text-xs font-semibold flex items-center space-x-1.5 transition active:scale-95">
+        <i class="fa-solid fa-copy"></i>
+        <span>Save As</span>
+      </button>
+      <button id="flipPlayBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center space-x-1.5 transition active:scale-95">
+        <i class="fa-solid fa-right-left text-sky-400"></i>
+        <span>Flip</span>
+      </button>
+      <button id="printPlaybookBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center space-x-1.5 transition active:scale-95">
+        <i class="fa-solid fa-print text-amber-400"></i>
+        <span>Print</span>
+      </button>
+      <button id="backupJsonBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center space-x-1 transition active:scale-95" title="Download .json Playbook">
+        <i class="fa-solid fa-download text-indigo-400"></i>
+      </button>
+      <button id="openJsonBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center space-x-1 transition active:scale-95" title="Open .json Playbook">
+        <i class="fa-solid fa-folder-open text-teal-400"></i>
+      </button>
+    </div>
+
+    <!-- Mobile Top Actions -->
+    <div class="flex lg:hidden items-center space-x-1.5">
+      <button id="mobileAiBuildBtn" class="px-2 h-8 rounded-lg bg-purple-600 text-white text-[11px] font-bold flex items-center space-x-1 active:scale-95" title="AI Build Play">
+        <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
+        <span>AI</span>
+      </button>
+      <button id="mobileNotesToggleBtn" class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 text-amber-400 flex items-center justify-center active:scale-95 relative" title="Coaching Comments">
+        <i class="fa-solid fa-clipboard-list text-xs"></i>
+        <span id="mobileNotesIndicatorDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 absolute top-1 right-1 hidden"></span>
+      </button>
+      <button id="mobileSaveBtn" class="px-2 h-8 rounded-lg bg-emerald-600 text-white flex items-center space-x-1 active:scale-95" title="Sync Now">
+        <i id="mobileSyncIcon" class="fa-solid fa-cloud-arrow-up text-xs"></i>
+      </button>
+      <button id="mobileMenuBtn" class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 flex items-center justify-center active:scale-95">
+        <i class="fa-solid fa-ellipsis-vertical text-sm"></i>
+      </button>
     </div>
   </header>
 
-  <div class="flex-1 flex overflow-hidden relative">
-    <aside id="sidebar" class="w-72 bg-slate-900 border-r border-slate-800 p-3 space-y-4 overflow-y-auto shrink-0 absolute lg:static inset-y-0 left-0 z-40 -translate-x-full lg:translate-x-0 transition-transform">
-      <div><label class="text-[10px] font-bold uppercase text-slate-400">Formation Filter</label><select id="formationFilterSelect" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select></div>
-      <div><div class="text-[10px] font-bold uppercase text-slate-400 mb-1.5">Team Plays</div><div id="playsList" class="space-y-1.5"></div></div>
-      <div><div class="text-[10px] font-bold uppercase text-amber-400 mb-1.5">QB Armband Set A (1–12)</div><div id="armbandList" class="space-y-1"></div></div>
-    </aside>
-    <main class="flex-1 flex flex-col bg-slate-950 relative overflow-hidden">
-      <div class="h-11 bg-slate-900/90 border-b border-slate-800 px-3 flex items-center justify-between gap-2 overflow-x-auto text-xs">
-        <div class="flex items-center gap-1">
-          <button type="button" data-tool="select" class="tool-btn px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">Move</button>
-          <button type="button" data-tool="route" class="tool-btn px-2.5 py-1 rounded bg-slate-800 text-amber-300 font-bold">Route</button>
-          <button type="button" data-tool="block" class="tool-btn px-2.5 py-1 rounded bg-slate-800 text-sky-300 font-bold">Block</button>
-          <button type="button" data-tool="carrier" class="tool-btn px-2.5 py-1 rounded bg-slate-800 text-yellow-300 font-bold">Carrier</button>
-          <button type="button" data-tool="motion_route" class="tool-btn px-2.5 py-1 rounded bg-slate-800 text-fuchsia-300 font-bold">Mot Route</button>
-          <button type="button" data-tool="erase" class="tool-btn px-2.5 py-1 rounded bg-slate-800 text-red-300 font-bold">Erase</button>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button id="runSimBtn" type="button" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">▶ Run</button>
-          <button id="resetSimBtn" type="button" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300 font-bold">Reset</button>
-        </div>
-      </div>
-      <div class="flex-1 relative"><canvas id="fieldCanvas" class="w-full h-full block cursor-crosshair"></canvas></div>
-    </main>
-  </div>
+  <div id="mainAppWorkspace" class="flex-1 flex overflow-hidden relative">
 
-  <div id="aiBuildModal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 space-y-3.5">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-2"><h3 class="font-chalk text-base font-bold text-white">AI PLAY BUILDER — DESCRIBE, REVIEW &amp; SAVE</h3><button id="closeAiBuildBtn" type="button" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button></div>
-      <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Play Description / Comments</label><textarea id="aiDescInput" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs text-white"></textarea></div>
-      <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Gemini API Key</label><input id="aiKeyInput" type="password" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs text-white" /></div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Play Name</label><input id="aiNameInput" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white" /></div>
-        <div><label class="block text-xs font-bold text-slate-400 uppercase mb-1">Formation</label><select id="aiFormSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white"></select></div>
+    <!-- SIDEBAR: Formations & Plays -->
+    <aside id="sidebarDrawer" class="w-72 sm:w-80 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 absolute lg:static top-0 bottom-0 left-0 z-40 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none">
+      <div class="p-3 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <i class="fa-solid fa-book-bookmark text-emerald-500"></i>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Playbook Library</span>
+        </div>
+        <button id="closeSidebarBtn" class="lg:hidden text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
       </div>
-      <div id="aiStatusText" class="text-xs text-amber-300 min-h-[1rem]"></div>
-      <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-800">
-        <button id="aiGenerateBtn" type="button" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold">1. Populate &amp; Review on Canvas</button>
-        <button id="aiSaveBtn" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">2. Save to Playbook</button>
+
+      <div class="p-3 bg-slate-950/70 border-b border-slate-800">
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center space-x-1">
+            <i class="fa-solid fa-filter text-sky-400"></i>
+            <span>Active Formation</span>
+          </label>
+          <button id="showAllPlaysBtn" class="text-[10px] text-sky-400 hover:text-sky-300 font-semibold transition underline">Show All</button>
+        </div>
+        <select id="formationFilterSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500 font-medium"></select>
+        <div id="formationFilterBanner" class="mt-2 text-[10px] text-slate-400 flex items-center justify-between bg-slate-900/90 px-2 py-1 rounded border border-slate-800">
+          <span>Filtering: <strong id="filterFormationNameText" class="text-emerald-400">All Formations</strong></span>
+          <span id="filteredPlaysCountBadge" class="bg-emerald-950 text-emerald-400 px-1.5 py-0.5 rounded font-bold text-[9px]">5 plays</span>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center space-x-1.5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Plays In Formation</h3>
+            </div>
+            <button id="sidebarNewPlayBtn" class="text-[11px] text-emerald-400 hover:text-emerald-300 font-bold flex items-center space-x-1">
+              <i class="fa-solid fa-plus text-[10px]"></i><span>New</span>
+            </button>
+          </div>
+          <div id="savedPlaysList" class="space-y-1.5"></div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Offensive Sets</h3>
+            <button id="saveAsFormationBtn" class="text-[11px] text-sky-400 hover:text-sky-300 font-bold flex items-center space-x-1">
+              <i class="fa-solid fa-floppy-disk text-[10px]"></i><span>Save Set</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 mb-2.5 text-xs">
+            <button data-formation="iform_pro" class="formation-btn text-left p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition active:scale-95"><div class="font-bold text-white text-[11px]">I-Formation</div><div class="text-[10px] text-slate-400">21 Personnel</div></button>
+            <button data-formation="double_wing" class="formation-btn text-left p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition active:scale-95"><div class="font-bold text-white text-[11px]">Double Wing</div><div class="text-[10px] text-slate-400">2TE 2WB Power</div></button>
+            <button data-formation="single_wing_beast" class="formation-btn text-left p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition active:scale-95"><div class="font-bold text-amber-300 text-[11px]">Single Wing "Beast"</div><div class="text-[10px] text-slate-400">Unbalanced Wedge</div></button>
+            <button data-formation="wing_t" class="formation-btn text-left p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition active:scale-95"><div class="font-bold text-white text-[11px]">Wing-T</div><div class="text-[10px] text-slate-400">Delaware Hybrid</div></button>
+            <button data-formation="wishbone" class="formation-btn text-left p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition active:scale-95"><div class="font-bold text-white text-[11px]">Wishbone</div><div class="text-[10px] text-slate-400">Triple Option</div></button>
+            <button data-formation="pistol_diamond" class="formation-btn text-left p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition active:scale-95"><div class="font-bold text-white text-[11px]">Pistol Diamond</div><div class="text-[10px] text-slate-400">3-Back Pistol</div></button>
+            <button data-formation="spread_2x2" class="formation-btn text-left p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition active:scale-95"><div class="font-bold text-white text-[11px]">Spread 2x2</div><div class="text-[10px] text-slate-400">Open Gun</div></button>
+            <button data-formation="trips_right" class="formation-btn text-left p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition active:scale-95"><div class="font-bold text-white text-[11px]">Trips Right</div><div class="text-[10px] text-slate-400">11 Personnel</div></button>
+          </div>
+          <div id="customFormationsContainer" class="space-y-1"></div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Defensive Fronts</h3>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <button id="def43Btn" class="def-btn text-left p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition"><div class="font-bold text-red-400 text-[11px]">4-3 Cover 2</div><div class="text-[10px] text-slate-400">Base Over</div></button>
+            <button id="def34Btn" class="def-btn text-left p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition"><div class="font-bold text-red-400 text-[11px]">3-4 Cover 3</div><div class="text-[10px] text-slate-400">Odd Front</div></button>
+            <button id="def53Btn" class="def-btn text-left p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-600/40 transition"><div class="font-bold text-amber-400 text-[11px]">5-3 Stack</div><div class="text-[10px] text-slate-400">Youth Run Stop</div></button>
+            <button id="def62Btn" class="def-btn text-left p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-600/40 transition"><div class="font-bold text-amber-400 text-[11px]">6-2 Wide</div><div class="text-[10px] text-slate-400">Goal / Short</div></button>
+            <button id="defNickelBtn" class="def-btn text-left p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition"><div class="font-bold text-red-400 text-[11px]">Nickel 4-2-5</div><div class="text-[10px] text-slate-400">Pass Down</div></button>
+            <button id="defGoalLineBtn" class="def-btn text-left p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition"><div class="font-bold text-red-400 text-[11px]">Goal Line 6-5</div><div class="text-[10px] text-slate-400">Jumbo Front</div></button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden backdrop-blur-sm"></div>
+
+    <!-- VIEW 1: FIELD CANVAS VIEW -->
+    <div id="fieldViewContainer" class="flex-1 flex flex-col h-full overflow-hidden relative">
+      <div id="subToolbar" class="h-12 bg-slate-900/95 border-b border-slate-800 px-2 sm:px-4 flex items-center justify-between shrink-0 select-none overflow-x-auto scrollbar-thin">
+        <div class="flex items-center space-x-1 sm:space-x-1.5 shrink-0">
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-emerald-600 text-white shadow" data-tool="select"><i class="fa-solid fa-arrows-up-down-left-right"></i><span class="hidden sm:inline">Move</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="route"><i class="fa-solid fa-arrow-trend-up text-amber-400"></i><span>Route</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="block"><i class="fa-solid fa-t text-blue-400 font-black"></i><span>Block</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="carrier"><i class="fa-solid fa-football text-yellow-400"></i><span>Carrier</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="motion"><i class="fa-solid fa-ellipsis text-purple-400"></i><span class="hidden md:inline">Motion</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="motion_run"><i class="fa-solid fa-person-running text-fuchsia-400"></i><span class="hidden md:inline">Motion Run</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="motion_route"><i class="fa-solid fa-turn-up text-fuchsia-400"></i><span class="hidden md:inline">Mot Route</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="motion_block"><i class="fa-solid fa-hand-back-fist text-fuchsia-400"></i><span class="hidden md:inline">Mot Block</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="rush"><i class="fa-solid fa-bolt text-red-400"></i><span class="hidden md:inline">Blitz</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="zone"><i class="fa-regular fa-circle-dot text-cyan-400"></i><span class="hidden md:inline">Zone</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="erase"><i class="fa-solid fa-eraser text-red-400"></i><span class="hidden md:inline">Erase</span></button>
+        </div>
+
+        <div class="flex items-center space-x-1 sm:space-x-2 shrink-0 ml-2">
+          <div class="hidden xl:flex items-center space-x-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-[11px]">
+            <span class="text-slate-500 font-bold px-1 text-[10px]">O-LINE:</span>
+            <button id="quickPassProBtn" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold">Pass Pro</button>
+            <button id="quickRunBlockLeftBtn" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold">Zone L</button>
+            <button id="quickRunBlockRightBtn" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold">Zone R</button>
+            <button id="quickClearAllRoutesBtn" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-red-400 font-semibold">Clear All</button>
+          </div>
+          <div class="flex items-center bg-slate-950 p-1 rounded-lg border border-slate-800 space-x-1">
+            <button id="runPlayBtn" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center space-x-1"><i class="fa-solid fa-play text-[10px]"></i><span class="hidden sm:inline">Run Play</span></button>
+            <button id="resetPlayBtn" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"><i class="fa-solid fa-rotate-left text-[10px]"></i></button>
+          </div>
+          <div class="hidden sm:flex bg-slate-950 p-1 rounded-lg border border-slate-800 items-center space-x-1 text-xs">
+            <button id="themeTurfBtn" class="px-2 py-1 rounded font-bold bg-emerald-700 text-white text-[11px]">Turf</button>
+            <button id="themeChalkboardBtn" class="px-2 py-1 rounded font-bold text-slate-400 hover:text-white text-[11px]">Chalk</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="canvasWrapper" class="flex-1 relative w-full h-full overflow-hidden bg-slate-950">
+        <canvas id="fieldCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+
+        <div id="coachingNotesDrawer" class="absolute top-12 right-2 sm:right-4 w-72 sm:w-96 bg-slate-900/95 backdrop-blur-md border border-slate-700/90 rounded-2xl p-3 shadow-2xl z-30 hidden">
+          <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-200"><i class="fa-solid fa-clipboard-user text-amber-400 mr-1.5"></i>Coaching Notes</span>
+            <button id="closeNotesDrawerBtn" class="text-slate-400 hover:text-white p-1 text-xs"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <textarea id="playNotesTextarea" rows="4" placeholder="Add progression reads, blocking assignments, keys..." class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-amber-400 resize-none"></textarea>
+          <div class="flex items-center justify-between pt-2">
+            <span id="notesCharCounter" class="text-[10px] text-slate-400">0 characters</span>
+            <div id="notesEditControls" class="flex items-center space-x-2">
+              <button id="clearNotesBtn" class="text-[11px] text-slate-400 hover:text-red-400 font-semibold">Clear</button>
+              <button id="saveNotesDrawerBtn" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow">Apply</button>
+            </div>
+            <span id="notesReadOnlyTag" class="hidden text-[10px] font-bold text-amber-400/90"><i class="fa-solid fa-lock mr-1"></i>View Only</span>
+          </div>
+        </div>
+
+        <div id="activeToolHUD" class="absolute top-2 right-2 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-full px-3 py-1 flex items-center space-x-2 shadow-lg z-20">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="activeToolHUDText" class="text-xs font-bold text-slate-200">Mode: Move &amp; Select</span>
+          <button id="hudFinishRouteBtn" class="hidden text-[10px] bg-emerald-600 text-white font-extrabold px-2 py-0.5 rounded">FINISH</button>
+          <button id="hudSwitchMoveBtn" class="text-[10px] bg-slate-800 text-sky-400 font-extrabold px-1.5 py-0.5 rounded">MOVE</button>
+        </div>
+
+        <div id="floatingCanvasControls" class="absolute top-2 left-2 flex flex-col space-y-1.5 z-20">
+          <button id="floatingUndoBtn" class="w-8 h-8 rounded-full bg-slate-900/85 border border-slate-700 text-slate-200 flex items-center justify-center shadow-lg" title="Undo"><i class="fa-solid fa-rotate-left text-xs"></i></button>
+          <button id="floatingFlipBtn" class="w-8 h-8 rounded-full bg-slate-900/85 border border-slate-700 text-sky-400 flex items-center justify-center shadow-lg" title="Flip"><i class="fa-solid fa-right-left text-xs"></i></button>
+          <button id="floatingNotesBtn" class="w-8 h-8 rounded-full bg-slate-900/85 border border-slate-700 text-amber-300 flex items-center justify-center shadow-lg" title="Notes"><i class="fa-solid fa-comment-dots text-xs"></i></button>
+          <div class="flex flex-col space-y-1 bg-slate-900/85 border border-slate-700 rounded-full p-0.5 shadow-lg">
+            <button id="floatingZoomInBtn" class="w-8 h-8 rounded-full text-emerald-400 flex items-center justify-center"><i class="fa-solid fa-plus text-xs"></i></button>
+            <button id="floatingZoomResetBtn" class="w-8 h-7 text-[10px] font-extrabold text-slate-300 flex items-center justify-center border-y border-slate-800"><span id="zoomPercentBadge">100%</span></button>
+            <button id="floatingZoomOutBtn" class="w-8 h-8 rounded-full text-emerald-400 flex items-center justify-center"><i class="fa-solid fa-minus text-xs"></i></button>
+          </div>
+        </div>
+
+        <div id="touchGuideReticle" class="absolute pointer-events-none hidden z-30 -translate-x-1/2 -translate-y-1/2"><div class="w-7 h-7 rounded-full border-2 border-emerald-400/80 bg-emerald-500/20 flex items-center justify-center"><div class="w-1.5 h-1.5 rounded-full bg-emerald-300"></div></div></div>
+
+        <div id="mobileRouteSheet" class="absolute bottom-16 sm:bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:w-[460px] bg-slate-900/95 border border-slate-700 rounded-2xl p-2.5 shadow-2xl z-20 hidden">
+          <div class="flex items-center justify-between mb-1.5 px-1">
+            <div class="flex items-center space-x-1.5"><span id="quickRoutePlayerBadge" class="bg-emerald-600 text-white font-bold text-xs px-2 py-0.5 rounded-full font-chalk">WR</span><span class="text-xs font-bold text-slate-200">1-Tap Routes &amp; Blocks</span></div>
+            <div class="flex items-center space-x-2"><button id="sheetClearRouteBtn" class="text-[11px] text-red-400 font-semibold">Clear</button><button id="closeQuickRouteBtn" class="text-slate-400 p-1 text-xs"><i class="fa-solid fa-xmark"></i></button></div>
+          </div>
+          <div class="flex items-center space-x-1.5 overflow-x-auto scrollbar-thin pb-1">
+            <button data-quick="hitch" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">0-Hitch</button>
+            <button data-quick="flat" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">1-Flat</button>
+            <button data-quick="slant" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">2-Slant</button>
+            <button data-quick="out" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">3-Out</button>
+            <button data-quick="dig" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">4-Dig</button>
+            <button data-quick="corner" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">7-Corner</button>
+            <button data-quick="post" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">8-Post</button>
+            <button data-quick="go" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">9-Go</button>
+            <button data-quick="drag" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">Drag</button>
+            <button data-quick="pass_block" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-blue-500/40 rounded-lg text-xs font-semibold text-blue-400">Pass Block</button>
+            <button data-quick="drive_block" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-blue-500/40 rounded-lg text-xs font-semibold text-blue-400">Drive Block</button>
+            <button data-quick="run_inside" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-yellow-500/40 rounded-lg text-xs font-semibold text-yellow-400">Inside Run</button>
+            <button data-quick="run_sweep" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-yellow-500/40 rounded-lg text-xs font-semibold text-yellow-400">Sweep Run</button>
+            <button data-quick="motion_run" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-fuchsia-500/40 rounded-lg text-xs font-semibold text-fuchsia-400">Motion Run</button>
+            <button data-quick="motion_route" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-fuchsia-500/40 rounded-lg text-xs font-semibold text-fuchsia-400">Mot Route</button>
+            <button data-quick="motion_block" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-fuchsia-500/40 rounded-lg text-xs font-semibold text-fuchsia-400">Mot Block</button>
+          </div>
+        </div>
+
+        <div id="mobileInspectorSheet" class="absolute bottom-16 sm:bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:w-80 bg-slate-900/95 border border-slate-700 rounded-2xl p-3 shadow-2xl z-20 hidden">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <div class="flex items-center space-x-2">
+              <span id="inspRoleTag" class="w-7 h-7 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center font-chalk">QB</span>
+              <div><input id="inspRoleInput" type="text" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-xs text-white font-bold w-20"><span id="inspTeamLabel" class="text-[10px] text-slate-400 block">Offense</span></div>
+            </div>
+            <button id="closeInspectorBtn" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-sm"></i></button>
+          </div>
+          <div class="pt-2 flex items-center justify-between space-x-2">
+            <button id="inspClearRouteBtn" class="flex-1 py-1.5 bg-slate-800 text-slate-300 rounded-lg text-xs font-semibold">Clear Route</button>
+            <button id="inspOpenQuickRoutesBtn" class="flex-1 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold">Route Tree</button>
+          </div>
+        </div>
+      </div>
+
+      <nav id="bottomToolBar" class="sm:hidden h-14 bg-slate-900 border-t border-slate-800 px-2 flex items-center justify-around shrink-0 z-30">
+        <button class="mobile-tool-btn flex flex-col items-center w-12 py-1 text-emerald-400" data-tool="select"><i class="fa-solid fa-arrows-up-down-left-right text-sm mb-0.5"></i><span class="text-[9px] font-bold">Move</span></button>
+        <button class="mobile-tool-btn flex flex-col items-center w-12 py-1 text-slate-400" data-tool="route"><i class="fa-solid fa-arrow-trend-up text-sm mb-0.5 text-amber-400"></i><span class="text-[9px] font-bold">Route</span></button>
+        <button class="mobile-tool-btn flex flex-col items-center w-12 py-1 text-slate-400" data-tool="block"><i class="fa-solid fa-t text-sm mb-0.5 text-blue-400"></i><span class="text-[9px] font-bold">Block</span></button>
+        <button class="mobile-tool-btn flex flex-col items-center w-12 py-1 text-slate-400" data-tool="carrier"><i class="fa-solid fa-football text-sm mb-0.5 text-yellow-400"></i><span class="text-[9px] font-bold">Carrier</span></button>
+        <button id="mobileRouteTreeBtn" class="flex flex-col items-center w-12 py-1 text-slate-400"><i class="fa-solid fa-list-ol text-sm mb-0.5 text-purple-400"></i><span class="text-[9px] font-bold">Tree</span></button>
+        <button id="mobileRunPlayBtn" class="flex flex-col items-center w-12 py-1 text-amber-400"><i class="fa-solid fa-play text-sm mb-0.5"></i><span class="text-[9px] font-bold">Run</span></button>
+      </nav>
+    </div>
+
+    <!-- VIEW 2: QB ARM BAND -->
+    <div id="armBandViewContainer" class="flex-1 flex flex-col h-full overflow-y-auto bg-slate-950 p-4 sm:p-6 hidden">
+      <div class="max-w-4xl mx-auto w-full flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-slate-800 gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-black text-white font-chalk">QB ARM BAND WRIST COACH</h2>
+          <p class="text-xs text-slate-400 mt-1">2-Column Layout &bull; 12 Plays per 3" &times; 5" Card &bull; 8 Cards Total</p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button id="autoFillArmBandBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200">Fill Set</button>
+          <button id="printArmBandDirectBtn" class="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow">Print 8-Card Sheet</button>
+        </div>
+      </div>
+      <div class="max-w-4xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <select id="qbCardSelector" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white font-bold">
+              <option value="0">Card #1 (Plays 1-12)</option><option value="1">Card #2 (Copy)</option>
+              <option value="2">Card #3 (Plays 13-24)</option><option value="3">Card #4 (Copy)</option>
+              <option value="4">Card #5 (Copy #1)</option><option value="5">Card #6 (Copy #1)</option>
+              <option value="6">Card #7 (Copy #3)</option><option value="7">Card #8 (Copy #3)</option>
+            </select>
+            <div class="space-x-1 text-xs">
+              <button id="clearArmBandBtn" class="text-slate-400 hover:text-red-400 px-2 py-0.5">Clear</button>
+              <button id="distributeArmBandBtn" class="text-sky-400 font-semibold px-2 py-0.5">Auto-Distribute 1–24</button>
+            </div>
+          </div>
+          <div class="flex items-center space-x-2 mb-3 p-2 rounded-xl bg-slate-950/80 border border-slate-800">
+            <select id="qbFormationFilterSelect" class="flex-1 bg-slate-900 border border-emerald-600/70 rounded-lg px-2.5 py-1 text-xs text-emerald-200 font-semibold"><option value="ALL">All Formations</option></select>
+            <span id="qbFormationCountHint" class="text-[10px] text-slate-400 font-semibold"></span>
+          </div>
+          <div id="qbBandSlotsContainer" class="space-y-1.5 max-h-[500px] overflow-y-auto scrollbar-thin pr-1"></div>
+        </div>
+        <div class="lg:col-span-5 flex flex-col items-center">
+          <span class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Live 3" &times; 5" Preview</span>
+          <div id="qbCardPreviewDisplay" class="w-full max-w-[340px] bg-white text-black rounded-lg shadow-2xl p-3 border-2 border-slate-300"></div>
+        </div>
       </div>
     </div>
   </div>
 
+  <!-- MODAL: AI PLAY BUILDER POP-OUT -->
+  <div id="aiBuildPlayModal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 shadow-2xl space-y-3.5 max-h-[94vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
+        <div class="flex items-center space-x-2">
+          <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i>
+          <h3 class="text-base font-bold text-white font-chalk">AI PLAY BUILDER (GEMINI 2.5 FLASH)</h3>
+        </div>
+        <button id="closeAiBuildPlayBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Describe the Play (Routes, Blocks, Motion, Read)</label>
+        <textarea id="aiPlayDescInput" rows="3" placeholder="e.g. Trips Right, Z runs a 9-yd post, H runs a 5-yd out, Y runs a drag, RB blocks edge, QB hits H or Z..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500"></textarea>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Gemini API Key</label>
+        <input id="aiPlayGeminiKeyInput" type="password" placeholder="Paste Google AI Studio key..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500">
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Save Play Name</label>
+          <input id="aiPlayNameInput" type="text" placeholder="e.g. Trips Post-Out" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Target Formation</label>
+          <select id="aiPlayFormationSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></select>
+        </div>
+      </div>
+      <div id="aiPlayStatus" class="text-xs text-amber-300 min-h-[1rem]"></div>
+      <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-800">
+        <button id="generateAiPlayBtn" type="button" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold">1. Generate on Canvas</button>
+        <button id="saveAiPlayBtn" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">2. Save to Playbook</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NEW PLAY -->
+  <div id="newPlayModal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800"><h3 class="text-base font-bold text-white font-chalk">CREATE NEW PLAY</h3><button id="cancelNewPlayBtn" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="space-y-3 my-4">
+        <input id="newPlayNameInput" type="text" placeholder="Play Name" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+        <select id="newPlayFormationSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
+        <select id="newPlayTypeSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"><option value="run">Run Scheme</option><option value="pass">Pass Concept</option><option value="rpo">RPO / Option</option><option value="screen">Screen Pass</option></select>
+        <select id="newPlayDefenseSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"><option value="5-3">5-3 Stack</option><option value="6-2">6-2 Wide</option><option value="4-3">4-3 Cover 2</option><option value="3-4">3-4 Cover 3</option><option value="nickel">Nickel 4-2-5</option><option value="goalline">Goal Line 6-5</option></select>
+        <textarea id="newPlayNotesInput" rows="2" placeholder="Coaching notes..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></textarea>
+      </div>
+      <div class="flex justify-end space-x-2"><button id="cancelNewPlayBtn2" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button><button id="confirmNewPlayBtn" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Create Play</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL: SAVE AS -->
+  <div id="saveAsModal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800"><h3 class="text-base font-bold text-white font-chalk">SAVE AS NEW PLAY</h3><button id="cancelSaveAsBtn" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="space-y-3 my-4">
+        <input id="saveAsNameInput" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+        <select id="saveAsTypeSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"><option value="pass">Pass Concept</option><option value="run">Run Scheme</option><option value="rpo">RPO / Option</option><option value="screen">Screen Pass</option></select>
+        <select id="saveAsFormationSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
+        <textarea id="saveAsNotesInput" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></textarea>
+        <label class="flex items-center space-x-2 text-xs"><input id="saveAsFlipCheckbox" type="checkbox"><span>Flip Play Horizontally on Save</span></label>
+      </div>
+      <div class="flex justify-end space-x-2"><button id="cancelSaveAsBtn2" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button><button id="confirmSaveAsBtn" class="px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-bold">Save Copy</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL: SAVE FORMATION -->
+  <div id="saveFormationModal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800"><h3 class="text-base font-bold text-white font-chalk">SAVE CUSTOM FORMATION</h3><button id="cancelSaveFormationBtn" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+      <input id="newFormationNameInput" type="text" placeholder="Formation Name" class="w-full my-4 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+      <div class="flex justify-end space-x-2"><button id="cancelSaveFormationBtn2" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button><button id="confirmSaveFormationBtn" class="px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-bold">Save</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL: JSON IMPORT -->
+  <div id="jsonImportModal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-3">
+      <h3 class="text-base font-bold text-white font-chalk">IMPORT PLAYBOOK FILE</h3>
+      <p id="jsonImportStatsText" class="text-xs text-slate-300"></p>
+      <button id="confirmMergeJsonBtn" class="w-full py-2.5 px-3 rounded-lg bg-slate-800 text-emerald-400 font-bold text-xs">Merge with Current Playbook</button>
+      <button id="confirmReplaceJsonBtn" class="w-full py-2.5 px-3 rounded-lg bg-slate-800 text-red-400 font-bold text-xs">Replace Entire Playbook</button>
+      <button id="cancelJsonImportBtn" class="w-full py-2 rounded-lg bg-slate-950 text-slate-400 text-xs font-bold">Cancel</button>
+    </div>
+  </div>
+  <input type="file" id="jsonFileInput" accept=".json" class="hidden">
+
+  <!-- MODAL: PRINT ENGINE -->
+  <div id="printModal" class="fixed inset-0 bg-slate-950/95 z-50 overflow-y-auto p-4 sm:p-6 hidden">
+    <div id="printModalContent" class="max-w-5xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl">
+      <div id="printModalControls" class="flex flex-wrap items-center justify-between pb-4 border-b border-slate-800 gap-2">
+        <h3 class="text-lg font-bold text-white font-chalk">PRINT PLAYBOOK</h3>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="printScopeSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"><option value="formation">By Formation</option><option value="all">All Formations</option><option value="current">Current Play</option><option value="armband">8-Card Wristband</option></select>
+          <select id="printFormationSelect" class="bg-slate-950 border border-emerald-600/80 rounded-lg px-2 py-1.5 text-xs text-emerald-300 font-bold"></select>
+          <select id="printOrientationSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select>
+          <select id="printLayoutSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"><option value="1up">1 / Page</option><option value="2up">2 / Page</option></select>
+          <select id="printThemeSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"><option value="ink_saver">Ink Saver</option><option value="color_turf">Color Turf</option></select>
+          <button id="confirmPrintBtn" class="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Print / PDF</button>
+          <button id="closePrintModalBtn" class="p-1.5 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <div id="printPreviewArea" class="mt-4 space-y-6"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: RENAME PLAY -->
+  <div id="renamePlayModal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-800"><h3 class="text-base font-bold text-white font-chalk">RENAME / MOVE PLAY</h3><button id="cancelRenamePlayBtn" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+      <input id="renamePlayInput" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+      <select id="renamePlayFormationSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
+      <div class="flex justify-end space-x-2"><button id="cancelRenamePlayBtn2" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button><button id="confirmRenamePlayBtn" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Save</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL: MOBILE MENU -->
+  <div id="mobileMenuModal" class="fixed inset-0 bg-black/75 z-50 flex items-end sm:items-center justify-center p-3 hidden backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-4 shadow-2xl space-y-2">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-800"><span class="text-xs font-bold text-slate-400 uppercase">Quick Actions</span><button id="closeMobileMenuBtn" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="grid grid-cols-2 gap-2 text-xs pt-1">
+        <button id="mobActionAiBuild" class="p-2.5 bg-purple-700 rounded-lg text-white font-bold">AI Build Play</button>
+        <button id="mobActionRename" class="p-2.5 bg-slate-800 rounded-lg text-emerald-300 font-semibold">Rename / Move</button>
+        <button id="mobActionNewPlay" class="p-2.5 bg-slate-800 rounded-lg text-slate-200 font-semibold">New Play</button>
+        <button id="mobActionSaveAs" class="p-2.5 bg-slate-800 rounded-lg text-slate-200 font-semibold">Save As</button>
+        <button id="mobActionFlip" class="p-2.5 bg-slate-800 rounded-lg text-slate-200 font-semibold">Flip Board</button>
+        <button id="mobActionPrint" class="p-2.5 bg-slate-800 rounded-lg text-slate-200 font-semibold">Print Book</button>
+        <button id="mobActionArmBand" class="p-2.5 bg-slate-800 rounded-lg text-slate-200 font-semibold">QB Arm Band</button>
+        <button id="mobActionBackup" class="p-2.5 bg-slate-800 rounded-lg text-slate-200 font-semibold">Backup JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastMessage" class="fixed bottom-16 sm:bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-slate-700 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-2xl z-50 pointer-events-none opacity-0 transition-opacity duration-200"></div>
+
   <script>
+    // =========================================================================
+    // SQUADOPEX SHARED FIREBASE + STRICT TEAM ISOLATION
+    // =========================================================================
     const SQUADOPEX_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
       authDomain: "squadopex-5c5f4.firebaseapp.com",
@@ -91,141 +554,435 @@
       measurementId: "G-ZF8JKF26R1"
     };
     const APP_KEY = "playmaker";
+
     if (!firebase.apps.length) firebase.initializeApp(SQUADOPEX_CONFIG);
-    const auth = firebase.auth(), db = firebase.firestore();
+    const fbAuth = firebase.auth();
+    const fbDb = firebase.firestore();
 
-    const params = new URLSearchParams(window.location.search);
-    const activeOrgId = params.get("orgId") || null;
-    const activeTeamId = params.get("teamId") || null;
-    const SCOPE_KEY = `${activeOrgId || "local"}_${activeTeamId || "org"}`;
-    const STORAGE_KEY = `squadopex_${APP_KEY}_${SCOPE_KEY}`;
-    const clientSessionId = "pm_" + Math.random().toString(36).slice(2);
-    document.getElementById("scopeBadge").textContent = activeTeamId ? `Team: ${activeTeamId.slice(0, 6)}` : "Org Scope";
+    const urlParams = new URLSearchParams(window.location.search);
+    let activeOrgId = urlParams.get('orgId') || null;
+    let activeTeamId = urlParams.get('teamId') || null;
+    const SCOPE_KEY = `${activeOrgId || 'local'}_${activeTeamId || 'org'}`;
 
-    const FORMATIONS = {
-      single_wing_beast: { name: "Single Wing / Beast", coords: [[-35,15,"C"],[-75,15,"QG"],[5,15,"SG"],[45,15,"ST"],[85,15,"TE1"],[125,15,"TE2"],[-125,15,"WE"],[-15,52,"BB"],[65,52,"FB"],[155,32,"WB"],[20,80,"TB"]] },
-      trips_right: { name: "Shotgun Trips Right", coords: [[0,15,"C"],[-44,15,"LG"],[44,15,"RG"],[-88,15,"LT"],[88,15,"RT"],[-225,15,"X"],[125,15,"Y"],[170,28,"H"],[225,15,"Z"],[0,68,"QB"],[-48,68,"RB"]] },
-      spread_2x2: { name: "Spread 2x2", coords: [[0,15,"C"],[-44,15,"LG"],[44,15,"RG"],[-88,15,"LT"],[88,15,"RT"],[-230,15,"X"],[-155,28,"H"],[155,28,"Y"],[230,15,"Z"],[0,68,"QB"],[48,68,"RB"]] }
+    const STORAGE_KEY_PLAYS = `squadopex_pm_plays_${SCOPE_KEY}`;
+    const STORAGE_KEY_FORMATIONS = `squadopex_pm_forms_${SCOPE_KEY}`;
+    const STORAGE_KEY_ARMBAND = `squadopex_pm_armband_${SCOPE_KEY}`;
+
+    const teamScopeBadge = document.getElementById('teamScopeBadge');
+    if (teamScopeBadge) {
+      teamScopeBadge.textContent = activeTeamId ? `Team ${activeTeamId.slice(0, 6)}` : 'Org Scope';
+    }
+
+    function getScopedDocRef() {
+      if (!activeOrgId) return null;
+      const orgRef = fbDb.collection('organizations').doc(activeOrgId);
+      return activeTeamId
+        ? orgRef.collection('teams').doc(activeTeamId).collection('apps').doc(APP_KEY)
+        : orgRef.collection('apps').doc(APP_KEY);
+    }
+
+    function getOrgFallbackDocRef() {
+      if (!activeOrgId) return null;
+      return fbDb.collection('organizations').doc(activeOrgId).collection('apps').doc(APP_KEY);
+    }
+
+    // FORMATIONS & DEFENSES (Preserved from your original)
+    const FORMATION_PRESETS = {
+      single_wing_beast: { name: "Single Wing / Beast", players: [{id:'c',label:'C',role:'C',type:'offense',isLine:true,x:-35,y:15},{id:'qg',label:'QG',role:'LG',type:'offense',isLine:true,x:-75,y:15},{id:'sg',label:'SG',role:'RG',type:'offense',isLine:true,x:5,y:15},{id:'st',label:'ST',role:'RT',type:'offense',isLine:true,x:45,y:15},{id:'pte',label:'TE1',role:'TE',type:'offense',isLine:true,x:85,y:15},{id:'ste',label:'TE2',role:'TE',type:'offense',isLine:true,x:125,y:15},{id:'we',label:'WE',role:'WR',type:'offense',isLine:true,x:-125,y:15},{id:'bb',label:'BB',role:'FB',type:'offense',isLine:false,x:-15,y:52},{id:'fb',label:'FB',role:'WB',type:'offense',isLine:false,x:65,y:52},{id:'wb',label:'WB',role:'WB',type:'offense',isLine:false,x:155,y:32},{id:'tb',label:'TB',role:'RB',type:'offense',isLine:false,x:20,y:80}] },
+      iform_pro: { name: "I-Formation Pro", players: [{id:'c',label:'C',role:'C',type:'offense',isLine:true,x:0,y:15},{id:'lg',label:'LG',role:'LG',type:'offense',isLine:true,x:-44,y:15},{id:'rg',label:'RG',role:'RG',type:'offense',isLine:true,x:44,y:15},{id:'lt',label:'LT',role:'LT',type:'offense',isLine:true,x:-88,y:15},{id:'rt',label:'RT',role:'RT',type:'offense',isLine:true,x:88,y:15},{id:'y',label:'Y',role:'TE',type:'offense',isLine:true,x:130,y:15},{id:'qb',label:'QB',role:'QB',type:'offense',isLine:false,x:0,y:35},{id:'fb',label:'FB',role:'FB',type:'offense',isLine:false,x:0,y:72},{id:'tb',label:'TB',role:'TB',type:'offense',isLine:false,x:0,y:112},{id:'x',label:'X',role:'WR',type:'offense',isLine:false,x:-215,y:15},{id:'z',label:'Z',role:'WR',type:'offense',isLine:false,x:215,y:26}] },
+      double_wing: { name: "Double Wing", players: [{id:'c',label:'C',role:'C',type:'offense',isLine:true,x:0,y:15},{id:'lg',label:'LG',role:'LG',type:'offense',isLine:true,x:-40,y:15},{id:'rg',label:'RG',role:'RG',type:'offense',isLine:true,x:40,y:15},{id:'lt',label:'LT',role:'LT',type:'offense',isLine:true,x:-80,y:15},{id:'rt',label:'RT',role:'RT',type:'offense',isLine:true,x:80,y:15},{id:'te1',label:'TE1',role:'TE',type:'offense',isLine:true,x:-120,y:15},{id:'te2',label:'TE2',role:'TE',type:'offense',isLine:true,x:120,y:15},{id:'qb',label:'QB',role:'QB',type:'offense',isLine:false,x:0,y:32},{id:'bb',label:'B',role:'FB',type:'offense',isLine:false,x:0,y:70},{id:'lw',label:'LW',role:'WB',type:'offense',isLine:false,x:-150,y:34},{id:'rw',label:'RW',role:'WB',type:'offense',isLine:false,x:150,y:34}] },
+      wing_t: { name: "Wing-T (Delaware)", players: [{id:'c',label:'C',role:'C',type:'offense',isLine:true,x:0,y:15},{id:'lg',label:'LG',role:'LG',type:'offense',isLine:true,x:-42,y:15},{id:'rg',label:'RG',role:'RG',type:'offense',isLine:true,x:42,y:15},{id:'lt',label:'LT',role:'LT',type:'offense',isLine:true,x:-84,y:15},{id:'rt',label:'RT',role:'RT',type:'offense',isLine:true,x:84,y:15},{id:'te',label:'TE',role:'TE',type:'offense',isLine:true,x:126,y:15},{id:'se',label:'SE',role:'WR',type:'offense',isLine:false,x:-210,y:15},{id:'qb',label:'QB',role:'QB',type:'offense',isLine:false,x:0,y:32},{id:'fb',label:'FB',role:'FB',type:'offense',isLine:false,x:0,y:68},{id:'hb',label:'HB',role:'HB',type:'offense',isLine:false,x:-52,y:72},{id:'wb',label:'WB',role:'WB',type:'offense',isLine:false,x:156,y:32}] },
+      wishbone: { name: "Wishbone Triple Option", players: [{id:'c',label:'C',role:'C',type:'offense',isLine:true,x:0,y:15},{id:'lg',label:'LG',role:'LG',type:'offense',isLine:true,x:-42,y:15},{id:'rg',label:'RG',role:'RG',type:'offense',isLine:true,x:42,y:15},{id:'lt',label:'LT',role:'LT',type:'offense',isLine:true,x:-84,y:15},{id:'rt',label:'RT',role:'RT',type:'offense',isLine:true,x:84,y:15},{id:'te',label:'TE',role:'TE',type:'offense',isLine:true,x:126,y:15},{id:'se',label:'SE',role:'WR',type:'offense',isLine:false,x:-215,y:15},{id:'qb',label:'QB',role:'QB',type:'offense',isLine:false,x:0,y:32},{id:'fb',label:'FB',role:'FB',type:'offense',isLine:false,x:0,y:66},{id:'lh',label:'LH',role:'HB',type:'offense',isLine:false,x:-62,y:104},{id:'rh',label:'RH',role:'HB',type:'offense',isLine:false,x:62,y:104}] },
+      pistol_diamond: { name: "Pistol Diamond (3-Back)", players: [{id:'c',label:'C',role:'C',type:'offense',isLine:true,x:0,y:15},{id:'lg',label:'LG',role:'LG',type:'offense',isLine:true,x:-44,y:15},{id:'rg',label:'RG',role:'RG',type:'offense',isLine:true,x:44,y:15},{id:'lt',label:'LT',role:'LT',type:'offense',isLine:true,x:-88,y:15},{id:'rt',label:'RT',role:'RT',type:'offense',isLine:true,x:88,y:15},{id:'x',label:'X',role:'WR',type:'offense',isLine:false,x:-220,y:15},{id:'z',label:'Z',role:'WR',type:'offense',isLine:false,x:220,y:15},{id:'qb',label:'QB',role:'QB',type:'offense',isLine:false,x:0,y:55},{id:'fb1',label:'H1',role:'FB',type:'offense',isLine:false,x:-50,y:55},{id:'fb2',label:'H2',role:'FB',type:'offense',isLine:false,x:50,y:55},{id:'rb',label:'RB',role:'RB',type:'offense',isLine:false,x:0,y:105}] },
+      spread_2x2: { name: "Spread 2x2 Open", players: [{id:'c',label:'C',role:'C',type:'offense',isLine:true,x:0,y:15},{id:'lg',label:'LG',role:'LG',type:'offense',isLine:true,x:-44,y:15},{id:'rg',label:'RG',role:'RG',type:'offense',isLine:true,x:44,y:15},{id:'lt',label:'LT',role:'LT',type:'offense',isLine:true,x:-88,y:15},{id:'rt',label:'RT',role:'RT',type:'offense',isLine:true,x:88,y:15},{id:'qb',label:'QB',role:'QB',type:'offense',isLine:false,x:0,y:68},{id:'rb',label:'RB',role:'RB',type:'offense',isLine:false,x:48,y:68},{id:'x',label:'X',role:'WR',type:'offense',isLine:false,x:-230,y:15},{id:'h',label:'H',role:'SLOT',type:'offense',isLine:false,x:-155,y:28},{id:'y',label:'Y',role:'SLOT',type:'offense',isLine:false,x:155,y:28},{id:'z',label:'Z',role:'WR',type:'offense',isLine:false,x:230,y:15}] },
+      trips_right: { name: "Shotgun Trips Right", players: [{id:'c',label:'C',role:'C',type:'offense',isLine:true,x:0,y:15},{id:'lg',label:'LG',role:'LG',type:'offense',isLine:true,x:-44,y:15},{id:'rg',label:'RG',role:'RG',type:'offense',isLine:true,x:44,y:15},{id:'lt',label:'LT',role:'LT',type:'offense',isLine:true,x:-88,y:15},{id:'rt',label:'RT',role:'RT',type:'offense',isLine:true,x:88,y:15},{id:'qb',label:'QB',role:'QB',type:'offense',isLine:false,x:0,y:68},{id:'rb',label:'RB',role:'RB',type:'offense',isLine:false,x:-48,y:68},{id:'x',label:'X',role:'WR',type:'offense',isLine:false,x:-225,y:15},{id:'y',label:'Y',role:'TE',type:'offense',isLine:false,x:125,y:15},{id:'h',label:'H',role:'SLOT',type:'offense',isLine:false,x:170,y:28},{id:'z',label:'Z',role:'WR',type:'offense',isLine:false,x:225,y:15}] }
     };
 
-    let currentUser = null, canSaveToCloud = false, unsubDoc = null, activeListenerScope = "";
-    let currentFormKey = "single_wing_beast", currentPlayId = "play_1", activeTool = "select";
-    let players = [], plays = [], armbandCards = Array(8).fill(null).map(() => ({ slots: Array(12).fill(null) }));
-    let selectedPlayer = null, isDragging = false, isDrawing = false, drawPts = [], simT = 0, simRaf = null;
+    const DEFENSE_PRESETS = {
+      '5-3': { name: "5-3 Stack", players: [{id:'de1',label:'DE',role:'DE',type:'defense',x:-115,y:-26},{id:'dt1',label:'DT',role:'DT',type:'defense',x:-55,y:-26},{id:'nt',label:'NT',role:'NT',type:'defense',x:0,y:-26},{id:'dt2',label:'DT',role:'DT',type:'defense',x:55,y:-26},{id:'de2',label:'DE',role:'DE',type:'defense',x:115,y:-26},{id:'wlb',label:'W',role:'LB',type:'defense',x:-62,y:-78},{id:'mlb',label:'M',role:'LB',type:'defense',x:0,y:-82},{id:'slb',label:'S',role:'LB',type:'defense',x:62,y:-78},{id:'cb1',label:'CB',role:'CB',type:'defense',x:-210,y:-80},{id:'cb2',label:'CB',role:'CB',type:'defense',x:210,y:-80},{id:'fs',label:'FS',role:'S',type:'defense',x:0,y:-160}] },
+      '6-2': { name: "6-2 Wide Tackle", players: [{id:'de1',label:'DE',role:'DE',type:'defense',x:-128,y:-26},{id:'dt1',label:'DT',role:'DT',type:'defense',x:-75,y:-26},{id:'ng1',label:'G',role:'DT',type:'defense',x:-25,y:-26},{id:'ng2',label:'G',role:'DT',type:'defense',x:25,y:-26},{id:'dt2',label:'DT',role:'DT',type:'defense',x:75,y:-26},{id:'de2',label:'DE',role:'DE',type:'defense',x:128,y:-26},{id:'ilb1',label:'MLB',role:'LB',type:'defense',x:-50,y:-75},{id:'ilb2',label:'WLB',role:'LB',type:'defense',x:50,y:-75},{id:'cb1',label:'CB',role:'CB',type:'defense',x:-210,y:-80},{id:'cb2',label:'CB',role:'CB',type:'defense',x:210,y:-80},{id:'s',label:'S',role:'S',type:'defense',x:0,y:-155}] },
+      '4-3': { name: "4-3 Cover 2", players: [{id:'de1',label:'DE',role:'DE',type:'defense',x:-105,y:-26},{id:'dt1',label:'DT',role:'DT',type:'defense',x:-36,y:-26},{id:'dt2',label:'DT',role:'DT',type:'defense',x:36,y:-26},{id:'de2',label:'DE',role:'DE',type:'defense',x:105,y:-26},{id:'wlb',label:'W',role:'LB',type:'defense',x:-80,y:-80},{id:'mlb',label:'M',role:'LB',type:'defense',x:0,y:-84},{id:'slb',label:'S',role:'LB',type:'defense',x:80,y:-80},{id:'cb1',label:'CB',role:'CB',type:'defense',x:-210,y:-85},{id:'cb2',label:'CB',role:'CB',type:'defense',x:210,y:-85},{id:'fs',label:'FS',role:'S',type:'defense',x:-95,y:-160},{id:'ss',label:'SS',role:'S',type:'defense',x:95,y:-160}] },
+      '3-4': { name: "3-4 Cover 3", players: [{id:'de1',label:'DE',role:'DE',type:'defense',x:-65,y:-26},{id:'nt',label:'NT',role:'NT',type:'defense',x:0,y:-26},{id:'de2',label:'DE',role:'DE',type:'defense',x:65,y:-26},{id:'olb1',label:'OLB',role:'LB',type:'defense',x:-120,y:-54},{id:'ilb1',label:'ILB',role:'LB',type:'defense',x:-42,y:-82},{id:'ilb2',label:'ILB',role:'LB',type:'defense',x:42,y:-82},{id:'olb2',label:'OLB',role:'LB',type:'defense',x:120,y:-54},{id:'cb1',label:'CB',role:'CB',type:'defense',x:-210,y:-90},{id:'cb2',label:'CB',role:'CB',type:'defense',x:210,y:-90},{id:'fs',label:'FS',role:'S',type:'defense',x:0,y:-165},{id:'ss',label:'SS',role:'S',type:'defense',x:95,y:-115}] },
+      'nickel': { name: "Nickel 4-2-5", players: [{id:'de1',label:'DE',role:'DE',type:'defense',x:-105,y:-26},{id:'dt1',label:'DT',role:'DT',type:'defense',x:-36,y:-26},{id:'dt2',label:'DT',role:'DT',type:'defense',x:36,y:-26},{id:'de2',label:'DE',role:'DE',type:'defense',x:105,y:-26},{id:'wlb',label:'W',role:'LB',type:'defense',x:-50,y:-80},{id:'mlb',label:'M',role:'LB',type:'defense',x:50,y:-80},{id:'nb',label:'NICK',role:'CB',type:'defense',x:155,y:-72},{id:'cb1',label:'CB',role:'CB',type:'defense',x:-215,y:-90},{id:'cb2',label:'CB',role:'CB',type:'defense',x:215,y:-90},{id:'fs',label:'FS',role:'S',type:'defense',x:-80,y:-160},{id:'ss',label:'SS',role:'S',type:'defense',x:80,y:-160}] },
+      'goalline': { name: "Goal Line 6-5", players: [{id:'de1',label:'DE',role:'DE',type:'defense',x:-125,y:-24},{id:'dt1',label:'DT',role:'DT',type:'defense',x:-75,y:-24},{id:'ng1',label:'NT',role:'DT',type:'defense',x:-25,y:-24},{id:'ng2',label:'NT',role:'DT',type:'defense',x:25,y:-24},{id:'dt2',label:'DT',role:'DT',type:'defense',x:75,y:-24},{id:'de2',label:'DE',role:'DE',type:'defense',x:125,y:-24},{id:'lb1',label:'LB',role:'LB',type:'defense',x:-70,y:-62},{id:'lb2',label:'MLB',role:'LB',type:'defense',x:0,y:-64},{id:'lb3',label:'LB',role:'LB',type:'defense',x:70,y:-62},{id:'cb1',label:'CB',role:'CB',type:'defense',x:-195,y:-64},{id:'cb2',label:'CB',role:'CB',type:'defense',x:195,y:-64}] }
+    };
 
-    const canvas = document.getElementById("fieldCanvas"), ctx = canvas.getContext("2d");
-    const getPrimaryDocRef = () => activeOrgId ? (activeTeamId ? db.collection("organizations").doc(activeOrgId).collection("teams").doc(activeTeamId).collection("apps").doc(APP_KEY) : db.collection("organizations").doc(activeOrgId).collection("apps").doc(APP_KEY)) : null;
-    const getOrgFallbackDocRef = () => activeOrgId ? db.collection("organizations").doc(activeOrgId).collection("apps").doc(APP_KEY) : null;
-    const getBackupsColRef = () => activeOrgId ? (activeTeamId ? db.collection("organizations").doc(activeOrgId).collection("teams").doc(activeTeamId).collection("backups") : db.collection("organizations").doc(activeOrgId).collection("backups")) : null;
-
-    const buildPlayersFromForm = (key) => (FORMATIONS[key] || FORMATIONS.single_wing_beast).coords.map(([x, y, label], idx) => ({ id: `p_${idx}`, label, x, y, route: null }));
-
-    function loadLocal() {
-      plays = []; armbandCards = Array(8).fill(null).map(() => ({ slots: Array(12).fill(null) }));
-      try { const r = localStorage.getItem(STORAGE_KEY); if (r) { const d = JSON.parse(r); if (Array.isArray(d.plays) && d.plays.length) plays = d.plays; if (Array.isArray(d.armbandCards)) armbandCards = d.armbandCards; } } catch (e) {}
-      if (!plays.length) plays = [{ id: "play_1", name: "Beast - Tank Wedge Right", formationKey: "single_wing_beast", formationName: FORMATIONS.single_wing_beast.name, type: "run", players: buildPlayersFromForm("single_wing_beast") }];
-      loadPlay(plays[0]);
-    }
-    function saveLocal() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ plays, armbandCards })); } catch (e) {} }
-
-    function loadPlay(p) {
-      currentPlayId = p.id; currentFormKey = p.formationKey || "single_wing_beast";
-      document.getElementById("formationFilterSelect").value = currentFormKey; document.getElementById("activePlayNameInput").value = p.name;
-      players = (p.players || []).map((x) => ({ ...x, route: x.route ? { ...x.route, points: x.route.points.map((pt) => ({ ...pt })) } : null }));
-      renderLists(); render();
-    }
-
-    function snapshotCurrentPlay(forceNew = false) {
-      const name = document.getElementById("activePlayNameInput").value.trim() || "Untitled Play", id = forceNew ? "play_" + Date.now() : currentPlayId;
-      currentPlayId = id;
-      const obj = { id, name, formationKey: currentFormKey, formationName: FORMATIONS[currentFormKey]?.name || currentFormKey, type: "run", players: JSON.parse(JSON.stringify(players)) };
-      const i = plays.findIndex((x) => x.id === id); if (i >= 0) plays[i] = obj; else plays.unshift(obj);
-      saveLocal(); renderLists(); pushCloud();
+    function getDefaultPlays() {
+      const getDef = (key) => (DEFENSE_PRESETS[key] || DEFENSE_PRESETS['5-3']).players.map(p => ({ ...p, route: null }));
+      return [
+        {
+          id: 'play_beast_wedge', name: 'Beast - Tank Wedge Right', formationKey: 'single_wing_beast', formationName: 'Single Wing / Beast', type: 'run', defenseKey: '5-3',
+          notes: 'Direct snap to TB. Fullback and Blocking Back seal the A/B seam. TB locks behind the Center/Guard wedge.',
+          players: [
+            {id:'c',label:'C',role:'C',type:'offense',isLine:true,x:-35,y:15,route:{type:'block',cap:'tbar',points:[{x:-35,y:15},{x:-35,y:-8}]}},
+            {id:'qg',label:'QG',role:'LG',type:'offense',isLine:true,x:-75,y:15,route:{type:'block',cap:'tbar',points:[{x:-75,y:15},{x:-60,y:-10}]}},
+            {id:'sg',label:'SG',role:'RG',type:'offense',isLine:true,x:5,y:15,route:{type:'block',cap:'tbar',points:[{x:5,y:15},{x:-10,y:-10}]}},
+            {id:'st',label:'ST',role:'RT',type:'offense',isLine:true,x:45,y:15,route:{type:'block',cap:'tbar',points:[{x:45,y:15},{x:28,y:-10}]}},
+            {id:'pte',label:'TE1',role:'TE',type:'offense',isLine:true,x:85,y:15,route:{type:'block',cap:'tbar',points:[{x:85,y:15},{x:68,y:-10}]}},
+            {id:'ste',label:'TE2',role:'TE',type:'offense',isLine:true,x:125,y:15,route:{type:'block',cap:'tbar',points:[{x:125,y:15},{x:108,y:-10}]}},
+            {id:'we',label:'WE',role:'WR',type:'offense',isLine:true,x:-125,y:15,route:{type:'block',cap:'tbar',points:[{x:-125,y:15},{x:-110,y:-8}]}},
+            {id:'bb',label:'BB',role:'FB',type:'offense',isLine:false,x:-15,y:52,route:{type:'block',cap:'tbar',points:[{x:-15,y:52},{x:-8,y:10}]}},
+            {id:'fb',label:'FB',role:'WB',type:'offense',isLine:false,x:65,y:52,route:{type:'block',cap:'tbar',points:[{x:65,y:52},{x:42,y:10}]}},
+            {id:'wb',label:'WB',role:'WB',type:'offense',isLine:false,x:155,y:32,route:{type:'block',cap:'tbar',points:[{x:155,y:32},{x:135,y:-12}]}},
+            {id:'tb',label:'TB',role:'RB',type:'offense',isLine:false,x:20,y:80,route:{type:'carrier',cap:'ball',points:[{x:20,y:80},{x:14,y:40},{x:8,y:-65}]}},
+            ...getDef('5-3')
+          ]
+        }
+      ];
     }
 
-    async function pushCloud() { if (!canSaveToCloud || !currentUser || !activeOrgId) return; await getPrimaryDocRef().set({ data: { plays, armbandCards, updatedAt: Date.now() }, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }); }
-
-    function renderLists() {
-      const fSel = document.getElementById("formationFilterSelect"), prev = fSel.value || currentFormKey;
-      fSel.innerHTML = Object.entries(FORMATIONS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join(""); fSel.value = FORMATIONS[prev] ? prev : currentFormKey;
-      const filtered = plays.filter((p) => (p.formationKey || "single_wing_beast") === fSel.value);
-      document.getElementById("playsList").innerHTML = (filtered.length ? filtered : plays).map((p) => `<button type="button" onclick="loadPlayById('${p.id}')" class="w-full text-left px-2.5 py-2 rounded-lg text-xs font-bold ${p.id===currentPlayId?"bg-emerald-950 border border-emerald-500 text-emerald-300":"bg-slate-800 text-slate-200"}">${p.name}</button>`).join("");
-      const slots = armbandCards[0]?.slots || Array(12).fill(null);
-      document.getElementById("armbandList").innerHTML = slots.map((s, i) => `<div class="flex items-center gap-1 text-[10px]"><span class="w-4 text-amber-400 font-bold">${i+1}</span><select onchange="assignArmband(${i},this.value)" class="flex-1 bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-white"><option value="">--</option>${plays.map((p)=>`<option value="${p.id}" ${s?.playId===p.id?"selected":""}>${p.name}</option>`).join("")}</select></div>`).join("");
+    function loadCustomFormations() { try { const r = localStorage.getItem(STORAGE_KEY_FORMATIONS); return r ? JSON.parse(r) : {}; } catch (e) { return {}; } }
+    function saveCustomFormations(d) { try { localStorage.setItem(STORAGE_KEY_FORMATIONS, JSON.stringify(d)); } catch (e) {} }
+    function getFormationName(key) { if (!key) return 'Offense'; if (FORMATION_PRESETS[key]) return FORMATION_PRESETS[key].name; const c = loadCustomFormations(); return c[key]?.name || key.replace(/^(form_|custom_)/i, '').replace(/_/g, ' '); }
+    function resolvePlayFormationName(play) { return (play?.formationName && !play.formationName.startsWith('form_')) ? play.formationName : getFormationName(play?.formationKey); }
+    function loadSavedPlays() { try { const r = localStorage.getItem(STORAGE_KEY_PLAYS); if (r) { const l = JSON.parse(r); if (Array.isArray(l) && l.length) return l; } } catch (e) {} const d = getDefaultPlays(); savePlaysToStorage(d); return d; }
+    function savePlaysToStorage(list) { try { localStorage.setItem(STORAGE_KEY_PLAYS, JSON.stringify(list)); } catch (e) {} }
+    function syncArmBandCards(a) {
+      const sA = (a[0] || Array(12).fill(null)).map(p => p ? { ...p } : null);
+      const sB = (a[2] || Array(12).fill(null)).map(p => p ? { ...p } : null);
+      a[0]=sA; a[1]=sA.map(p=>p?{...p}:null); a[4]=sA.map(p=>p?{...p}:null); a[5]=sA.map(p=>p?{...p}:null);
+      a[2]=sB; a[3]=sB.map(p=>p?{...p}:null); a[6]=sB.map(p=>p?{...p}:null); a[7]=sB.map(p=>p?{...p}:null);
     }
-    window.loadPlayById = (id) => { const p = plays.find((x) => x.id === id); if (p) loadPlay(p); };
-    window.assignArmband = (i, id) => { const p = plays.find((x) => x.id === id); armbandCards[0].slots[i] = p ? { playId: p.id, name: p.name } : null; saveLocal(); pushCloud(); };
+    function loadArmBandSlots() {
+      try { const r = localStorage.getItem(STORAGE_KEY_ARMBAND); if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length === 8) return d; } } catch (e) {}
+      const e = Array(8).fill(null).map(() => Array(12).fill(null));
+      saveArmBandSlots(e); return e;
+    }
+    function saveArmBandSlots(d) { try { localStorage.setItem(STORAGE_KEY_ARMBAND, JSON.stringify(d)); } catch (e) {} }
+    function packArmBandForFirestore(d) { return (Array.isArray(d) && d.length === 8 ? d : Array(8).fill(null).map(() => Array(12).fill(null))).map(c => ({ slots: (Array.isArray(c) ? c : Array(12).fill(null)).slice(0, 12) })); }
+    function unpackArmBandFromFirestore(data) {
+      if (data?.armbandCards?.length === 8) return data.armbandCards.map(c => Array.isArray(c?.slots) ? c.slots : Array(12).fill(null));
+      if (data?.armband?.length === 8) return data.armband;
+      return null;
+    }
 
-    function resize() { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight; render(); }
-    window.addEventListener("resize", resize);
-    const toWorld = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) - canvas.width / 2, y: (e.clientY - r.top) - canvas.height * 0.62 }; };
+    let players = [], activeTool = 'select', selectedPlayer = null, isDrawing = false, isDragging = false, dragOffset = { x: 0, y: 0 }, fieldTheme = 'turf', historyStack = [], currentDrawingPoints = [], cursorWorldPos = null, currentPlayType = 'run', currentPlayNotes = '';
+    let viewTransform = { scale: 1.0, offsetX: 0, offsetY: 0 }, isPanningCamera = false, panStart = { x: 0, y: 0 }, initialPinchDist = null, initialPinchCenter = null, initialPinchTransform = null;
+    let prevCanvasWidth = 0, prevCanvasHeight = 0, prevCenter = null;
+    let currentFormationKey = 'single_wing_beast', currentFormationName = 'Single Wing / Beast', activeFormationFilter = 'ALL', draggedPlayId = null;
+    let isSimulating = false, simProgress = 0, simStartTime = null, currentPlayId = null, didDragPlayer = false, pendingRenamePlayId = null;
+    let currentUser = null, isCoachUnlocked = true, canSaveToCloud = false, cloudSaveTimer = null, localAutoSaveTimer = null, firestoreUnsubscribe = null, activeListenerScope = '';
+    const clientSessionId = 'pm_' + Math.random().toString(36).slice(2);
+    const canvas = document.getElementById('fieldCanvas'), ctx = canvas.getContext('2d');
 
-    function render() {
-      const cx = canvas.width / 2, cy = canvas.height * 0.62;
-      ctx.fillStyle = "#14532d"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy); ctx.stroke();
-      players.forEach((p) => {
-        if (p.route?.points?.length > 1) { const pts = p.route.points; ctx.beginPath(); ctx.moveTo(cx + pts[0].x, cy + pts[0].y); for (let i = 1; i < pts.length; i++) ctx.lineTo(cx + pts[i].x, cy + pts[i].y); ctx.strokeStyle = p.route.type === "block" ? "#38bdf8" : p.route.type === "carrier" ? "#facc15" : "#fb923c"; ctx.lineWidth = 3; ctx.stroke(); }
-        const pos = simT > 0 && p.route?.points?.length > 1 ? p.route.points[Math.min(p.route.points.length - 1, Math.floor(simT * (p.route.points.length - 1)))] : p;
-        ctx.beginPath(); ctx.arc(cx + pos.x, cy + pos.y, 13, 0, Math.PI * 2); ctx.fillStyle = selectedPlayer?.id === p.id ? "#0284c7" : "#059669"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = "#fff"; ctx.font = "bold 10px Oswald"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(p.label, cx + pos.x, cy + pos.y);
+    function setCloudSyncStatus(state, detail = '') {
+      const badge = document.getElementById('cloudSyncBadge'), icon = document.getElementById('cloudSyncIcon'), text = document.getElementById('cloudSyncText');
+      if (!badge) return;
+      text.textContent = detail || state;
+      if (state === 'saving') { badge.className = 'px-2 py-1 rounded-lg bg-sky-950/80 border border-sky-700/60 text-[10px] font-bold text-sky-300 flex items-center space-x-1.5'; icon.className = 'fa-solid fa-spinner fa-spin text-sky-400'; }
+      else if (state === 'synced') { badge.className = 'px-2 py-1 rounded-lg bg-emerald-950/70 border border-emerald-700/50 text-[10px] font-bold text-emerald-300 flex items-center space-x-1.5'; icon.className = 'fa-solid fa-circle-check text-emerald-400'; }
+      else { badge.className = 'px-2 py-1 rounded-lg bg-amber-950/60 border border-amber-700/50 text-[10px] font-bold text-amber-300 flex items-center space-x-1.5'; icon.className = 'fa-solid fa-lock text-amber-400'; }
+    }
+
+    function pushPlaybookToCloud(immediate = false) {
+      if (!canSaveToCloud || !currentUser || !activeOrgId) { setCloudSyncStatus('local', 'Free Tier (No Save)'); return; }
+      const exec = () => {
+        setCloudSyncStatus('saving', 'Saving...');
+        const payload = JSON.parse(JSON.stringify({
+          data: { version: '9.0', updatedAt: Date.now(), updatedBy: currentUser.email || currentUser.uid, sessionId: clientSessionId, plays: loadSavedPlays(), customFormations: loadCustomFormations(), armbandCards: packArmBandForFirestore(loadArmBandSlots()) },
+          updatedBy: currentUser.uid,
+          updatedBySession: clientSessionId,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }));
+        getScopedDocRef().set(payload, { merge: true })
+          .then(() => setCloudSyncStatus('synced', 'Team Synced'))
+          .catch(() => setCloudSyncStatus('local', 'Save Error'));
+      };
+      clearTimeout(cloudSaveTimer);
+      if (immediate) exec(); else cloudSaveTimer = setTimeout(exec, 400);
+    }
+
+    function scheduleAutoSave(immediate = false) {
+      clearTimeout(localAutoSaveTimer);
+      const run = () => { saveCurrentPlay(true); pushPlaybookToCloud(immediate); };
+      if (immediate) run(); else localAutoSaveTimer = setTimeout(run, 180);
+    }
+
+    function initSquadOpExFirebase() {
+      fbAuth.onAuthStateChanged(async (user) => {
+        currentUser = user;
+        if (firestoreUnsubscribe) { firestoreUnsubscribe(); firestoreUnsubscribe = null; }
+        if (!user || !activeOrgId) { setCloudSyncStatus('local', 'View Only'); return; }
+        const orgSnap = await fbDb.collection('organizations').doc(activeOrgId).get();
+        const tier = (orgSnap.data()?.tier || 'free').toLowerCase();
+        canSaveToCloud = tier === 'single_team' || tier === 'organization';
+        activeListenerScope = SCOPE_KEY;
+        setCloudSyncStatus(canSaveToCloud ? 'synced' : 'local', canSaveToCloud ? 'Team Synced' : 'Free Tier (No Save)');
+
+        const primaryRef = getScopedDocRef();
+        const snap0 = await primaryRef.get();
+        if (!snap0.exists && activeTeamId) {
+          const fb = await getOrgFallbackDocRef().get();
+          if (fb.exists && fb.data()?.data?.plays?.length) {
+            const fd = fb.data().data;
+            savePlaysToStorage(fd.plays);
+            if (fd.customFormations) saveCustomFormations(fd.customFormations);
+            const ab = unpackArmBandFromFirestore(fd); if (ab) saveArmBandSlots(ab);
+            populateFormationDropdowns(); refreshSavedPlaysList(); setupArmBandEditor();
+            loadPlayIntoEditor(fd.plays[0], true);
+          }
+        }
+
+        firestoreUnsubscribe = primaryRef.onSnapshot((docSnap) => {
+          if (activeListenerScope !== SCOPE_KEY || !docSnap.exists || isDragging || isDrawing) return;
+          const wrap = docSnap.data();
+          if (wrap.updatedBySession === clientSessionId) return;
+          const d = wrap.data || wrap;
+          if (Array.isArray(d.plays) && d.plays.length) savePlaysToStorage(d.plays);
+          if (d.customFormations) saveCustomFormations(d.customFormations);
+          const ab = unpackArmBandFromFirestore(d); if (ab) saveArmBandSlots(ab);
+          populateFormationDropdowns(); refreshSavedPlaysList(); setupArmBandEditor();
+          if (Array.isArray(d.plays) && d.plays.length) {
+            loadPlayIntoEditor(d.plays.find(p => p.id === currentPlayId) || d.plays[0], true);
+          }
+        });
       });
     }
 
-    canvas.addEventListener("mousedown", (e) => { const pt = toWorld(e), hit = players.find((p) => Math.hypot(p.x - pt.x, p.y - pt.y) < 20); if (activeTool === "erase" && hit) { hit.route = null; render(); return; } if (activeTool === "select") { selectedPlayer = hit || null; isDragging = !!hit; render(); return; } if (hit || selectedPlayer) { selectedPlayer = hit || selectedPlayer; isDrawing = true; drawPts = [{ x: selectedPlayer.x, y: selectedPlayer.y }, pt]; selectedPlayer.route = { type: activeTool, points: drawPts }; render(); } });
-    canvas.addEventListener("mousemove", (e) => { const pt = toWorld(e); if (isDragging && selectedPlayer) { selectedPlayer.x = pt.x; selectedPlayer.y = pt.y; render(); } else if (isDrawing && selectedPlayer) { drawPts.push(pt); render(); } });
-    window.addEventListener("mouseup", () => { isDragging = false; isDrawing = false; });
-
-    document.querySelectorAll(".tool-btn").forEach((b) => b.onclick = () => { activeTool = b.dataset.tool; document.querySelectorAll(".tool-btn").forEach((x) => x.className = "tool-btn px-2.5 py-1 rounded bg-slate-800 text-slate-300 font-bold"); b.className = "tool-btn px-2.5 py-1 rounded bg-emerald-600 text-white font-bold"; });
-    document.getElementById("formationFilterSelect").onchange = (e) => { currentFormKey = e.target.value; players = buildPlayersFromForm(currentFormKey); renderLists(); render(); };
-    document.getElementById("newPlayBtn").onclick = () => { currentPlayId = "play_" + Date.now(); document.getElementById("activePlayNameInput").value = "New Play"; players = buildPlayersFromForm(currentFormKey); snapshotCurrentPlay(false); };
-    document.getElementById("savePlayBtn").onclick = () => snapshotCurrentPlay(false);
-    document.getElementById("flipPlayBtn").onclick = () => { players.forEach((p) => { p.x = -p.x; p.route?.points?.forEach((pt) => pt.x = -pt.x); }); render(); };
-    document.getElementById("backupBtn").onclick = async () => { if (!canSaveToCloud || !currentUser) return alert("Paid tier required."); await getBackupsColRef().add({ appKey: APP_KEY, snapshot: { plays, armbandCards }, createdBy: currentUser.uid, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); alert("Backup saved."); };
-    document.getElementById("toggleSidebarBtn").onclick = () => document.getElementById("sidebar").classList.toggle("-translate-x-full");
-    document.getElementById("runSimBtn").onclick = () => { simT = 0; const step = () => { simT += 0.03; render(); if (simT < 1) simRaf = requestAnimationFrame(step); }; step(); };
-    document.getElementById("resetSimBtn").onclick = () => { cancelAnimationFrame(simRaf); simT = 0; render(); };
-
-    document.getElementById("openAiBuildBtn").onclick = () => { const sel = document.getElementById("aiFormSelect"); sel.innerHTML = Object.entries(FORMATIONS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join(""); sel.value = currentFormKey; aiStatusText.textContent = ""; aiBuildModal.classList.remove("hidden"); };
-    document.getElementById("closeAiBuildBtn").onclick = () => aiBuildModal.classList.add("hidden");
-    document.getElementById("aiGenerateBtn").onclick = async () => {
-      const desc = aiDescInput.value.trim(), key = aiKeyInput.value.trim();
-      if (!desc || !key) { aiStatusText.textContent = "Enter both description and Gemini API key."; return; }
-      aiStatusText.textContent = "Generating...";
-      try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: `Build football play JSON for: ${desc}` }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json", responseSchema: { type: "OBJECT", properties: { name: { type: "STRING" }, players: { type: "ARRAY", items: { type: "OBJECT", properties: { id: { type: "STRING" }, label: { type: "STRING" }, x: { type: "NUMBER" }, y: { type: "NUMBER" }, route: { type: "OBJECT", properties: { type: "STRING" }, points: { type: "ARRAY", items: { type: "OBJECT", properties: { x: { type: "NUMBER" }, y: { type: "NUMBER" } } } } } } } } } } } }) });
-        const d = JSON.parse((await res.json()).candidates[0].content.parts[0].text);
-        currentFormKey = aiFormSelect.value; players = d.players?.length ? d.players : buildPlayersFromForm(currentFormKey);
-        aiNameInput.value = d.name || "AI Play"; activePlayNameInput.value = aiNameInput.value; render();
-        aiStatusText.textContent = "Populated! Review on canvas, then click '2. Save to Playbook'.";
-      } catch (e) { aiStatusText.textContent = e.message; }
-    };
-    document.getElementById("aiSaveBtn").onclick = () => { currentFormKey = aiFormSelect.value; activePlayNameInput.value = aiNameInput.value.trim() || "AI Play"; snapshotCurrentPlay(true); aiBuildModal.classList.add("hidden"); };
-
-    loadLocal(); resize();
-
-    auth.onAuthStateChanged(async (user) => {
-      currentUser = user;
-      if (unsubDoc) { unsubDoc(); unsubDoc = null; }
-      if (!user || !activeOrgId) return;
-      const org = await db.collection("organizations").doc(activeOrgId).get();
-      const tier = (org.data()?.tier || "free").toLowerCase();
-      canSaveToCloud = tier === "single_team" || tier === "organization";
-      activeListenerScope = SCOPE_KEY;
-
-      const primary = getPrimaryDocRef();
-      const snap0 = await primary.get();
-      if (!snap0.exists && activeTeamId) {
-        const fb = await getOrgFallbackDocRef().get();
-        if (fb.exists && fb.data()?.data?.plays?.length) { plays = fb.data().data.plays; armbandCards = fb.data().data.armbandCards || armbandCards; saveLocal(); loadPlay(plays[0]); }
+    // CORE CANVAS & UI FUNCTIONS
+    function getFieldMetrics(h) { const pxPerYard = Math.max(8.0, Math.min(16.5, h / 31.2)); return { pxPerYard, losY: Math.round(h - 10.5 * pxPerYard) }; }
+    function getFieldCenter() { return { x: Math.round(canvas.width / 2), y: getFieldMetrics(canvas.height).losY }; }
+    function resizeCanvas() {
+      const w = document.getElementById('canvasWrapper'); if (!w) return;
+      const r = w.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) return;
+      const nw = Math.round(r.width), nh = Math.round(r.height);
+      if (prevCanvasWidth > 0 && (prevCanvasWidth !== nw || prevCanvasHeight !== nh)) {
+        const oc = prevCenter || { x: prevCanvasWidth / 2, y: getFieldMetrics(prevCanvasHeight).losY };
+        const nc = { x: Math.round(nw / 2), y: getFieldMetrics(nh).losY };
+        const sx = nw / prevCanvasWidth, sy = getFieldMetrics(nh).pxPerYard / getFieldMetrics(prevCanvasHeight).pxPerYard;
+        players.forEach(p => { p.x = nc.x + (p.x - oc.x) * sx; p.y = nc.y + (p.y - oc.y) * sy; p.route?.points?.forEach(pt => { pt.x = nc.x + (pt.x - oc.x) * sx; pt.y = nc.y + (pt.y - oc.y) * sy; }); });
       }
-      unsubDoc = primary.onSnapshot((snap) => {
-        if (activeListenerScope !== SCOPE_KEY || isDragging || isDrawing || !snap.exists) return;
-        const wrap = snap.data();
-        if (wrap.updatedBySession === clientSessionId) return;
-        const d = wrap.data || {};
-        if (Array.isArray(d.plays) && d.plays.length) { plays = d.plays; armbandCards = d.armbandCards || armbandCards; saveLocal(); loadPlay(plays.find((x) => x.id === currentPlayId) || plays[0]); }
+      canvas.width = nw; canvas.height = nh; prevCanvasWidth = nw; prevCanvasHeight = nh; prevCenter = getFieldCenter(); render();
+    }
+    window.addEventListener('resize', resizeCanvas);
+    function getCanvasCoords(e, touchOff = false) {
+      const r = canvas.getBoundingClientRect(), t = e.touches?.length > 0;
+      const cx = t ? e.touches[0].clientX : e.clientX, cy = (t ? e.touches[0].clientY : e.clientY) - (t && touchOff ? 24 : 0);
+      const px = (cx - r.left) * (canvas.width / r.width), py = (cy - r.top) * (canvas.height / r.height);
+      return { x: (px - viewTransform.offsetX) / viewTransform.scale, y: (py - viewTransform.offsetY) / viewTransform.scale, canvasX: px, canvasY: py, rawClientX: cx, rawClientY: cy };
+    }
+    function drawField(rCtx, w, h, theme) {
+      const { pxPerYard, losY } = getFieldMetrics(h);
+      rCtx.fillStyle = theme === 'chalkboard' ? '#0f172a' : '#14532d'; rCtx.fillRect(-1600, -1200, w + 3200, h + 2400);
+      if (theme !== 'chalkboard') { for (let y = -25; y < 15; y += 5) { rCtx.fillStyle = Math.abs(y / 5) % 2 === 0 ? '#15803d' : '#166534'; rCtx.fillRect(-1600, losY + y * pxPerYard, w + 3200, 5 * pxPerYard); } }
+      for (let y = -25; y <= 10; y += 5) { const yy = losY + y * pxPerYard; rCtx.strokeStyle = y === 0 ? '#38bdf8' : y === -10 ? '#facc15' : 'rgba(255,255,255,0.45)'; rCtx.lineWidth = y === 0 ? 3.5 : 1.5; rCtx.beginPath(); rCtx.moveTo(-1600, yy); rCtx.lineTo(w + 1600, yy); rCtx.stroke(); }
+    }
+    function drawRoute(rCtx, route) {
+      if (!route?.points || route.points.length < 2) return;
+      const pts = route.points; rCtx.save(); rCtx.beginPath(); rCtx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) rCtx.lineTo(pts[i].x, pts[i].y);
+      rCtx.strokeStyle = route.type === 'block' ? '#0284c7' : route.type === 'carrier' ? '#d97706' : route.type?.startsWith('motion') ? '#c084fc' : route.type === 'rush' ? '#dc2626' : '#ea580c';
+      rCtx.lineWidth = 3.5; if (route.type === 'motion' || route.type === 'zone') rCtx.setLineDash([6, 5]); rCtx.stroke(); rCtx.setLineDash([]);
+      const l = pts[pts.length - 1], pr = pts[pts.length - 2], ang = Math.atan2(l.y - pr.y, l.x - pr.x);
+      if (route.cap === 'tbar' || route.type === 'block') { rCtx.strokeStyle = '#0284c7'; rCtx.lineWidth = 4; rCtx.beginPath(); rCtx.moveTo(l.x + 12 * Math.cos(ang + Math.PI / 2), l.y + 12 * Math.sin(ang + Math.PI / 2)); rCtx.lineTo(l.x + 12 * Math.cos(ang - Math.PI / 2), l.y + 12 * Math.sin(ang - Math.PI / 2)); rCtx.stroke(); }
+      else if (route.cap === 'ball' || route.type === 'carrier') { rCtx.fillStyle = '#b45309'; rCtx.beginPath(); rCtx.ellipse(l.x, l.y, 8, 5, -Math.PI / 4, 0, Math.PI * 2); rCtx.fill(); }
+      else { rCtx.fillStyle = rCtx.strokeStyle; rCtx.beginPath(); rCtx.moveTo(l.x, l.y); rCtx.lineTo(l.x - 13 * Math.cos(ang - Math.PI / 6), l.y - 13 * Math.sin(ang - Math.PI / 6)); rCtx.lineTo(l.x - 13 * Math.cos(ang + Math.PI / 6), l.y - 13 * Math.sin(ang + Math.PI / 6)); rCtx.closePath(); rCtx.fill(); }
+      rCtx.restore();
+    }
+    function drawPlayer(rCtx, p, ov = null) {
+      const x = ov ? ov.x : p.x, y = ov ? ov.y : p.y;
+      rCtx.save();
+      if (selectedPlayer?.id === p.id) { rCtx.beginPath(); rCtx.arc(x, y, 18, 0, Math.PI * 2); rCtx.strokeStyle = '#38bdf8'; rCtx.lineWidth = 2.5; rCtx.stroke(); }
+      rCtx.beginPath(); rCtx.arc(x, y, 13, 0, Math.PI * 2);
+      rCtx.fillStyle = p.type === 'offense' ? (p.isLine ? '#0369a1' : '#059669') : '#dc2626'; rCtx.fill();
+      rCtx.strokeStyle = '#fff'; rCtx.lineWidth = 2; rCtx.stroke();
+      rCtx.fillStyle = '#fff'; rCtx.font = "bold 10px 'Oswald',sans-serif"; rCtx.textAlign = 'center'; rCtx.textBaseline = 'middle'; rCtx.fillText(p.label || p.role, x, y);
+      rCtx.restore();
+    }
+    function render() {
+      if (!canvas.width || !canvas.height) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save(); ctx.translate(viewTransform.offsetX, viewTransform.offsetY); ctx.scale(viewTransform.scale, viewTransform.scale);
+      drawField(ctx, canvas.width, canvas.height, fieldTheme);
+      players.forEach(p => drawRoute(ctx, p.route));
+      if (isDrawing && currentDrawingPoints.length && selectedPlayer) { const pts = cursorWorldPos ? [...currentDrawingPoints, cursorWorldPos] : currentDrawingPoints; drawRoute(ctx, { type: activeTool, points: pts }); }
+      players.forEach(p => drawPlayer(ctx, p));
+      ctx.restore();
+    }
+
+    function saveHistory() { if (historyStack.length > 20) historyStack.shift(); historyStack.push(JSON.stringify(players)); }
+    function showToast(msg) { const t = document.getElementById('toastMessage'); if (!t) return; t.textContent = msg; t.classList.remove('opacity-0'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.add('opacity-0'), 2000); }
+    function updatePlayTypeUI() { const s = document.getElementById('activePlayTypeSelect'); if (s) s.value = currentPlayType; }
+    function updateNotesIndicators() { const h = currentPlayNotes.length > 0; document.getElementById('notesIndicatorDot')?.classList.toggle('hidden', !h); document.getElementById('mobileNotesIndicatorDot')?.classList.toggle('hidden', !h); }
+    function setPlayNotes(t) { currentPlayNotes = (t || '').trim(); const ta = document.getElementById('playNotesTextarea'); if (ta) ta.value = currentPlayNotes; updateNotesIndicators(); }
+    function updateInspector() {
+      const s = document.getElementById('mobileInspectorSheet'); if (!s) return;
+      if (!selectedPlayer) { s.classList.add('hidden'); return; }
+      document.getElementById('inspRoleTag').textContent = selectedPlayer.label; document.getElementById('inspRoleInput').value = selectedPlayer.label;
+      document.getElementById('quickRoutePlayerBadge').textContent = selectedPlayer.label; s.classList.remove('hidden');
+    }
+    function updateHUDStatus() { const h = document.getElementById('activeToolHUDText'), f = document.getElementById('hudFinishRouteBtn'); if (f) f.classList.toggle('hidden', !isDrawing); if (h) h.textContent = isDrawing ? 'Click to add cut • R-Click to finish' : `Mode: ${activeTool.toUpperCase()}`; }
+
+    function findClosestPlayer(pos) { let c = null, m = 32; players.forEach(p => { const d = Math.hypot(p.x - pos.x, p.y - pos.y); if (d < m) { m = d; c = p; } }); return c; }
+    function finishDrawingRoute() { if (isDrawing && selectedPlayer && currentDrawingPoints.length >= 2) { saveHistory(); selectedPlayer.route = { type: activeTool, cap: activeTool === 'block' ? 'tbar' : activeTool === 'carrier' ? 'ball' : 'arrow', points: [...currentDrawingPoints] }; scheduleAutoSave(false); } isDrawing = false; currentDrawingPoints = []; cursorWorldPos = null; updateHUDStatus(); render(); }
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 2) { e.preventDefault(); finishDrawingRoute(); return; }
+      const pos = getCanvasCoords(e), hit = findClosestPlayer(pos);
+      if (activeTool === 'erase' && hit) { saveHistory(); hit.route = null; scheduleAutoSave(false); render(); return; }
+      if (activeTool === 'select') { selectedPlayer = hit || null; updateInspector(); if (hit) { saveHistory(); isDragging = true; didDragPlayer = false; dragOffset = { x: hit.x - pos.x, y: hit.y - pos.y }; } else { isPanningCamera = true; panStart = { x: pos.canvasX - viewTransform.offsetX, y: pos.canvasY - viewTransform.offsetY }; } render(); return; }
+      if (!isDrawing && hit) { selectedPlayer = hit; isDrawing = true; currentDrawingPoints = [{ x: hit.x, y: hit.y }]; updateHUDStatus(); }
+      else if (isDrawing) currentDrawingPoints.push({ x: pos.x, y: pos.y });
+      render();
+    });
+    canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); finishDrawingRoute(); });
+    window.addEventListener('mousemove', (e) => {
+      const pos = getCanvasCoords(e);
+      if (isPanningCamera) { viewTransform.offsetX = pos.canvasX - panStart.x; viewTransform.offsetY = pos.canvasY - panStart.y; render(); }
+      else if (isDragging && selectedPlayer) { const dx = (pos.x + dragOffset.x) - selectedPlayer.x, dy = (pos.y + dragOffset.y) - selectedPlayer.y; selectedPlayer.x += dx; selectedPlayer.y += dy; selectedPlayer.route?.points?.forEach(pt => { pt.x += dx; pt.y += dy; }); didDragPlayer = true; render(); }
+      else if (isDrawing) { cursorWorldPos = pos; render(); }
+    });
+    window.addEventListener('mouseup', () => { isPanningCamera = false; if (isDragging) { isDragging = false; if (didDragPlayer) scheduleAutoSave(false); } });
+
+    function loadFormation(key) {
+      const c = getFieldCenter(), preset = FORMATION_PRESETS[key] || loadCustomFormations()[key] || FORMATION_PRESETS.single_wing_beast;
+      currentFormationKey = key; currentFormationName = getFormationName(key);
+      const def = players.filter(p => p.type === 'defense');
+      const off = preset.players.map(p => ({ ...p, x: c.x + p.x, y: c.y + p.y, route: null }));
+      players = [...off, ...(def.length ? def : DEFENSE_PRESETS['5-3'].players.map(p => ({ ...p, x: c.x + p.x, y: c.y + p.y, route: null })))];
+      render();
+    }
+    function loadDefense(key) {
+      const c = getFieldCenter(), p = DEFENSE_PRESETS[key] || DEFENSE_PRESETS['5-3'];
+      players = [...players.filter(x => x.type === 'offense'), ...p.players.map(x => ({ ...x, x: c.x + x.x, y: c.y + x.y, route: null }))];
+      render();
+    }
+    function getRelativePlayData(nameOverride = null, formKeyOverride = null, idOverride = null) {
+      const c = getFieldCenter();
+      return {
+        id: idOverride || ('play_' + Date.now()),
+        name: nameOverride || document.getElementById('activePlayNameHeader').textContent || 'Untitled',
+        formationKey: formKeyOverride || currentFormationKey,
+        formationName: getFormationName(formKeyOverride || currentFormationKey),
+        type: currentPlayType,
+        notes: currentPlayNotes,
+        players: players.map(p => ({ id: p.id, label: p.label, role: p.role, type: p.type, isLine: !!p.isLine, x: p.x - c.x, y: p.y - c.y, route: p.route ? { type: p.route.type, cap: p.route.cap, points: p.route.points.map(pt => ({ x: pt.x - c.x, y: pt.y - c.y })) } : null }))
+      };
+    }
+    function saveCurrentPlay(silent = false) {
+      const plays = loadSavedPlays(), name = document.getElementById('activePlayNameHeader').textContent;
+      let idx = plays.findIndex(p => p.id === currentPlayId);
+      const id = idx >= 0 ? plays[idx].id : (currentPlayId || 'play_' + Date.now()); currentPlayId = id;
+      const data = getRelativePlayData(name, currentFormationKey, id);
+      if (idx >= 0) plays[idx] = data; else plays.unshift(data);
+      savePlaysToStorage(plays); populateFormationDropdowns(); refreshSavedPlaysList();
+      if (!silent) { pushPlaybookToCloud(true); showToast(`Saved "${name}"`); }
+    }
+    function loadPlayIntoEditor(pd, silent = false) {
+      const c = getFieldCenter();
+      currentPlayId = pd.id || ('play_' + Date.now()); currentFormationKey = pd.formationKey || 'single_wing_beast';
+      currentFormationName = resolvePlayFormationName(pd); currentPlayType = pd.type || 'run'; setPlayNotes(pd.notes || ''); updatePlayTypeUI();
+      players = (pd.players || []).map(p => ({ ...p, x: c.x + p.x, y: c.y + p.y, route: p.route ? { ...p.route, points: p.route.points.map(pt => ({ x: c.x + pt.x, y: c.y + pt.y })) } : null }));
+      document.getElementById('activePlayNameHeader').textContent = pd.name;
+      refreshSavedPlaysList(); render(); if (!silent) showToast(`Loaded "${pd.name}"`);
+    }
+    function populateFormationDropdowns() {
+      const all = { ...FORMATION_PRESETS, ...loadCustomFormations() }, plays = loadSavedPlays();
+      const fs = document.getElementById('formationFilterSelect');
+      if (fs) { fs.innerHTML = `<option value="ALL">All Formations (${plays.length})</option>` + Object.keys(all).map(k => `<option value="${k}">${getFormationName(k)} (${plays.filter(p => p.formationKey === k).length})</option>`).join(''); fs.value = activeFormationFilter; }
+      ['newPlayFormationSelect', 'saveAsFormationSelect', 'renamePlayFormationSelect', 'aiPlayFormationSelect'].forEach(id => {
+        const el = document.getElementById(id); if (!el) return;
+        el.innerHTML = Object.keys(all).map(k => `<option value="${k}">${getFormationName(k)}</option>`).join('');
+        el.value = currentFormationKey;
       });
+    }
+    function refreshSavedPlaysList() {
+      const c = document.getElementById('savedPlaysList'); if (!c) return;
+      const plays = loadSavedPlays(), list = activeFormationFilter === 'ALL' ? plays : plays.filter(p => p.formationKey === activeFormationFilter);
+      document.getElementById('filterFormationNameText').textContent = activeFormationFilter === 'ALL' ? 'All Formations' : getFormationName(activeFormationFilter);
+      document.getElementById('filteredPlaysCountBadge').textContent = `${list.length} plays`;
+      c.innerHTML = list.map(p => `<div class="play-card-item p-2 rounded-lg ${p.id === currentPlayId ? 'bg-emerald-950/50 border-emerald-500/70' : 'bg-slate-800 border-slate-700'} border flex items-center justify-between cursor-pointer" data-id="${p.id}"><div class="truncate"><div class="font-bold text-white text-xs truncate">${p.name}</div><div class="text-[10px] text-slate-400 truncate">${resolvePlayFormationName(p)}</div></div><button class="del-btn text-slate-500 hover:text-red-400 px-1 text-xs"><i class="fa-solid fa-trash"></i></button></div>`).join('');
+      c.querySelectorAll('.play-card-item').forEach(el => {
+        el.onclick = (e) => { if (e.target.closest('.del-btn')) return; const p = plays.find(x => x.id === el.dataset.id); if (p) loadPlayIntoEditor(p); };
+        el.querySelector('.del-btn').onclick = (e) => { e.stopPropagation(); savePlaysToStorage(plays.filter(x => x.id !== el.dataset.id)); refreshSavedPlaysList(); pushPlaybookToCloud(true); };
+      });
+    }
+    function setupArmBandEditor() {
+      const c = document.getElementById('qbBandSlotsContainer'), sel = document.getElementById('qbCardSelector'); if (!c || !sel) return;
+      const idx = parseInt(sel.value, 10) || 0, isB = [2, 3, 6, 7].includes(idx), start = isB ? 13 : 1, srcIdx = isB ? 2 : 0;
+      const ab = loadArmBandSlots(), cur = ab[srcIdx] || Array(12).fill(null), plays = loadSavedPlays();
+      c.innerHTML = cur.map((item, i) => `<div class="flex items-center space-x-2 bg-slate-950/70 p-1.5 rounded-lg border border-slate-800"><div class="w-7 h-6 rounded ${isB ? 'bg-sky-500' : 'bg-amber-500'} text-slate-950 font-black text-xs flex items-center justify-center font-chalk">${start + i}</div><select data-slot="${i}" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white"><option value="">-- Open --</option>${plays.map(p => `<option value="${p.id}" ${item?.playId === p.id ? 'selected' : ''}>${p.name}</option>`).join('')}</select></div>`).join('');
+      c.querySelectorAll('select').forEach(s => s.onchange = (e) => { const f = plays.find(p => p.id === e.target.value); cur[+s.dataset.slot] = f ? { playId: f.id, name: f.name, formation: resolvePlayFormationName(f), type: f.type } : null; ab[srcIdx] = cur; syncArmBandCards(ab); saveArmBandSlots(ab); pushPlaybookToCloud(true); });
+    }
+
+    // Wire AI Build Play Pop-Out
+    function openAiBuildPlayModal() {
+      populateFormationDropdowns();
+      document.getElementById('aiPlayStatus').textContent = '';
+      document.getElementById('aiBuildPlayModal').classList.remove('hidden');
+    }
+    document.getElementById('openAiBuildPlayBtn')?.addEventListener('click', openAiBuildPlayModal);
+    document.getElementById('mobileAiBuildBtn')?.addEventListener('click', openAiBuildPlayModal);
+    document.getElementById('mobActionAiBuild')?.addEventListener('click', () => { document.getElementById('mobileMenuModal').classList.add('hidden'); openAiBuildPlayModal(); });
+    document.getElementById('closeAiBuildPlayBtn')?.addEventListener('click', () => document.getElementById('aiBuildPlayModal').classList.add('hidden'));
+
+    document.getElementById('generateAiPlayBtn')?.addEventListener('click', async () => {
+      const desc = document.getElementById('aiPlayDescInput').value.trim();
+      const key = document.getElementById('aiPlayGeminiKeyInput').value.trim();
+      const st = document.getElementById('aiPlayStatus');
+      if (!desc || !key) { st.textContent = 'Enter both a play description and your Gemini API key.'; return; }
+      st.textContent = 'Generating play diagram with Gemini 2.5 Flash...';
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: `Create a football play JSON for: "${desc}". Return ONLY JSON {"name":"Play Name","type":"run|pass|rpo|screen","notes":"Short coaching note","players":[{"id":"c","label":"C","role":"C","type":"offense","isLine":true,"x":0,"y":15,"route":{"type":"block|route|carrier","cap":"tbar|arrow|ball","points":[{"x":0,"y":15},{"x":0,"y":-20}]}}]}. x ranges -230..230, y=15 is LOS, negative y is downfield.` }] }],
+            generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
+          })
+        });
+        if (!res.ok) throw new Error(`Gemini error (${res.status})`);
+        const data = JSON.parse((await res.json()).candidates[0].content.parts[0].text);
+        data.id = 'ai_' + Date.now();
+        data.formationKey = document.getElementById('aiPlayFormationSelect').value || currentFormationKey;
+        data.formationName = getFormationName(data.formationKey);
+        document.getElementById('aiPlayNameInput').value = data.name || 'AI Play';
+        loadPlayIntoEditor(data, true);
+        st.textContent = 'Loaded on canvas! Review routes, then click "2. Save to Playbook".';
+      } catch (e) { st.textContent = e.message; }
+    });
+
+    document.getElementById('saveAiPlayBtn')?.addEventListener('click', () => {
+      const name = document.getElementById('aiPlayNameInput').value.trim() || 'AI Play';
+      currentFormationKey = document.getElementById('aiPlayFormationSelect').value || currentFormationKey;
+      currentFormationName = getFormationName(currentFormationKey);
+      document.getElementById('activePlayNameHeader').textContent = name;
+      currentPlayId = 'play_' + Date.now();
+      saveCurrentPlay(false);
+      document.getElementById('aiBuildPlayModal').classList.add('hidden');
+    });
+
+    // Wire remaining controls
+    document.querySelectorAll('.tool-btn, .mobile-tool-btn').forEach(b => b.onclick = () => { activeTool = b.dataset.tool; updateHUDStatus(); });
+    document.getElementById('tabFieldBtn').onclick = () => { document.getElementById('fieldViewContainer').classList.remove('hidden'); document.getElementById('armBandViewContainer').classList.add('hidden'); resizeCanvas(); };
+    document.getElementById('tabArmBandBtn').onclick = () => { document.getElementById('armBandViewContainer').classList.remove('hidden'); document.getElementById('fieldViewContainer').classList.add('hidden'); setupArmBandEditor(); };
+    document.getElementById('sidebarToggleBtn').onclick = () => { document.getElementById('sidebarDrawer').classList.toggle('-translate-x-full'); document.getElementById('sidebarBackdrop').classList.toggle('hidden'); };
+    document.getElementById('closeSidebarBtn').onclick = () => { document.getElementById('sidebarDrawer').classList.add('translate-x-full'); document.getElementById('sidebarBackdrop').classList.add('hidden'); };
+    document.getElementById('savePlayBtn').onclick = () => saveCurrentPlay(false);
+    document.getElementById('mobileSaveBtn').onclick = () => saveCurrentPlay(false);
+    document.getElementById('flipPlayBtn').onclick = () => { const c = getFieldCenter(); players.forEach(p => { p.x = c.x - (p.x - c.x); p.route?.points?.forEach(pt => pt.x = c.x - (pt.x - c.x)); }); render(); scheduleAutoSave(false); };
+    document.getElementById('newPlayBtn').onclick = () => document.getElementById('newPlayModal').classList.remove('hidden');
+    document.getElementById('cancelNewPlayBtn').onclick = document.getElementById('cancelNewPlayBtn2').onclick = () => document.getElementById('newPlayModal').classList.add('hidden');
+    document.getElementById('confirmNewPlayBtn').onclick = () => { currentPlayId = 'play_' + Date.now(); loadFormation(document.getElementById('newPlayFormationSelect').value); loadDefense(document.getElementById('newPlayDefenseSelect').value); document.getElementById('activePlayNameHeader').textContent = document.getElementById('newPlayNameInput').value.trim() || 'New Play'; document.getElementById('newPlayModal').classList.add('hidden'); saveCurrentPlay(false); };
+    document.getElementById('formationFilterSelect').onchange = (e) => { activeFormationFilter = e.target.value; refreshSavedPlaysList(); };
+    document.getElementById('showAllPlaysBtn').onclick = () => { activeFormationFilter = 'ALL'; refreshSavedPlaysList(); };
+    document.getElementById('printPlaybookBtn').onclick = () => { window.print(); };
+    document.getElementById('mobileMenuBtn').onclick = () => document.getElementById('mobileMenuModal').classList.remove('hidden');
+    document.getElementById('closeMobileMenuBtn').onclick = () => document.getElementById('mobileMenuModal').classList.add('hidden');
+    document.getElementById('floatingUndoBtn').onclick = () => { if (historyStack.length) { players = JSON.parse(historyStack.pop()); render(); } };
+    document.getElementById('floatingFlipBtn').onclick = () => document.getElementById('flipPlayBtn').click();
+    document.getElementById('floatingNotesBtn').onclick = document.getElementById('headerNotesToggleBtn').onclick = document.getElementById('mobileNotesToggleBtn').onclick = () => document.getElementById('coachingNotesDrawer').classList.toggle('hidden');
+    document.getElementById('closeNotesDrawerBtn').onclick = () => document.getElementById('coachingNotesDrawer').classList.add('hidden');
+    document.getElementById('saveNotesDrawerBtn').onclick = () => { setPlayNotes(document.getElementById('playNotesTextarea').value); saveCurrentPlay(false); document.getElementById('coachingNotesDrawer').classList.add('hidden'); };
+    document.getElementById('qbCardSelector').onchange = setupArmBandEditor;
+    document.querySelectorAll('.formation-btn').forEach(b => b.onclick = () => { loadFormation(b.dataset.formation); scheduleAutoSave(false); });
+    document.getElementById('def43Btn').onclick = () => loadDefense('4-3'); document.getElementById('def34Btn').onclick = () => loadDefense('3-4'); document.getElementById('def53Btn').onclick = () => loadDefense('5-3'); document.getElementById('def62Btn').onclick = () => loadDefense('6-2'); document.getElementById('defNickelBtn').onclick = () => loadDefense('nickel'); document.getElementById('defGoalLineBtn').onclick = () => loadDefense('goalline');
+
+    window.addEventListener('load', () => {
+      populateFormationDropdowns();
+      resizeCanvas();
+      const plays = loadSavedPlays();
+      if (plays.length) loadPlayIntoEditor(plays[0], true);
+      setupArmBandEditor();
+      initSquadOpExFirebase();
     });
   </script>
 </body>
