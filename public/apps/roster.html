@@ -28,19 +28,19 @@
       </div>
     </div>
     <div class="flex items-center gap-1.5 flex-wrap">
-      <button onclick="sortRosterByNumber()" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700">🔢 Sort #</button>
-      <button onclick="toggleRosterEditor()" class="bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-lg text-xs font-bold">✏️ Edit Roster</button>
-      <button onclick="saveCloudBackup()" class="bg-sky-600 hover:bg-sky-500 px-2.5 py-1.5 rounded-lg text-xs font-bold">☁ Backup</button>
-      <button onclick="exportJSONData()" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700">💾 JSON</button>
-      <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-lg text-xs font-black">🖨️ Print</button>
+      <button type="button" onclick="sortRosterByNumber()" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700">🔢 Sort #</button>
+      <button type="button" onclick="toggleRosterEditor()" class="bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-lg text-xs font-bold">✏️ Edit Roster</button>
+      <button type="button" onclick="saveCloudBackup()" class="bg-sky-600 hover:bg-sky-500 px-2.5 py-1.5 rounded-lg text-xs font-bold">☁ Backup</button>
+      <button type="button" onclick="exportJSONData()" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700">💾 JSON</button>
+      <button type="button" onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-lg text-xs font-black">🖨️ Print</button>
     </div>
   </header>
 
   <div class="no-print bg-slate-950 border-b border-slate-800 px-4 flex gap-1 overflow-x-auto text-xs">
-    <button id="tab-overview" onclick="switchTab('overview')" class="py-2 px-3 rounded-t-lg bg-emerald-600 text-white font-extrabold whitespace-nowrap">📊 Roster Overview</button>
-    <button id="tab-offense" onclick="switchTab('offense')" class="py-2 px-3 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">🏈 Offense</button>
-    <button id="tab-defense" onclick="switchTab('defense')" class="py-2 px-3 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">🛡️ Defense</button>
-    <button id="tab-special" onclick="switchTab('special')" class="py-2 px-3 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">🚀 Special Teams</button>
+    <button type="button" id="tab-overview" onclick="switchTab('overview')" class="py-2 px-3 rounded-t-lg bg-emerald-600 text-white font-extrabold whitespace-nowrap">📊 Roster Overview</button>
+    <button type="button" id="tab-offense" onclick="switchTab('offense')" class="py-2 px-3 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">🏈 Offense</button>
+    <button type="button" id="tab-defense" onclick="switchTab('defense')" class="py-2 px-3 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">🛡️ Defense</button>
+    <button type="button" id="tab-special" onclick="switchTab('special')" class="py-2 px-3 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">🚀 Special Teams</button>
   </div>
 
   <main class="flex-1 max-w-6xl w-full mx-auto p-4 space-y-4">
@@ -54,12 +54,12 @@
     <div class="bg-white text-slate-900 rounded-2xl max-w-xl w-full p-5 shadow-2xl flex flex-col max-h-[85vh]">
       <div class="flex justify-between items-center border-b pb-3 mb-3">
         <h3 class="font-bold text-base">Edit Team Roster</h3>
-        <button onclick="toggleRosterEditor()" class="text-slate-500 text-2xl font-bold">&times;</button>
+        <button type="button" onclick="toggleRosterEditor()" class="text-slate-500 text-2xl font-bold">&times;</button>
       </div>
       <div id="modalRosterList" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
       <div class="border-t pt-3 mt-3 flex justify-between">
-        <button onclick="addNewPlayer()" class="bg-slate-100 border px-3 py-1.5 rounded-lg text-xs font-bold">+ Add Player</button>
-        <button onclick="toggleRosterEditor()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-bold">Done</button>
+        <button type="button" onclick="addNewPlayer()" class="bg-slate-100 border px-3 py-1.5 rounded-lg text-xs font-bold">+ Add Player</button>
+        <button type="button" onclick="toggleRosterEditor()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-bold">Done</button>
       </div>
     </div>
   </div>
@@ -91,24 +91,17 @@
       special: ["K", "P", "LS", "KR1", "KR2", "PR1", "PR2", "GUN1", "GUN2"]
     };
 
-    let players = [
-      { num: "1", firstName: "Starter", lastName: "One" },
-      { num: "2", firstName: "Starter", lastName: "Two" }
-    ];
+    let players = [{ num: "1", firstName: "Starter", lastName: "One" }, { num: "2", firstName: "Starter", lastName: "Two" }];
     let depthAssignments = { offense: {}, defense: {}, special: {} };
-    let activeTab = "overview", currentUser = null, canSaveToCloud = false, unsubDoc = null, saveTimer = null;
+    let activeTab = "overview", currentUser = null, canSaveToCloud = false, unsubDoc = null, saveTimer = null, activeListenerScope = "";
     const clientSessionId = "ros_" + Math.random().toString(36).slice(2);
 
-    const getScopeRef = () => activeOrgId
-      ? (activeTeamId ? db.collection("organizations").doc(activeOrgId).collection("teams").doc(activeTeamId) : db.collection("organizations").doc(activeOrgId))
-      : null;
+    const getScopeRef = () => activeOrgId ? (activeTeamId ? db.collection("organizations").doc(activeOrgId).collection("teams").doc(activeTeamId) : db.collection("organizations").doc(activeOrgId)) : null;
 
     function setBadge(text, ok = true) {
       const b = document.getElementById("saveStatusBadge");
       b.textContent = "● " + text;
-      b.className = ok
-        ? "text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-semibold"
-        : "text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-semibold";
+      b.className = ok ? "text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-semibold" : "text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-semibold";
     }
 
     function getPayload() { return { players, depthAssignments, updatedAt: Date.now() }; }
@@ -119,12 +112,14 @@
     }
 
     function loadLocal() {
+      players = [{ num: "1", firstName: "Starter", lastName: "One" }, { num: "2", firstName: "Starter", lastName: "Two" }];
+      depthAssignments = { offense: {}, defense: {}, special: {} };
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const p = JSON.parse(raw);
         if (Array.isArray(p.players)) players = p.players;
-        if (p.depthAssignments) depthAssignments = { ...depthAssignments, ...p.depthAssignments };
+        if (p.depthAssignments) depthAssignments = { offense: {}, defense: {}, special: {}, ...p.depthAssignments };
       } catch (e) {}
     }
 
@@ -134,12 +129,7 @@
       clearTimeout(saveTimer);
       saveTimer = setTimeout(async () => {
         try {
-          await getScopeRef().collection("apps").doc(APP_KEY).set({
-            data: getPayload(),
-            updatedBy: currentUser.uid,
-            updatedBySession: clientSessionId,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          }, { merge: true });
+          await getScopeRef().collection("apps").doc(APP_KEY).set({ data: getPayload(), updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
           setBadge("Team Synced", true);
         } catch (e) { setBadge("Save Error", false); }
       }, 500);
@@ -173,16 +163,12 @@
       const bar = document.getElementById("depthEditorBar");
       if (activeTab === "overview") { bar.classList.add("hidden"); return; }
       bar.classList.remove("hidden");
-      const codes = POSITIONS[activeTab] || [];
-      const asg = depthAssignments[activeTab] || {};
+      const codes = POSITIONS[activeTab] || [], asg = depthAssignments[activeTab] || {};
       bar.innerHTML = codes.map((code) => {
         const cur = asg[code] || ["", ""];
         return `<div class="bg-slate-900 border border-slate-700 rounded-lg p-2 space-y-1">
           <div class="font-black text-emerald-400">${code}</div>
-          ${[0, 1].map((s) => `<select onchange="setDepth('${activeTab}','${code}',${s},this.value)" class="w-full bg-slate-800 border border-slate-600 rounded px-1.5 py-1 text-white">
-            <option value="">-- ${s === 0 ? "1st" : "2nd"} --</option>
-            ${players.map((p) => `<option value="${p.num}" ${String(cur[s]) === String(p.num) ? "selected" : ""}>#${p.num} ${p.firstName} ${p.lastName}</option>`).join("")}
-          </select>`).join("")}
+          ${[0, 1].map((s) => `<select onchange="setDepth('${activeTab}','${code}',${s},this.value)" class="w-full bg-slate-800 border border-slate-600 rounded px-1.5 py-1 text-white"><option value="">-- ${s === 0 ? "1st" : "2nd"} --</option>${players.map((p) => `<option value="${p.num}" ${String(cur[s]) === String(p.num) ? "selected" : ""}>#${p.num} ${p.firstName} ${p.lastName}</option>`).join("")}</select>`).join("")}
         </div>`;
       }).join("");
     }
@@ -191,8 +177,7 @@
       if (!depthAssignments[unit]) depthAssignments[unit] = {};
       if (!depthAssignments[unit][code]) depthAssignments[unit][code] = ["", ""];
       depthAssignments[unit][code][idx] = num;
-      saveLocal();
-      render();
+      saveLocal(); render();
     };
 
     function playerLabel(num) {
@@ -218,7 +203,7 @@
     }
 
     function toggleRosterEditor() { const m = document.getElementById("rosterModal"); if (m.classList.contains("hidden")) { renderModalList(); m.classList.remove("hidden"); } else { m.classList.add("hidden"); saveLocal(); render(); } }
-    function renderModalList() { document.getElementById("modalRosterList").innerHTML = players.map((p, i) => `<div class="flex gap-2 bg-slate-50 p-2 rounded-lg border"><input value="${p.num}" onchange="players[${i}].num=this.value.trim()" class="w-14 border rounded px-2 py-1 text-xs font-bold text-center"><input value="${p.firstName}" onchange="players[${i}].firstName=this.value.trim()" class="flex-1 border rounded px-2 py-1 text-xs"><input value="${p.lastName}" onchange="players[${i}].lastName=this.value.trim()" class="flex-1 border rounded px-2 py-1 text-xs"><button onclick="players.splice(${i},1);renderModalList()" class="text-red-600 font-bold px-2">&times;</button></div>`).join(""); }
+    function renderModalList() { document.getElementById("modalRosterList").innerHTML = players.map((p, i) => `<div class="flex gap-2 bg-slate-50 p-2 rounded-lg border"><input value="${p.num}" onchange="players[${i}].num=this.value.trim()" class="w-14 border rounded px-2 py-1 text-xs font-bold text-center"><input value="${p.firstName}" onchange="players[${i}].firstName=this.value.trim()" class="flex-1 border rounded px-2 py-1 text-xs"><input value="${p.lastName}" onchange="players[${i}].lastName=this.value.trim()" class="flex-1 border rounded px-2 py-1 text-xs"><button type="button" onclick="players.splice(${i},1);renderModalList()" class="text-red-600 font-bold px-2">&times;</button></div>`).join(""); }
     window.addNewPlayer = () => { players.push({ num: "00", firstName: "New", lastName: "Player" }); renderModalList(); };
 
     loadLocal();
@@ -231,15 +216,16 @@
       const org = await db.collection("organizations").doc(activeOrgId).get();
       const tier = (org.data()?.tier || "free").toLowerCase();
       canSaveToCloud = tier === "single_team" || tier === "organization";
+      activeListenerScope = SCOPE_KEY;
       setBadge(canSaveToCloud ? "Team Synced" : "Free Tier (No Save)", canSaveToCloud);
 
       unsubDoc = getScopeRef().collection("apps").doc(APP_KEY).onSnapshot((snap) => {
-        if (!snap.exists) return;
+        if (activeListenerScope !== SCOPE_KEY || !snap.exists) return;
         const wrap = snap.data();
         if (wrap.updatedBySession === clientSessionId) return;
         const d = wrap.data || {};
         if (Array.isArray(d.players)) players = d.players;
-        if (d.depthAssignments) depthAssignments = { ...depthAssignments, ...d.depthAssignments };
+        if (d.depthAssignments) depthAssignments = { offense: {}, defense: {}, special: {}, ...d.depthAssignments };
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getPayload())); } catch (e) {}
         render();
       });
