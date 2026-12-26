@@ -18,24 +18,25 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
-  <header class="h-14 bg-slate-900 border-b border-slate-800 px-4 sm:px-6 flex items-center justify-between shrink-0 sticky top-0 z-30">
-    <div class="flex items-center space-x-3 min-w-0">
-      <a href="./index.html" class="flex items-center space-x-2 shrink-0">
+  <!-- Mobile-Safe Top Bar (No Overlap) -->
+  <header class="bg-slate-900 border-b border-slate-800 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0 sticky top-0 z-30">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <a href="./index.html" class="flex items-center gap-2 shrink-0">
         <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center text-white font-black text-xs shadow">SOE</div>
-        <span class="font-chalk text-base font-bold text-white tracking-wide">SquadOpEx</span>
+        <span class="font-chalk text-base font-bold text-white tracking-wide whitespace-nowrap">SquadOpEx</span>
       </a>
-      <span id="headerBreadcrumb" class="hidden sm:inline text-xs text-slate-400 truncate">Dashboard</span>
+      <span id="headerBreadcrumb" class="hidden md:inline text-xs text-slate-400 truncate border-l border-slate-700 pl-2.5">Dashboard</span>
     </div>
-    <div class="flex items-center space-x-2">
-      <a id="adminLinkBtn" href="./admin.html" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-extrabold">Admin</a>
-      <button id="staffInviteBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-xs font-bold">Staff &amp; Invites</button>
-      <button id="helpMeBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 text-xs font-bold">Help Me</button>
-      <button id="signOutBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900/70 border border-red-700/50 text-red-300 text-xs font-bold">Sign Out</button>
+    <div class="flex items-center gap-1.5 flex-wrap justify-end">
+      <a id="adminLinkBtn" href="./admin.html" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-[11px] sm:text-xs font-extrabold whitespace-nowrap">Admin</a>
+      <button id="staffInviteBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-[11px] sm:text-xs font-bold whitespace-nowrap">Staff</button>
+      <button id="helpMeBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 text-[11px] sm:text-xs font-bold whitespace-nowrap">Help Me</button>
+      <button id="signOutBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900/70 border border-red-700/50 text-red-300 text-[11px] sm:text-xs font-bold whitespace-nowrap">Sign Out</button>
     </div>
   </header>
 
   <div id="freeTierBanner" class="hidden bg-amber-950/80 border-b border-amber-600/50 px-4 py-2 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2">
-    <span><strong>Free Tier:</strong> You can open any app to explore, but cloud saving is disabled until upgraded to Single Team ($20/yr) or Organization ($80/yr).</span>
+    <span><strong>Free Tier:</strong> Browse all apps freely; cloud saving requires Single Team ($20/yr) or Organization ($80/yr).</span>
     <a href="./index.html#pricing-modal" class="underline font-bold text-white">Request Upgrade</a>
   </div>
 
@@ -44,44 +45,39 @@
     <button id="acceptInviteBtn" type="button" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Join Program</button>
   </div>
 
-  <main id="dashboardView" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-7 space-y-7">
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800 pb-5">
-      <div>
-        <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Coaching Dashboard</div>
-        <h1 class="font-chalk text-2xl sm:text-3xl font-bold text-white mt-0.5">WELCOME, <span id="coachEmailLabel">COACH</span></h1>
-        <p id="orgSummaryText" class="text-xs sm:text-sm text-slate-400 mt-1">Loading your program...</p>
+  <main id="dashboardView" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Top Welcome & Program Switcher -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-slate-800 pb-4">
+      <div class="min-w-0">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Coaching Dashboard</div>
+        <h1 class="font-chalk text-2xl sm:text-3xl font-bold text-white mt-0.5 truncate">WELCOME, <span id="coachEmailLabel">COACH</span></h1>
+        <p id="orgSummaryText" class="text-xs text-slate-400 mt-0.5">Loading your program...</p>
       </div>
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
         <label class="text-xs text-slate-400 font-semibold">Program:</label>
         <select id="orgSwitcherSelect" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-emerald-300 font-bold focus:outline-none focus:border-emerald-500"></select>
-        <span id="orgTierBadge" class="px-3 py-1.5 rounded-xl bg-sky-950 border border-sky-700/60 text-sky-300 font-extrabold uppercase text-xs">FREE</span>
+        <span id="orgTierBadge" class="px-3 py-1.5 rounded-xl bg-sky-950 border border-sky-700/60 text-sky-300 font-extrabold uppercase text-[11px]">FREE</span>
       </div>
     </div>
 
-    <section id="orgTeamsSection" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+    <!-- Organization Tier: Teams Grid -->
+    <section id="orgTeamsSection" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="font-chalk text-lg font-bold text-white uppercase">Organization Teams</h2>
-          <p class="text-xs text-slate-400">Add and name as many teams as you need. Click a team to open its apps.</p>
+          <p class="text-xs text-slate-400">Each team has completely separate plays, rosters, drills &amp; surveys.</p>
         </div>
-        <form id="createTeamForm" class="flex items-center gap-2">
-          <input id="newTeamNameInput" type="text" required placeholder="New team name (e.g. JV Offense)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white w-56 sm:w-64 focus:outline-none focus:border-emerald-500" />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold whitespace-nowrap">+ Add Team</button>
+        <form id="createTeamForm" class="flex items-center gap-2 w-full sm:w-auto">
+          <input id="newTeamNameInput" type="text" required placeholder="New team name (e.g. JV Offense)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white flex-1 sm:w-56 focus:outline-none focus:border-emerald-500" />
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold whitespace-nowrap">+ Add Team</button>
         </form>
       </div>
       <div id="orgTeamsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     </section>
 
-    <section id="singleTeamContext" class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-      <div class="flex items-center space-x-2.5">
-        <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-bold" id="contextScopeLabel">Program Scope</span>
-        <span class="text-slate-400" id="contextHintText">Select any coaching app below to get started.</span>
-      </div>
-      <button id="backToTeamsBtn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 font-bold">← Switch Team</button>
-    </section>
-
+    <!-- Coaching Apps Grid (Middle Redundant Box Removed) -->
     <section class="space-y-3">
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="font-chalk text-lg font-bold text-white uppercase">Coaching Apps</h2>
         <span id="activeTeamPill" class="text-xs font-bold text-emerald-400"></span>
       </div>
@@ -89,13 +85,13 @@
         <button data-app="playmaker" data-title="Playmaker & Wristbands" class="app-tile text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-emerald-500/60 rounded-2xl p-5 transition group">
           <div class="w-11 h-11 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-football"></i></div>
           <div class="font-bold text-white text-base group-hover:text-emerald-300">Playmaker &amp; Wristbands</div>
-          <p class="text-xs text-slate-400 mt-1">11-on-11 play diagrammer, motion routes, formations &amp; 3×5 wristband sheets.</p>
+          <p class="text-xs text-slate-400 mt-1">11-on-11 play diagrammer, AI play builder, motion routes &amp; 3×5 wristbands.</p>
         </button>
 
         <button data-app="cheatsheet" data-title="Game-Day Call Sheet" class="app-tile text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-amber-500/60 rounded-2xl p-5 transition group">
           <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-bolt"></i></div>
           <div class="font-bold text-white text-base group-hover:text-amber-300">Game-Day Call Sheet</div>
-          <p class="text-xs text-slate-400 mt-1">1-page sideline matrix linked directly to your Playmaker plays &amp; wristband #s.</p>
+          <p class="text-xs text-slate-400 mt-1">1-page sideline matrix linked directly to taught Playmaker plays &amp; wristbands.</p>
         </button>
 
         <button data-app="drills" data-title="Drills & Practice" class="app-tile text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-sky-500/60 rounded-2xl p-5 transition group">
@@ -107,25 +103,25 @@
         <button data-app="survey" data-title="Coaches Survey" class="app-tile text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-purple-500/60 rounded-2xl p-5 transition group">
           <div class="w-11 h-11 rounded-xl bg-purple-500/20 border border-purple-500/40 text-purple-400 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-clipboard-check"></i></div>
           <div class="font-bold text-white text-base group-hover:text-purple-300">Coaches Survey</div>
-          <p class="text-xs text-slate-400 mt-1">Weekly staff diagnostics, player attribute matrix, alignment board &amp; AI brief.</p>
+          <p class="text-xs text-slate-400 mt-1">Weekly staff diagnostics, player matrix synced with Roster &amp; AI brief.</p>
         </button>
 
         <button data-app="roster" data-title="Roster & Depth Chart" class="app-tile text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-teal-500/60 rounded-2xl p-5 transition group">
           <div class="w-11 h-11 rounded-xl bg-teal-500/20 border border-teal-500/40 text-teal-400 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-users-gear"></i></div>
           <div class="font-bold text-white text-base group-hover:text-teal-300">Roster &amp; Depth Chart</div>
-          <p class="text-xs text-slate-400 mt-1">Jersey numbers, offense/defense/special teams depth charts &amp; practice plans.</p>
+          <p class="text-xs text-slate-400 mt-1">Shared team roster, depth charts, printable cards &amp; practice plans.</p>
         </button>
       </div>
     </section>
   </main>
 
-  <section id="workspaceView" class="hidden flex-1 flex flex-col bg-slate-950">
-    <div class="h-11 bg-slate-900 border-b border-slate-800 px-4 flex items-center justify-between shrink-0">
-      <div class="flex items-center space-x-2 text-xs">
-        <button id="backToDashboardBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">← Dashboard</button>
-        <span id="workspaceTitle" class="font-bold text-emerald-300"></span>
+  <section id="workspaceView" class="hidden flex-1 flex flex-col bg-slate-950 h-[calc(100vh-56px)]">
+    <div class="h-11 bg-slate-900 border-b border-slate-800 px-3 sm:px-4 flex items-center justify-between shrink-0">
+      <div class="flex items-center space-x-2 text-xs min-w-0">
+        <button id="backToDashboardBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold whitespace-nowrap">← Dashboard</button>
+        <span id="workspaceTitle" class="font-bold text-emerald-300 truncate"></span>
       </div>
-      <a id="popoutAppLink" href="#" target="_blank" rel="noopener" class="text-xs text-sky-400 hover:text-sky-300 font-semibold">Open in Tab ↗</a>
+      <a id="popoutAppLink" href="#" target="_blank" rel="noopener" class="text-xs text-sky-400 hover:text-sky-300 font-semibold whitespace-nowrap ml-2">Open in Tab ↗</a>
     </div>
     <iframe id="appFrame" src="" class="flex-1 w-full border-0 block bg-slate-950" title="SquadOpEx App"></iframe>
   </section>
@@ -193,7 +189,7 @@
 
     if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     const auth = firebase.auth(), db = firebase.firestore(), $ = (id) => document.getElementById(id);
-    let currentUser = null, activeOrgId = null, activeOrgTier = "free", activeTeamId = null, activeTeamName = "", activeInviteDoc = null, unsubOrg = null, unsubTeams = null;
+    let currentUser = null, activeOrgId = null, activeOrgTier = "free", activeTeamId = null, activeTeamName = "", cachedTeamDocs = [], activeInviteDoc = null, unsubOrg = null, unsubTeams = null;
     const normEmail = (e) => (e || "").trim().toLowerCase();
 
     function normalizeTier(raw) {
@@ -203,16 +199,43 @@
       return "free";
     }
 
+    function renderTeamCards() {
+      const grid = $("orgTeamsGrid");
+      if (!cachedTeamDocs.length) {
+        grid.innerHTML = "<div class='text-xs text-slate-400'>No teams yet. Add your first team above.</div>";
+        return;
+      }
+      grid.innerHTML = cachedTeamDocs.map((d) => {
+        const name = d.name || d.id;
+        const selected = d.id === activeTeamId;
+        return `<button data-team-id="${d.id}" data-team-name="${name}" class="team-card text-left p-4 rounded-xl ${selected ? "bg-emerald-950/70 border-emerald-400 ring-1 ring-emerald-400/50" : "bg-slate-950 hover:bg-slate-800 border-slate-700"} border transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-white text-sm truncate">${name}</span>
+            ${selected ? '<span class="text-[10px] bg-emerald-500 text-slate-950 font-black px-2 py-0.5 rounded uppercase shrink-0">Active</span>' : ''}
+          </div>
+          <div class="text-[11px] ${selected ? "text-emerald-300" : "text-slate-400"} mt-1">${selected ? "Selected • Click any app below" : "Click to select team →"}</div>
+        </button>`;
+      }).join("");
+
+      document.querySelectorAll(".team-card").forEach((card) => card.addEventListener("click", () => {
+        activeTeamId = card.dataset.teamId;
+        activeTeamName = card.dataset.teamName;
+        $("activeTeamPill").textContent = `Active Team: ${activeTeamName}`;
+        renderTeamCards(); // Immediately re-render highlight on click
+      }));
+    }
+
     function showDashboard() {
       $("workspaceView").classList.add("hidden");
       $("dashboardView").classList.remove("hidden");
-      $("headerBreadcrumb").textContent = "Dashboard";
+      $("headerBreadcrumb").textContent = activeTeamName ? `Team: ${activeTeamName}` : "Dashboard";
+      $("appFrame").src = "";
     }
 
     function openApp(appKey, title) {
       if (activeOrgTier === "organization" && !activeTeamId) {
         $("orgTeamsSection").scrollIntoView({ behavior: "smooth" });
-        $("orgSummaryText").textContent = "Select or add a team above before opening an app.";
+        $("orgSummaryText").textContent = "Please select or add a team above before opening an app.";
         return;
       }
       const q = activeTeamId
@@ -229,30 +252,20 @@
 
     document.querySelectorAll(".app-tile").forEach((btn) => btn.addEventListener("click", () => openApp(btn.dataset.app, btn.dataset.title)));
     $("backToDashboardBtn").addEventListener("click", showDashboard);
-    $("backToTeamsBtn").addEventListener("click", () => { activeTeamId = null; activeTeamName = ""; $("activeTeamPill").textContent = ""; showDashboard(); });
     $("signOutBtn").addEventListener("click", async () => { await auth.signOut(); window.location.href = "./index.html"; });
 
     function subscribeTeams(orgId) {
       if (unsubTeams) { unsubTeams(); unsubTeams = null; }
       unsubTeams = db.collection("organizations").doc(orgId).collection("teams").onSnapshot((snap) => {
-        const docs = snap.docs.sort((a, b) => String(a.data().name || "").localeCompare(String(b.data().name || "")));
-        $("orgTeamsGrid").innerHTML = docs.map((d) => {
-          const name = d.data().name || d.id;
-          const selected = d.id === activeTeamId;
-          return `<button data-team-id="${d.id}" data-team-name="${name}" class="team-card text-left p-4 rounded-xl ${selected ? "bg-emerald-950/60 border-emerald-500" : "bg-slate-950 hover:bg-slate-800 border-slate-700"} border transition">
-            <div class="font-bold text-white text-sm">${name}</div>
-            <div class="text-[11px] text-emerald-400 mt-1">${selected ? "Active team • Click apps below" : "Click to select team →"}</div>
-          </button>`;
-        }).join("") || "<div class='text-xs text-slate-400'>No teams yet. Add your first team above.</div>";
-
-        document.querySelectorAll(".team-card").forEach((card) => card.addEventListener("click", () => {
-          activeTeamId = card.dataset.teamId;
-          activeTeamName = card.dataset.teamName;
-          $("activeTeamPill").textContent = `Active Team: ${activeTeamName}`;
-          $("contextScopeLabel").textContent = `Team: ${activeTeamName}`;
-          $("contextHintText").textContent = "Now click any coaching app below to open it for this team.";
-          $("backToTeamsBtn").classList.remove("hidden");
-        }));
+        cachedTeamDocs = snap.docs
+          .map((d) => ({ id: d.id, name: d.data().name || d.id }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+        if (activeTeamId && !cachedTeamDocs.some((t) => t.id === activeTeamId)) {
+          activeTeamId = null;
+          activeTeamName = "";
+        }
+        $("activeTeamPill").textContent = activeTeamName ? `Active Team: ${activeTeamName}` : "";
+        renderTeamCards();
       }, (err) => {
         console.error("Teams listener error:", err);
         $("orgTeamsGrid").innerHTML = `<div class='text-xs text-red-400'>Unable to load teams: ${err.message}</div>`;
@@ -272,7 +285,6 @@
         activeTeamId = ref.id;
         activeTeamName = name;
         $("activeTeamPill").textContent = `Active Team: ${name}`;
-        $("backToTeamsBtn").classList.remove("hidden");
       } catch (err) {
         $("orgSummaryText").textContent = `Could not add team: ${err.message}`;
       }
@@ -280,26 +292,21 @@
 
     function applyOrgSnapshot(orgId, data) {
       activeOrgTier = normalizeTier(data && data.tier);
-      $("orgTierBadge").textContent = activeOrgTier.toUpperCase();
+      $("orgTierBadge").textContent = activeOrgTier.replace("_", " ").toUpperCase();
       $("freeTierBanner").classList.toggle("hidden", activeOrgTier !== "free");
-
       const isOrgTier = activeOrgTier === "organization";
       $("orgTeamsSection").classList.toggle("hidden", !isOrgTier);
 
       if (isOrgTier) {
         subscribeTeams(orgId);
-        $("contextScopeLabel").textContent = activeTeamName ? `Team: ${activeTeamName}` : "Organization Tier";
-        $("contextHintText").textContent = activeTeamName ? "Click an app below to launch." : "Select or create a team above first.";
       } else {
         if (unsubTeams) { unsubTeams(); unsubTeams = null; }
+        cachedTeamDocs = [];
         activeTeamId = null;
         activeTeamName = "";
         $("activeTeamPill").textContent = "";
-        $("backToTeamsBtn").classList.add("hidden");
-        $("contextScopeLabel").textContent = activeOrgTier === "single_team" ? "Single Team ($20/yr)" : "Free Tier";
-        $("contextHintText").textContent = activeOrgTier === "single_team" ? "Cloud saving enabled for your squad." : "Browse all apps; upgrade to save to cloud.";
       }
-      $("orgSummaryText").textContent = `${(data && data.name) || orgId} • Tier: ${activeOrgTier.replace("_", " ").toUpperCase()}`;
+      $("orgSummaryText").textContent = `${(data && data.name) || orgId} • ${activeOrgTier.replace("_", " ").toUpperCase()}`;
     }
 
     async function selectOrg(orgId, user) {
@@ -307,40 +314,25 @@
       activeTeamId = null;
       activeTeamName = "";
       if (unsubOrg) { unsubOrg(); unsubOrg = null; }
-
       try {
         await db.collection("users").doc(user.uid).set({ email: user.email || "", defaultOrgId: orgId }, { merge: true });
-      } catch (e) {
-        console.error("Failed updating defaultOrgId:", e);
-      }
-
+      } catch (e) {}
       unsubOrg = db.collection("organizations").doc(orgId).onSnapshot((snap) => {
-        if (!snap.exists) {
-          $("orgSummaryText").textContent = `Org doc not found: ${orgId}`;
-          return;
-        }
+        if (!snap.exists) { $("orgSummaryText").textContent = `Org doc not found: ${orgId}`; return; }
         applyOrgSnapshot(orgId, snap.data());
       }, (err) => {
-        console.error("Org read error:", err);
         $("orgSummaryText").textContent = `Error reading org (${err.code}): ${err.message}`;
-        $("orgTierBadge").textContent = "ERR";
       });
     }
 
     async function loadOrgsForUser(user) {
       const uSnap = await db.collection("users").doc(user.uid).get();
       const orgIds = new Set(uSnap.exists && uSnap.data().defaultOrgId ? [uSnap.data().defaultOrgId] : []);
-
-      // Also include any orgs where this user has a membership doc
-      const memGroup = await db.collectionGroup("members").where("emailLower", "==", normEmail(user.email)).get().catch(() => null);
-      if (memGroup) {
-        memGroup.forEach((doc) => {
-          const parentOrgId = doc.ref.parent?.parent?.id;
-          if (parentOrgId) orgIds.add(parentOrgId);
-        });
-      }
-
       const emailLower = normEmail(user.email);
+
+      const memGroup = await db.collectionGroup("members").where("emailLower", "==", emailLower).get().catch(() => null);
+      if (memGroup) memGroup.forEach((doc) => { const pid = doc.ref.parent?.parent?.id; if (pid) orgIds.add(pid); });
+
       activeInviteDoc = null; $("pendingInvitesBox").classList.add("hidden");
       if (emailLower) {
         const invSnap = await db.collectionGroup("invites").where("emailLower", "==", emailLower).where("status", "==", "pending").limit(1).get().catch(() => null);
@@ -350,9 +342,7 @@
             activeInviteDoc = { ref: doc.ref, orgId: parentOrgId, data: doc.data() };
             $("pendingInviteText").textContent = `Invited to ${doc.data().orgName || parentOrgId}.`;
             $("pendingInvitesBox").classList.remove("hidden");
-          } else {
-            orgIds.add(parentOrgId);
-          }
+          } else orgIds.add(parentOrgId);
         }
       }
 
@@ -362,14 +352,8 @@
         const s = await db.collection("organizations").doc(id).get().catch(() => null);
         if (s && s.exists) sel.innerHTML += `<option value="${id}">${s.data().name || id}</option>`;
       }
-
       const preferred = (uSnap.exists && orgIds.has(uSnap.data().defaultOrgId)) ? uSnap.data().defaultOrgId : Array.from(orgIds)[0];
-      if (preferred) {
-        sel.value = preferred;
-        await selectOrg(preferred, user);
-      } else {
-        $("orgSummaryText").textContent = "No program assigned to this account yet.";
-      }
+      if (preferred) { sel.value = preferred; await selectOrg(preferred, user); }
     }
 
     $("orgSwitcherSelect").addEventListener("change", async (e) => { if (currentUser && e.target.value) await selectOrg(e.target.value, currentUser); });
