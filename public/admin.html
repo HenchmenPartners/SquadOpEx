@@ -106,6 +106,13 @@
       organization: { maxTeams: 999, maxSeats: 999 }
     };
 
+    function normalizeTier(raw) {
+      const v = String(raw || "free").trim().toLowerCase();
+      if (v === "org" || v === "organization") return "organization";
+      if (v === "single_team" || v === "single-team" || v === "team") return "single_team";
+      return "free";
+    }
+
     function notify(msg, isErr = false) {
       const b = $("toastBanner");
       b.textContent = msg;
@@ -114,8 +121,9 @@
         : "px-4 py-2.5 rounded-xl bg-emerald-950/80 border border-emerald-600/50 text-xs text-emerald-200 font-semibold";
     }
 
-    async function updateOrgTier(orgId, newTier) {
-      const cfg = TIER_LIMITS[newTier] || TIER_LIMITS.free;
+    async function updateOrgTier(orgId, rawTier) {
+      const newTier = normalizeTier(rawTier);
+      const cfg = TIER_LIMITS[newTier];
       const orgRef = db.collection("organizations").doc(orgId);
       await orgRef.set({
         tier: newTier,
@@ -125,11 +133,10 @@
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
 
-      // Propagate tier metadata to any matching upgrade requests for visibility
       const reqs = await db.collection("upgrade_requests").where("orgId", "==", orgId).get();
       const batch = db.batch();
       reqs.forEach((d) => batch.update(d.ref, { appliedTier: newTier, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }));
-      await batch.commit();
+      if (!reqs.empty) await batch.commit();
 
       notify(`Updated ${orgId} to ${newTier.replace("_", " ").toUpperCase()} across SquadOpEx.`);
       await loadDashboard();
@@ -149,7 +156,7 @@
       $("orgCount").textContent = `${orgsSnap.size} orgs`;
       $("orgsTableBody").innerHTML = orgsSnap.docs.map((doc) => {
         const o = doc.data();
-        const tier = o.tier || "free";
+        const tier = normalizeTier(o.tier);
         return `<tr class="border-b border-slate-800/70">
           <td class="py-2 pr-3 font-semibold text-white">${o.name || doc.id}</td>
           <td class="py-2 pr-3 text-slate-400 font-mono text-[11px]">${doc.id}</td>
@@ -179,7 +186,7 @@
           <td class="py-2 pr-3 text-white">${u.email || "(no email)"}</td>
           <td class="py-2 pr-3 text-slate-400 font-mono text-[11px]">${doc.id}</td>
           <td class="py-2 pr-3 text-slate-200">${org ? org.name : (u.defaultOrgId || "None")}</td>
-          <td class="py-2 pr-3 uppercase text-[10px] font-bold text-amber-300">${org ? (org.tier || "free") : "--"}</td>
+          <td class="py-2 pr-3 uppercase text-[10px] font-bold text-amber-300">${org ? normalizeTier(org.tier) : "--"}</td>
         </tr>`;
       }).join("");
 
@@ -190,7 +197,7 @@
         const status = r.status || "pending";
         return `<div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg p-3">
           <div>
-            <div class="font-bold text-white">${r.email || r.uid} <span class="text-amber-300 uppercase">→ ${r.requestedTier || "free"}</span></div>
+            <div class="font-bold text-white">${r.email || r.uid} <span class="text-amber-300 uppercase">→ ${normalizeTier(r.requestedTier)}</span></div>
             <div class="text-slate-400 font-mono text-[11px]">Org: ${r.orgId || "none"} · Status: <span class="text-sky-300 uppercase">${status}</span></div>
           </div>
           <div class="flex items-center space-x-2">
