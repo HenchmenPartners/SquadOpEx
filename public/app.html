@@ -62,7 +62,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="font-chalk text-lg font-bold text-white uppercase">Organization Teams</h2>
-          <p class="text-xs text-slate-400">Each team has completely separate plays, rosters, drills &amp; surveys.</p>
+          <p class="text-xs text-slate-400">Each team stores isolated data under its own Firestore team subcollection.</p>
         </div>
         <form id="createTeamForm" class="flex items-center gap-2 w-full sm:w-auto">
           <input id="newTeamNameInput" type="text" required placeholder="New team name (e.g. JV Offense)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white flex-1 sm:w-56 focus:outline-none focus:border-emerald-500" />
@@ -87,7 +87,7 @@
         <button data-app="cheatsheet" data-title="Game-Day Call Sheet" class="app-tile text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-amber-500/60 rounded-2xl p-5 transition group">
           <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-bolt"></i></div>
           <div class="font-bold text-white text-base group-hover:text-amber-300">Game-Day Call Sheet</div>
-          <p class="text-xs text-slate-400 mt-1">1-page sideline matrix linked directly to taught Playmaker plays &amp; wristbands.</p>
+          <p class="text-xs text-slate-400 mt-1">1-page sideline matrix linked to taught Playmaker plays &amp; wristbands.</p>
         </button>
 
         <button data-app="drills" data-title="Drills & Practice" class="app-tile text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-sky-500/60 rounded-2xl p-5 transition group">
@@ -204,7 +204,7 @@
       grid.innerHTML = cachedTeamDocs.map((d) => {
         const name = d.name || d.id;
         const selected = d.id === activeTeamId;
-        return `<button data-team-id="${d.id}" data-team-name="${name}" class="team-card text-left p-4 rounded-xl ${selected ? "bg-emerald-950/70 border-emerald-400 ring-1 ring-emerald-400/50" : "bg-slate-950 hover:bg-slate-800 border-slate-700"} border transition">
+        return `<button type="button" data-team-id="${d.id}" data-team-name="${name}" class="team-card text-left p-4 rounded-xl ${selected ? "bg-emerald-950/70 border-emerald-400 ring-1 ring-emerald-400/50" : "bg-slate-950 hover:bg-slate-800 border-slate-700"} border transition">
           <div class="flex items-center justify-between gap-2">
             <span class="font-bold text-white text-sm truncate">${name}</span>
             ${selected ? '<span class="text-[10px] bg-emerald-500 text-slate-950 font-black px-2 py-0.5 rounded uppercase shrink-0">Active</span>' : ''}
@@ -225,21 +225,22 @@
       $("workspaceView").classList.add("hidden");
       $("dashboardView").classList.remove("hidden");
       $("headerBreadcrumb").textContent = activeTeamName ? `Team: ${activeTeamName}` : "Dashboard";
-      $("appFrame").src = "";
+      $("appFrame").src = "about:blank";
     }
 
     function openApp(appKey, title) {
       if (activeOrgTier === "organization" && !activeTeamId) {
         $("orgTeamsSection").scrollIntoView({ behavior: "smooth" });
-        $("orgSummaryText").textContent = "Please select or add a team above before opening an app.";
+        $("orgSummaryText").textContent = "Select or add a team above before opening an app.";
         return;
       }
-      const q = activeTeamId
-        ? `?orgId=${encodeURIComponent(activeOrgId)}&teamId=${encodeURIComponent(activeTeamId)}`
-        : `?orgId=${encodeURIComponent(activeOrgId || "")}`;
-      const src = `./apps/${appKey}.html${q}`;
-      $("appFrame").src = src;
-      $("popoutAppLink").href = src;
+      const qs = new URLSearchParams({ orgId: activeOrgId || "" });
+      if (activeTeamId) qs.set("teamId", activeTeamId);
+      qs.set("_t", String(Date.now()));
+      const src = `./apps/${appKey}.html?${qs.toString()}`;
+      $("appFrame").src = "about:blank";
+      requestAnimationFrame(() => { $("appFrame").src = src; });
+      $("popoutAppLink").href = `./apps/${appKey}.html?orgId=${encodeURIComponent(activeOrgId || "")}${activeTeamId ? `&teamId=${encodeURIComponent(activeTeamId)}` : ""}`;
       $("workspaceTitle").textContent = activeTeamName ? `${title} • ${activeTeamName}` : title;
       $("headerBreadcrumb").textContent = activeTeamName ? `${activeTeamName} / ${title}` : title;
       $("dashboardView").classList.add("hidden");
@@ -263,7 +264,6 @@
         $("activeTeamPill").textContent = activeTeamName ? `Active Team: ${activeTeamName}` : "";
         renderTeamCards();
       }, (err) => {
-        console.error("Teams listener error:", err);
         $("orgTeamsGrid").innerHTML = `<div class='text-xs text-red-400'>Unable to load teams: ${err.message}</div>`;
       });
     }
@@ -310,15 +310,11 @@
       activeTeamId = null;
       activeTeamName = "";
       if (unsubOrg) { unsubOrg(); unsubOrg = null; }
-      try {
-        await db.collection("users").doc(user.uid).set({ email: user.email || "", defaultOrgId: orgId }, { merge: true });
-      } catch (e) {}
+      try { await db.collection("users").doc(user.uid).set({ email: user.email || "", defaultOrgId: orgId }, { merge: true }); } catch (e) {}
       unsubOrg = db.collection("organizations").doc(orgId).onSnapshot((snap) => {
         if (!snap.exists) { $("orgSummaryText").textContent = `Org doc not found: ${orgId}`; return; }
         applyOrgSnapshot(orgId, snap.data());
-      }, (err) => {
-        $("orgSummaryText").textContent = `Error reading org (${err.code}): ${err.message}`;
-      });
+      }, (err) => { $("orgSummaryText").textContent = `Error reading org (${err.code}): ${err.message}`; });
     }
 
     async function loadOrgsForUser(user) {
