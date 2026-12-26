@@ -73,7 +73,7 @@
               <option value="rpo">RPO</option>
               <option value="screen">SCREEN</option>
             </select>
-            <span id="teamScopeBadge" class="hidden sm:inline text-[9px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-sky-300 font-bold uppercase truncate max-w-[110px]">Team</span>
+            <span id="teamScopeBadge" class="hidden sm:inline text-[9px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-sky-300 font-bold uppercase truncate max-w-[140px]">Team</span>
           </div>
           <div class="flex items-center space-x-1">
             <span id="activePlayNameHeader" class="text-[11px] text-emerald-400 font-semibold truncate block max-w-[115px] sm:max-w-[185px] cursor-pointer hover:text-emerald-300 transition" title="Click to rename or move play">Beast - Tank Wedge Right</span>
@@ -187,7 +187,7 @@
         <select id="formationFilterSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500 font-medium"></select>
         <div id="formationFilterBanner" class="mt-2 text-[10px] text-slate-400 flex items-center justify-between bg-slate-900/90 px-2 py-1 rounded border border-slate-800">
           <span>Filtering: <strong id="filterFormationNameText" class="text-emerald-400">All Formations</strong></span>
-          <span id="filteredPlaysCountBadge" class="bg-emerald-950 text-emerald-400 px-1.5 py-0.5 rounded font-bold text-[9px]">5 plays</span>
+          <span id="filteredPlaysCountBadge" class="bg-emerald-950 text-emerald-400 px-1.5 py-0.5 rounded font-bold text-[9px]">1 play</span>
         </div>
       </div>
 
@@ -244,40 +244,40 @@
     <div id="fieldViewContainer" class="flex-1 flex flex-col h-full overflow-hidden relative">
       <div id="subToolbar" class="h-12 bg-slate-900/95 border-b border-slate-800 px-2 sm:px-4 flex items-center justify-between shrink-0 select-none overflow-x-auto scrollbar-thin">
         <div class="flex items-center space-x-1 sm:space-x-1.5 shrink-0">
-          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-emerald-600 text-white shadow" data-tool="select"><i class="fa-solid fa-arrows-up-down-left-right"></i><span class="hidden sm:inline">Move</span></button>
-          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="route"><i class="fa-solid fa-arrow-trend-up text-amber-400"></i><span>Route</span></button>
-          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="block"><i class="fa-solid fa-t text-blue-400 font-black"></i><span>Block</span></button>
-          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="carrier"><i class="fa-solid fa-football text-yellow-400"></i><span>Carrier</span></button>
-          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="motion"><i class="fa-solid fa-ellipsis text-purple-400"></i><span class="hidden md:inline">Motion</span></button>
-          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="motion_run"><i class="fa-solid fa-person-running text-fuchsia-400"></i><span class="hidden md:inline">Motion Run</span></button>
-          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="motion_route"><i class="fa-solid fa-turn-up text-fuchsia-400"></i><span class="hidden md:inline">Mot Route</span></button>
-          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="motion_block"><i class="fa-solid fa-hand-back-fist text-fuchsia-400"></i><span class="hidden md:inline">Mot Block</span></button>
-          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="rush"><i class="fa-solid fa-bolt text-red-400"></i><span class="hidden md:inline">Blitz</span></button>
-          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="zone"><i class="fa-regular fa-circle-dot text-cyan-400"></i><span class="hidden md:inline">Zone</span></button>
-          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700" data-tool="erase"><i class="fa-solid fa-eraser text-red-400"></i><span class="hidden md:inline">Erase</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-emerald-600 text-white shadow border border-emerald-500" data-tool="select"><i class="fa-solid fa-arrows-up-down-left-right"></i><span class="hidden sm:inline">Move</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700" data-tool="route"><i class="fa-solid fa-arrow-trend-up text-amber-400"></i><span>Route</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700" data-tool="block"><i class="fa-solid fa-t text-blue-400 font-black"></i><span>Block</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700" data-tool="carrier"><i class="fa-solid fa-football text-yellow-400"></i><span>Carrier</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700" data-tool="motion"><i class="fa-solid fa-ellipsis text-purple-400"></i><span class="hidden md:inline">Motion</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700" data-tool="motion_run"><i class="fa-solid fa-person-running text-fuchsia-400"></i><span class="hidden md:inline">Motion Run</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700" data-tool="motion_route"><i class="fa-solid fa-turn-up text-fuchsia-400"></i><span class="hidden md:inline">Mot Route</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700" data-tool="motion_block"><i class="fa-solid fa-hand-back-fist text-fuchsia-400"></i><span class="hidden md:inline">Mot Block</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700" data-tool="rush"><i class="fa-solid fa-bolt text-red-400"></i><span class="hidden md:inline">Blitz</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700" data-tool="zone"><i class="fa-regular fa-circle-dot text-cyan-400"></i><span class="hidden md:inline">Zone</span></button>
+          <button class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1 bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700" data-tool="erase"><i class="fa-solid fa-eraser text-red-400"></i><span class="hidden md:inline">Erase</span></button>
         </div>
 
         <div class="flex items-center space-x-1 sm:space-x-2 shrink-0 ml-2">
           <div class="hidden xl:flex items-center space-x-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-[11px]">
             <span class="text-slate-500 font-bold px-1 text-[10px]">O-LINE:</span>
-            <button id="quickPassProBtn" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold">Pass Pro</button>
-            <button id="quickRunBlockLeftBtn" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold">Zone L</button>
-            <button id="quickRunBlockRightBtn" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold">Zone R</button>
-            <button id="quickClearAllRoutesBtn" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-red-400 font-semibold">Clear All</button>
+            <button id="quickPassProBtn" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold transition">Pass Pro</button>
+            <button id="quickRunBlockLeftBtn" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold transition">Zone L</button>
+            <button id="quickRunBlockRightBtn" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold transition">Zone R</button>
+            <button id="quickClearAllRoutesBtn" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-red-400 font-semibold transition">Clear All</button>
           </div>
           <div class="flex items-center bg-slate-950 p-1 rounded-lg border border-slate-800 space-x-1">
-            <button id="runPlayBtn" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center space-x-1"><i class="fa-solid fa-play text-[10px]"></i><span class="hidden sm:inline">Run Play</span></button>
-            <button id="resetPlayBtn" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"><i class="fa-solid fa-rotate-left text-[10px]"></i></button>
+            <button id="runPlayBtn" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center space-x-1 transition"><i class="fa-solid fa-play text-[10px]"></i><span class="hidden sm:inline">Run Play</span></button>
+            <button id="resetPlayBtn" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition" title="Reset Play Animation"><i class="fa-solid fa-rotate-left text-[10px]"></i></button>
           </div>
           <div class="hidden sm:flex bg-slate-950 p-1 rounded-lg border border-slate-800 items-center space-x-1 text-xs">
-            <button id="themeTurfBtn" class="px-2 py-1 rounded font-bold bg-emerald-700 text-white text-[11px]">Turf</button>
-            <button id="themeChalkboardBtn" class="px-2 py-1 rounded font-bold text-slate-400 hover:text-white text-[11px]">Chalk</button>
+            <button id="themeTurfBtn" class="px-2 py-1 rounded font-bold bg-emerald-700 text-white text-[11px] transition">Turf</button>
+            <button id="themeChalkboardBtn" class="px-2 py-1 rounded font-bold text-slate-400 hover:text-white text-[11px] transition">Chalk</button>
           </div>
         </div>
       </div>
 
       <div id="canvasWrapper" class="flex-1 relative w-full h-full overflow-hidden bg-slate-950">
-        <canvas id="fieldCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+        <canvas id="fieldCanvas" class="w-full h-full block cursor-grab"></canvas>
 
         <div id="coachingNotesDrawer" class="absolute top-12 right-2 sm:right-4 w-72 sm:w-96 bg-slate-900/95 backdrop-blur-md border border-slate-700/90 rounded-2xl p-3 shadow-2xl z-30 hidden">
           <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
@@ -298,18 +298,18 @@
         <div id="activeToolHUD" class="absolute top-2 right-2 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-full px-3 py-1 flex items-center space-x-2 shadow-lg z-20">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           <span id="activeToolHUDText" class="text-xs font-bold text-slate-200">Mode: Move &amp; Select</span>
-          <button id="hudFinishRouteBtn" class="hidden text-[10px] bg-emerald-600 text-white font-extrabold px-2 py-0.5 rounded">FINISH</button>
-          <button id="hudSwitchMoveBtn" class="text-[10px] bg-slate-800 text-sky-400 font-extrabold px-1.5 py-0.5 rounded">MOVE</button>
+          <button id="hudFinishRouteBtn" class="hidden text-[10px] bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-2 py-0.5 rounded transition">FINISH</button>
+          <button id="hudSwitchMoveBtn" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-sky-400 font-extrabold px-1.5 py-0.5 rounded transition">MOVE</button>
         </div>
 
         <div id="floatingCanvasControls" class="absolute top-2 left-2 flex flex-col space-y-1.5 z-20">
-          <button id="floatingUndoBtn" class="w-8 h-8 rounded-full bg-slate-900/85 border border-slate-700 text-slate-200 flex items-center justify-center shadow-lg" title="Undo"><i class="fa-solid fa-rotate-left text-xs"></i></button>
-          <button id="floatingFlipBtn" class="w-8 h-8 rounded-full bg-slate-900/85 border border-slate-700 text-sky-400 flex items-center justify-center shadow-lg" title="Flip"><i class="fa-solid fa-right-left text-xs"></i></button>
-          <button id="floatingNotesBtn" class="w-8 h-8 rounded-full bg-slate-900/85 border border-slate-700 text-amber-300 flex items-center justify-center shadow-lg" title="Notes"><i class="fa-solid fa-comment-dots text-xs"></i></button>
+          <button id="floatingUndoBtn" class="w-8 h-8 rounded-full bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-slate-200 flex items-center justify-center shadow-lg transition" title="Undo (Ctrl+Z)"><i class="fa-solid fa-rotate-left text-xs"></i></button>
+          <button id="floatingFlipBtn" class="w-8 h-8 rounded-full bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-sky-400 flex items-center justify-center shadow-lg transition" title="Flip Play"><i class="fa-solid fa-right-left text-xs"></i></button>
+          <button id="floatingNotesBtn" class="w-8 h-8 rounded-full bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-amber-300 flex items-center justify-center shadow-lg transition" title="Coaching Notes"><i class="fa-solid fa-comment-dots text-xs"></i></button>
           <div class="flex flex-col space-y-1 bg-slate-900/85 border border-slate-700 rounded-full p-0.5 shadow-lg">
-            <button id="floatingZoomInBtn" class="w-8 h-8 rounded-full text-emerald-400 flex items-center justify-center"><i class="fa-solid fa-plus text-xs"></i></button>
-            <button id="floatingZoomResetBtn" class="w-8 h-7 text-[10px] font-extrabold text-slate-300 flex items-center justify-center border-y border-slate-800"><span id="zoomPercentBadge">100%</span></button>
-            <button id="floatingZoomOutBtn" class="w-8 h-8 rounded-full text-emerald-400 flex items-center justify-center"><i class="fa-solid fa-minus text-xs"></i></button>
+            <button id="floatingZoomInBtn" class="w-8 h-8 rounded-full hover:bg-slate-800 text-emerald-400 flex items-center justify-center transition" title="Zoom In"><i class="fa-solid fa-plus text-xs"></i></button>
+            <button id="floatingZoomResetBtn" class="w-8 h-7 text-[10px] font-extrabold text-slate-300 hover:text-white flex items-center justify-center border-y border-slate-800 transition" title="Reset Zoom"><span id="zoomPercentBadge">100%</span></button>
+            <button id="floatingZoomOutBtn" class="w-8 h-8 rounded-full hover:bg-slate-800 text-emerald-400 flex items-center justify-center transition" title="Zoom Out"><i class="fa-solid fa-minus text-xs"></i></button>
           </div>
         </div>
 
@@ -318,25 +318,25 @@
         <div id="mobileRouteSheet" class="absolute bottom-16 sm:bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:w-[460px] bg-slate-900/95 border border-slate-700 rounded-2xl p-2.5 shadow-2xl z-20 hidden">
           <div class="flex items-center justify-between mb-1.5 px-1">
             <div class="flex items-center space-x-1.5"><span id="quickRoutePlayerBadge" class="bg-emerald-600 text-white font-bold text-xs px-2 py-0.5 rounded-full font-chalk">WR</span><span class="text-xs font-bold text-slate-200">1-Tap Routes &amp; Blocks</span></div>
-            <div class="flex items-center space-x-2"><button id="sheetClearRouteBtn" class="text-[11px] text-red-400 font-semibold">Clear</button><button id="closeQuickRouteBtn" class="text-slate-400 p-1 text-xs"><i class="fa-solid fa-xmark"></i></button></div>
+            <div class="flex items-center space-x-2"><button id="sheetClearRouteBtn" class="text-[11px] text-red-400 hover:text-red-300 font-semibold">Clear</button><button id="closeQuickRouteBtn" class="text-slate-400 hover:text-white p-1 text-xs"><i class="fa-solid fa-xmark"></i></button></div>
           </div>
           <div class="flex items-center space-x-1.5 overflow-x-auto scrollbar-thin pb-1">
-            <button data-quick="hitch" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">0-Hitch</button>
-            <button data-quick="flat" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">1-Flat</button>
-            <button data-quick="slant" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">2-Slant</button>
-            <button data-quick="out" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">3-Out</button>
-            <button data-quick="dig" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">4-Dig</button>
-            <button data-quick="corner" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">7-Corner</button>
-            <button data-quick="post" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">8-Post</button>
-            <button data-quick="go" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">9-Go</button>
-            <button data-quick="drag" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">Drag</button>
-            <button data-quick="pass_block" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-blue-500/40 rounded-lg text-xs font-semibold text-blue-400">Pass Block</button>
-            <button data-quick="drive_block" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-blue-500/40 rounded-lg text-xs font-semibold text-blue-400">Drive Block</button>
-            <button data-quick="run_inside" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-yellow-500/40 rounded-lg text-xs font-semibold text-yellow-400">Inside Run</button>
-            <button data-quick="run_sweep" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-yellow-500/40 rounded-lg text-xs font-semibold text-yellow-400">Sweep Run</button>
-            <button data-quick="motion_run" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-fuchsia-500/40 rounded-lg text-xs font-semibold text-fuchsia-400">Motion Run</button>
-            <button data-quick="motion_route" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-fuchsia-500/40 rounded-lg text-xs font-semibold text-fuchsia-400">Mot Route</button>
-            <button data-quick="motion_block" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 border border-fuchsia-500/40 rounded-lg text-xs font-semibold text-fuchsia-400">Mot Block</button>
+            <button data-quick="hitch" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">0-Hitch</button>
+            <button data-quick="flat" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">1-Flat</button>
+            <button data-quick="slant" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">2-Slant</button>
+            <button data-quick="out" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">3-Out</button>
+            <button data-quick="dig" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">4-Dig</button>
+            <button data-quick="corner" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">7-Corner</button>
+            <button data-quick="post" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">8-Post</button>
+            <button data-quick="go" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">9-Go</button>
+            <button data-quick="drag" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-semibold text-amber-300">Drag</button>
+            <button data-quick="pass_block" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-blue-500/40 rounded-lg text-xs font-semibold text-blue-400">Pass Block</button>
+            <button data-quick="drive_block" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-blue-500/40 rounded-lg text-xs font-semibold text-blue-400">Drive Block</button>
+            <button data-quick="run_inside" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-yellow-500/40 rounded-lg text-xs font-semibold text-yellow-400">Inside Run</button>
+            <button data-quick="run_sweep" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-yellow-500/40 rounded-lg text-xs font-semibold text-yellow-400">Sweep Run</button>
+            <button data-quick="motion_run" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-fuchsia-500/40 rounded-lg text-xs font-semibold text-fuchsia-400">Motion Run</button>
+            <button data-quick="motion_route" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-fuchsia-500/40 rounded-lg text-xs font-semibold text-fuchsia-400">Mot Route</button>
+            <button data-quick="motion_block" class="quick-route-chip shrink-0 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-fuchsia-500/40 rounded-lg text-xs font-semibold text-fuchsia-400">Mot Block</button>
           </div>
         </div>
 
@@ -344,13 +344,13 @@
           <div class="flex items-center justify-between pb-2 border-b border-slate-800">
             <div class="flex items-center space-x-2">
               <span id="inspRoleTag" class="w-7 h-7 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center font-chalk">QB</span>
-              <div><input id="inspRoleInput" type="text" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-xs text-white font-bold w-20"><span id="inspTeamLabel" class="text-[10px] text-slate-400 block">Offense</span></div>
+              <div><input id="inspRoleInput" type="text" maxlength="5" class="bg-slate-800 border border-slate-700 rounded px-1.5 py-0.5 text-xs text-white font-bold w-20"><span id="inspTeamLabel" class="text-[10px] text-slate-400 block">Offense</span></div>
             </div>
             <button id="closeInspectorBtn" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-sm"></i></button>
           </div>
           <div class="pt-2 flex items-center justify-between space-x-2">
-            <button id="inspClearRouteBtn" class="flex-1 py-1.5 bg-slate-800 text-slate-300 rounded-lg text-xs font-semibold">Clear Route</button>
-            <button id="inspOpenQuickRoutesBtn" class="flex-1 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold">Route Tree</button>
+            <button id="inspClearRouteBtn" class="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-semibold transition">Clear Route</button>
+            <button id="inspOpenQuickRoutesBtn" class="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold transition">Route Tree</button>
           </div>
         </div>
       </div>
@@ -373,8 +373,8 @@
           <p class="text-xs text-slate-400 mt-1">2-Column Layout &bull; 12 Plays per 3" &times; 5" Card &bull; 8 Cards Total</p>
         </div>
         <div class="flex items-center space-x-2">
-          <button id="autoFillArmBandBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200">Fill Set</button>
-          <button id="printArmBandDirectBtn" class="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow">Print 8-Card Sheet</button>
+          <button id="autoFillArmBandBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">Fill Set</button>
+          <button id="printArmBandDirectBtn" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition">Print 8-Card Sheet</button>
         </div>
       </div>
       <div class="max-w-4xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
@@ -388,7 +388,7 @@
             </select>
             <div class="space-x-1 text-xs">
               <button id="clearArmBandBtn" class="text-slate-400 hover:text-red-400 px-2 py-0.5">Clear</button>
-              <button id="distributeArmBandBtn" class="text-sky-400 font-semibold px-2 py-0.5">Auto-Distribute 1–24</button>
+              <button id="distributeArmBandBtn" class="text-sky-400 hover:text-sky-300 font-semibold px-2 py-0.5">Auto-Distribute 1–24</button>
             </div>
           </div>
           <div class="flex items-center space-x-2 mb-3 p-2 rounded-xl bg-slate-950/80 border border-slate-800">
@@ -411,7 +411,7 @@
       <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
         <div class="flex items-center space-x-2">
           <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i>
-          <h3 class="text-base font-bold text-white font-chalk">AI PLAY BUILDER (GEMINI 2.5 FLASH)</h3>
+          <h3 class="text-base font-bold text-white font-chalk">AI PLAY BUILDER (GEMINI AI)</h3>
         </div>
         <button id="closeAiBuildPlayBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
@@ -435,8 +435,8 @@
       </div>
       <div id="aiPlayStatus" class="text-xs text-amber-300 min-h-[1rem]"></div>
       <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-800">
-        <button id="generateAiPlayBtn" type="button" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold">1. Generate on Canvas</button>
-        <button id="saveAiPlayBtn" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">2. Save to Playbook</button>
+        <button id="generateAiPlayBtn" type="button" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition">1. Generate on Canvas</button>
+        <button id="saveAiPlayBtn" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">2. Save to Playbook</button>
       </div>
     </div>
   </div>
@@ -444,7 +444,7 @@
   <!-- MODAL: NEW PLAY -->
   <div id="newPlayModal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 shadow-2xl">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-800"><h3 class="text-base font-bold text-white font-chalk">CREATE NEW PLAY</h3><button id="cancelNewPlayBtn" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800"><h3 class="text-base font-bold text-white font-chalk">CREATE NEW PLAY</h3><button id="cancelNewPlayBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button></div>
       <div class="space-y-3 my-4">
         <input id="newPlayNameInput" type="text" placeholder="Play Name" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
         <select id="newPlayFormationSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
@@ -452,31 +452,31 @@
         <select id="newPlayDefenseSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"><option value="5-3">5-3 Stack</option><option value="6-2">6-2 Wide</option><option value="4-3">4-3 Cover 2</option><option value="3-4">3-4 Cover 3</option><option value="nickel">Nickel 4-2-5</option><option value="goalline">Goal Line 6-5</option></select>
         <textarea id="newPlayNotesInput" rows="2" placeholder="Coaching notes..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></textarea>
       </div>
-      <div class="flex justify-end space-x-2"><button id="cancelNewPlayBtn2" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button><button id="confirmNewPlayBtn" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Create Play</button></div>
+      <div class="flex justify-end space-x-2"><button id="cancelNewPlayBtn2" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">Cancel</button><button id="confirmNewPlayBtn" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Create Play</button></div>
     </div>
   </div>
 
   <!-- MODAL: SAVE AS -->
   <div id="saveAsModal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 shadow-2xl">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-800"><h3 class="text-base font-bold text-white font-chalk">SAVE AS NEW PLAY</h3><button id="cancelSaveAsBtn" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800"><h3 class="text-base font-bold text-white font-chalk">SAVE AS NEW PLAY</h3><button id="cancelSaveAsBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button></div>
       <div class="space-y-3 my-4">
-        <input id="saveAsNameInput" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+        <input id="saveAsNameInput" type="text" placeholder="Play Name" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
         <select id="saveAsTypeSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"><option value="pass">Pass Concept</option><option value="run">Run Scheme</option><option value="rpo">RPO / Option</option><option value="screen">Screen Pass</option></select>
         <select id="saveAsFormationSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
-        <textarea id="saveAsNotesInput" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></textarea>
-        <label class="flex items-center space-x-2 text-xs"><input id="saveAsFlipCheckbox" type="checkbox"><span>Flip Play Horizontally on Save</span></label>
+        <textarea id="saveAsNotesInput" rows="2" placeholder="Coaching notes..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></textarea>
+        <label class="flex items-center space-x-2 text-xs cursor-pointer"><input id="saveAsFlipCheckbox" type="checkbox"><span>Flip Play Horizontally on Save</span></label>
       </div>
-      <div class="flex justify-end space-x-2"><button id="cancelSaveAsBtn2" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button><button id="confirmSaveAsBtn" class="px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-bold">Save Copy</button></div>
+      <div class="flex justify-end space-x-2"><button id="cancelSaveAsBtn2" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">Cancel</button><button id="confirmSaveAsBtn" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">Save Copy</button></div>
     </div>
   </div>
 
   <!-- MODAL: SAVE FORMATION -->
   <div id="saveFormationModal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 shadow-2xl">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-800"><h3 class="text-base font-bold text-white font-chalk">SAVE CUSTOM FORMATION</h3><button id="cancelSaveFormationBtn" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800"><h3 class="text-base font-bold text-white font-chalk">SAVE CUSTOM FORMATION</h3><button id="cancelSaveFormationBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button></div>
       <input id="newFormationNameInput" type="text" placeholder="Formation Name" class="w-full my-4 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
-      <div class="flex justify-end space-x-2"><button id="cancelSaveFormationBtn2" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button><button id="confirmSaveFormationBtn" class="px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-bold">Save</button></div>
+      <div class="flex justify-end space-x-2"><button id="cancelSaveFormationBtn2" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">Cancel</button><button id="confirmSaveFormationBtn" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">Save</button></div>
     </div>
   </div>
 
@@ -485,9 +485,9 @@
     <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-3">
       <h3 class="text-base font-bold text-white font-chalk">IMPORT PLAYBOOK FILE</h3>
       <p id="jsonImportStatsText" class="text-xs text-slate-300"></p>
-      <button id="confirmMergeJsonBtn" class="w-full py-2.5 px-3 rounded-lg bg-slate-800 text-emerald-400 font-bold text-xs">Merge with Current Playbook</button>
-      <button id="confirmReplaceJsonBtn" class="w-full py-2.5 px-3 rounded-lg bg-slate-800 text-red-400 font-bold text-xs">Replace Entire Playbook</button>
-      <button id="cancelJsonImportBtn" class="w-full py-2 rounded-lg bg-slate-950 text-slate-400 text-xs font-bold">Cancel</button>
+      <button id="confirmMergeJsonBtn" class="w-full py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold text-xs">Merge with Current Playbook</button>
+      <button id="confirmReplaceJsonBtn" class="w-full py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-red-400 font-bold text-xs">Replace Entire Playbook</button>
+      <button id="cancelJsonImportBtn" class="w-full py-2 rounded-lg bg-slate-950 hover:bg-slate-800 text-slate-400 text-xs font-bold">Cancel</button>
     </div>
   </div>
   <input type="file" id="jsonFileInput" accept=".json" class="hidden">
@@ -503,7 +503,7 @@
           <select id="printOrientationSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select>
           <select id="printLayoutSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"><option value="1up">1 / Page</option><option value="2up">2 / Page</option></select>
           <select id="printThemeSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"><option value="ink_saver">Ink Saver</option><option value="color_turf">Color Turf</option></select>
-          <button id="confirmPrintBtn" class="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Print / PDF</button>
+          <button id="confirmPrintBtn" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Print / PDF</button>
           <button id="closePrintModalBtn" class="p-1.5 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
         </div>
       </div>
@@ -514,26 +514,26 @@
   <!-- MODAL: RENAME PLAY -->
   <div id="renamePlayModal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-3">
-      <div class="flex items-center justify-between pb-2 border-b border-slate-800"><h3 class="text-base font-bold text-white font-chalk">RENAME / MOVE PLAY</h3><button id="cancelRenamePlayBtn" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
-      <input id="renamePlayInput" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-800"><h3 class="text-base font-bold text-white font-chalk">RENAME / MOVE PLAY</h3><button id="cancelRenamePlayBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button></div>
+      <input id="renamePlayInput" type="text" placeholder="Play Name" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
       <select id="renamePlayFormationSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white"></select>
-      <div class="flex justify-end space-x-2"><button id="cancelRenamePlayBtn2" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">Cancel</button><button id="confirmRenamePlayBtn" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Save</button></div>
+      <div class="flex justify-end space-x-2"><button id="cancelRenamePlayBtn2" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">Cancel</button><button id="confirmRenamePlayBtn" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Save</button></div>
     </div>
   </div>
 
   <!-- MODAL: MOBILE MENU -->
   <div id="mobileMenuModal" class="fixed inset-0 bg-black/75 z-50 flex items-end sm:items-center justify-center p-3 hidden backdrop-blur-sm">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-4 shadow-2xl space-y-2">
-      <div class="flex items-center justify-between pb-2 border-b border-slate-800"><span class="text-xs font-bold text-slate-400 uppercase">Quick Actions</span><button id="closeMobileMenuBtn" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="flex items-center justify-between pb-2 border-b border-slate-800"><span class="text-xs font-bold text-slate-400 uppercase">Quick Actions</span><button id="closeMobileMenuBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button></div>
       <div class="grid grid-cols-2 gap-2 text-xs pt-1">
-        <button id="mobActionAiBuild" class="p-2.5 bg-purple-700 rounded-lg text-white font-bold">AI Build Play</button>
-        <button id="mobActionRename" class="p-2.5 bg-slate-800 rounded-lg text-emerald-300 font-semibold">Rename / Move</button>
-        <button id="mobActionNewPlay" class="p-2.5 bg-slate-800 rounded-lg text-slate-200 font-semibold">New Play</button>
-        <button id="mobActionSaveAs" class="p-2.5 bg-slate-800 rounded-lg text-slate-200 font-semibold">Save As</button>
-        <button id="mobActionFlip" class="p-2.5 bg-slate-800 rounded-lg text-slate-200 font-semibold">Flip Board</button>
-        <button id="mobActionPrint" class="p-2.5 bg-slate-800 rounded-lg text-slate-200 font-semibold">Print Book</button>
-        <button id="mobActionArmBand" class="p-2.5 bg-slate-800 rounded-lg text-slate-200 font-semibold">QB Arm Band</button>
-        <button id="mobActionBackup" class="p-2.5 bg-slate-800 rounded-lg text-slate-200 font-semibold">Backup JSON</button>
+        <button id="mobActionAiBuild" class="p-2.5 bg-purple-700 hover:bg-purple-600 rounded-lg text-white font-bold">AI Build Play</button>
+        <button id="mobActionRename" class="p-2.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-emerald-300 font-semibold">Rename / Move</button>
+        <button id="mobActionNewPlay" class="p-2.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-200 font-semibold">New Play</button>
+        <button id="mobActionSaveAs" class="p-2.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-200 font-semibold">Save As</button>
+        <button id="mobActionFlip" class="p-2.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-200 font-semibold">Flip Board</button>
+        <button id="mobActionPrint" class="p-2.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-200 font-semibold">Print Book</button>
+        <button id="mobActionArmBand" class="p-2.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-200 font-semibold">QB Arm Band</button>
+        <button id="mobActionBackup" class="p-2.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-200 font-semibold">Backup JSON</button>
       </div>
     </div>
   </div>
@@ -562,15 +562,49 @@
     const urlParams = new URLSearchParams(window.location.search);
     let activeOrgId = urlParams.get('orgId') || null;
     let activeTeamId = urlParams.get('teamId') || null;
+    let activeTeamName = urlParams.get('teamName') || urlParams.get('orgName') || null;
     const SCOPE_KEY = `${activeOrgId || 'local'}_${activeTeamId || 'org'}`;
 
     const STORAGE_KEY_PLAYS = `squadopex_pm_plays_${SCOPE_KEY}`;
     const STORAGE_KEY_FORMATIONS = `squadopex_pm_forms_${SCOPE_KEY}`;
     const STORAGE_KEY_ARMBAND = `squadopex_pm_armband_${SCOPE_KEY}`;
+    const STORAGE_KEY_GEMINI = `squadopex_pm_gemini_key`;
 
-    const teamScopeBadge = document.getElementById('teamScopeBadge');
-    if (teamScopeBadge) {
-      teamScopeBadge.textContent = activeTeamId ? `Team ${activeTeamId.slice(0, 6)}` : 'Org Scope';
+    function setTeamScopeBadge(name) {
+      const badge = document.getElementById('teamScopeBadge');
+      if (!badge) return;
+      const cleanName = (name || '').trim() || (activeTeamId ? 'Team' : 'Organization');
+      activeTeamName = cleanName;
+      badge.textContent = cleanName;
+      badge.title = cleanName;
+    }
+    setTeamScopeBadge(activeTeamName || (activeTeamId ? 'Team' : 'Local Playbook'));
+
+    async function resolveTeamDisplayName(orgData) {
+      if (urlParams.get('teamName')) {
+        setTeamScopeBadge(urlParams.get('teamName'));
+        return;
+      }
+      if (activeOrgId && activeTeamId) {
+        try {
+          const teamSnap = await fbDb.collection('organizations').doc(activeOrgId).collection('teams').doc(activeTeamId).get();
+          if (teamSnap.exists) {
+            const td = teamSnap.data() || {};
+            const resolved = td.name || td.teamName || td.title || td.displayName;
+            if (resolved) { setTeamScopeBadge(resolved); return; }
+          }
+        } catch (e) {}
+        if (orgData && Array.isArray(orgData.teams)) {
+          const match = orgData.teams.find(t => t.id === activeTeamId || t.teamId === activeTeamId);
+          if (match && (match.name || match.teamName)) { setTeamScopeBadge(match.name || match.teamName); return; }
+        } else if (orgData && orgData.teams && typeof orgData.teams === 'object' && orgData.teams[activeTeamId]) {
+          const tObj = orgData.teams[activeTeamId];
+          const resolved = typeof tObj === 'string' ? tObj : (tObj.name || tObj.teamName);
+          if (resolved) { setTeamScopeBadge(resolved); return; }
+        }
+      }
+      const orgName = orgData?.name || orgData?.orgName || orgData?.title;
+      if (orgName) setTeamScopeBadge(orgName);
     }
 
     function getScopedDocRef() {
@@ -586,7 +620,7 @@
       return fbDb.collection('organizations').doc(activeOrgId).collection('apps').doc(APP_KEY);
     }
 
-    // FORMATIONS & DEFENSES (Preserved from your original)
+    // FORMATIONS & DEFENSES
     const FORMATION_PRESETS = {
       single_wing_beast: { name: "Single Wing / Beast", players: [{id:'c',label:'C',role:'C',type:'offense',isLine:true,x:-35,y:15},{id:'qg',label:'QG',role:'LG',type:'offense',isLine:true,x:-75,y:15},{id:'sg',label:'SG',role:'RG',type:'offense',isLine:true,x:5,y:15},{id:'st',label:'ST',role:'RT',type:'offense',isLine:true,x:45,y:15},{id:'pte',label:'TE1',role:'TE',type:'offense',isLine:true,x:85,y:15},{id:'ste',label:'TE2',role:'TE',type:'offense',isLine:true,x:125,y:15},{id:'we',label:'WE',role:'WR',type:'offense',isLine:true,x:-125,y:15},{id:'bb',label:'BB',role:'FB',type:'offense',isLine:false,x:-15,y:52},{id:'fb',label:'FB',role:'WB',type:'offense',isLine:false,x:65,y:52},{id:'wb',label:'WB',role:'WB',type:'offense',isLine:false,x:155,y:32},{id:'tb',label:'TB',role:'RB',type:'offense',isLine:false,x:20,y:80}] },
       iform_pro: { name: "I-Formation Pro", players: [{id:'c',label:'C',role:'C',type:'offense',isLine:true,x:0,y:15},{id:'lg',label:'LG',role:'LG',type:'offense',isLine:true,x:-44,y:15},{id:'rg',label:'RG',role:'RG',type:'offense',isLine:true,x:44,y:15},{id:'lt',label:'LT',role:'LT',type:'offense',isLine:true,x:-88,y:15},{id:'rt',label:'RT',role:'RT',type:'offense',isLine:true,x:88,y:15},{id:'y',label:'Y',role:'TE',type:'offense',isLine:true,x:130,y:15},{id:'qb',label:'QB',role:'QB',type:'offense',isLine:false,x:0,y:35},{id:'fb',label:'FB',role:'FB',type:'offense',isLine:false,x:0,y:72},{id:'tb',label:'TB',role:'TB',type:'offense',isLine:false,x:0,y:112},{id:'x',label:'X',role:'WR',type:'offense',isLine:false,x:-215,y:15},{id:'z',label:'Z',role:'WR',type:'offense',isLine:false,x:215,y:26}] },
@@ -631,6 +665,9 @@
       ];
     }
 
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
     function loadCustomFormations() { try { const r = localStorage.getItem(STORAGE_KEY_FORMATIONS); return r ? JSON.parse(r) : {}; } catch (e) { return {}; } }
     function saveCustomFormations(d) { try { localStorage.setItem(STORAGE_KEY_FORMATIONS, JSON.stringify(d)); } catch (e) {} }
     function getFormationName(key) { if (!key) return 'Offense'; if (FORMATION_PRESETS[key]) return FORMATION_PRESETS[key].name; const c = loadCustomFormations(); return c[key]?.name || key.replace(/^(form_|custom_)/i, '').replace(/_/g, ' '); }
@@ -657,11 +694,11 @@
     }
 
     let players = [], activeTool = 'select', selectedPlayer = null, isDrawing = false, isDragging = false, dragOffset = { x: 0, y: 0 }, fieldTheme = 'turf', historyStack = [], currentDrawingPoints = [], cursorWorldPos = null, currentPlayType = 'run', currentPlayNotes = '';
-    let viewTransform = { scale: 1.0, offsetX: 0, offsetY: 0 }, isPanningCamera = false, panStart = { x: 0, y: 0 }, initialPinchDist = null, initialPinchCenter = null, initialPinchTransform = null;
+    let viewTransform = { scale: 1.0, offsetX: 0, offsetY: 0 }, isPanningCamera = false, panStart = { x: 0, y: 0 }, initialPinchDist = null, initialPinchTransform = null;
     let prevCanvasWidth = 0, prevCanvasHeight = 0, prevCenter = null;
     let currentFormationKey = 'single_wing_beast', currentFormationName = 'Single Wing / Beast', activeFormationFilter = 'ALL', draggedPlayId = null;
-    let isSimulating = false, simProgress = 0, simStartTime = null, currentPlayId = null, didDragPlayer = false, pendingRenamePlayId = null;
-    let currentUser = null, isCoachUnlocked = true, canSaveToCloud = false, cloudSaveTimer = null, localAutoSaveTimer = null, firestoreUnsubscribe = null, activeListenerScope = '';
+    let isSimulating = false, simProgress = 0, simStartTime = null, simAnimFrame = null, currentPlayId = null, didDragPlayer = false, pendingRenamePlayId = null, pendingImportData = null;
+    let currentUser = null, canSaveToCloud = false, cloudSaveTimer = null, localAutoSaveTimer = null, firestoreUnsubscribe = null, activeListenerScope = '';
     const clientSessionId = 'pm_' + Math.random().toString(36).slice(2);
     const canvas = document.getElementById('fieldCanvas'), ctx = canvas.getContext('2d');
 
@@ -675,11 +712,11 @@
     }
 
     function pushPlaybookToCloud(immediate = false) {
-      if (!canSaveToCloud || !currentUser || !activeOrgId) { setCloudSyncStatus('local', 'Free Tier (No Save)'); return; }
+      if (!canSaveToCloud || !currentUser || !activeOrgId) { setCloudSyncStatus('local', activeOrgId ? 'Free Tier (Local)' : 'Local Storage'); return; }
       const exec = () => {
         setCloudSyncStatus('saving', 'Saving...');
         const payload = JSON.parse(JSON.stringify({
-          data: { version: '9.0', updatedAt: Date.now(), updatedBy: currentUser.email || currentUser.uid, sessionId: clientSessionId, plays: loadSavedPlays(), customFormations: loadCustomFormations(), armbandCards: packArmBandForFirestore(loadArmBandSlots()) },
+          data: { version: '9.1', updatedAt: Date.now(), updatedBy: currentUser.email || currentUser.uid, sessionId: clientSessionId, plays: loadSavedPlays(), customFormations: loadCustomFormations(), armbandCards: packArmBandForFirestore(loadArmBandSlots()) },
           updatedBy: currentUser.uid,
           updatedBySession: clientSessionId,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -702,44 +739,52 @@
       fbAuth.onAuthStateChanged(async (user) => {
         currentUser = user;
         if (firestoreUnsubscribe) { firestoreUnsubscribe(); firestoreUnsubscribe = null; }
-        if (!user || !activeOrgId) { setCloudSyncStatus('local', 'View Only'); return; }
-        const orgSnap = await fbDb.collection('organizations').doc(activeOrgId).get();
-        const tier = (orgSnap.data()?.tier || 'free').toLowerCase();
-        canSaveToCloud = tier === 'single_team' || tier === 'organization';
-        activeListenerScope = SCOPE_KEY;
-        setCloudSyncStatus(canSaveToCloud ? 'synced' : 'local', canSaveToCloud ? 'Team Synced' : 'Free Tier (No Save)');
+        if (!user || !activeOrgId) { setCloudSyncStatus('local', 'Local Mode'); return; }
+        try {
+          const orgSnap = await fbDb.collection('organizations').doc(activeOrgId).get();
+          const orgData = orgSnap.data() || {};
+          await resolveTeamDisplayName(orgData);
+          const tier = (orgData.tier || 'free').toLowerCase();
+          canSaveToCloud = tier === 'single_team' || tier === 'organization';
+          activeListenerScope = SCOPE_KEY;
+          setCloudSyncStatus(canSaveToCloud ? 'synced' : 'local', canSaveToCloud ? 'Team Synced' : 'Free Tier (Local)');
 
-        const primaryRef = getScopedDocRef();
-        const snap0 = await primaryRef.get();
-        if (!snap0.exists && activeTeamId) {
-          const fb = await getOrgFallbackDocRef().get();
-          if (fb.exists && fb.data()?.data?.plays?.length) {
-            const fd = fb.data().data;
-            savePlaysToStorage(fd.plays);
-            if (fd.customFormations) saveCustomFormations(fd.customFormations);
-            const ab = unpackArmBandFromFirestore(fd); if (ab) saveArmBandSlots(ab);
-            populateFormationDropdowns(); refreshSavedPlaysList(); setupArmBandEditor();
-            loadPlayIntoEditor(fd.plays[0], true);
+          const primaryRef = getScopedDocRef();
+          const snap0 = await primaryRef.get();
+          if (!snap0.exists && activeTeamId) {
+            const fb = await getOrgFallbackDocRef().get();
+            if (fb.exists && fb.data()?.data?.plays?.length) {
+              const fd = fb.data().data;
+              savePlaysToStorage(fd.plays);
+              if (fd.customFormations) saveCustomFormations(fd.customFormations);
+              const ab = unpackArmBandFromFirestore(fd); if (ab) saveArmBandSlots(ab);
+              populateFormationDropdowns(); renderCustomFormations(); refreshSavedPlaysList(); setupArmBandEditor();
+              loadPlayIntoEditor(fd.plays[0], true);
+            }
           }
+
+          firestoreUnsubscribe = primaryRef.onSnapshot((docSnap) => {
+            if (activeListenerScope !== SCOPE_KEY || !docSnap.exists || isDragging || isDrawing) return;
+            const wrap = docSnap.data();
+            if (wrap.updatedBySession === clientSessionId) return;
+            const d = wrap.data || wrap;
+            if (Array.isArray(d.plays) && d.plays.length) savePlaysToStorage(d.plays);
+            if (d.customFormations) saveCustomFormations(d.customFormations);
+            const ab = unpackArmBandFromFirestore(d); if (ab) saveArmBandSlots(ab);
+            populateFormationDropdowns(); renderCustomFormations(); refreshSavedPlaysList(); setupArmBandEditor();
+            if (Array.isArray(d.plays) && d.plays.length) {
+              loadPlayIntoEditor(d.plays.find(p => p.id === currentPlayId) || d.plays[0], true);
+            }
+          });
+        } catch (err) {
+          setCloudSyncStatus('local', 'Offline Mode');
         }
-
-        firestoreUnsubscribe = primaryRef.onSnapshot((docSnap) => {
-          if (activeListenerScope !== SCOPE_KEY || !docSnap.exists || isDragging || isDrawing) return;
-          const wrap = docSnap.data();
-          if (wrap.updatedBySession === clientSessionId) return;
-          const d = wrap.data || wrap;
-          if (Array.isArray(d.plays) && d.plays.length) savePlaysToStorage(d.plays);
-          if (d.customFormations) saveCustomFormations(d.customFormations);
-          const ab = unpackArmBandFromFirestore(d); if (ab) saveArmBandSlots(ab);
-          populateFormationDropdowns(); refreshSavedPlaysList(); setupArmBandEditor();
-          if (Array.isArray(d.plays) && d.plays.length) {
-            loadPlayIntoEditor(d.plays.find(p => p.id === currentPlayId) || d.plays[0], true);
-          }
-        });
       });
     }
 
-    // CORE CANVAS & UI FUNCTIONS
+    // =========================================================================
+    // CORE CANVAS & RENDERING
+    // =========================================================================
     function getFieldMetrics(h) { const pxPerYard = Math.max(8.0, Math.min(16.5, h / 31.2)); return { pxPerYard, losY: Math.round(h - 10.5 * pxPerYard) }; }
     function getFieldCenter() { return { x: Math.round(canvas.width / 2), y: getFieldMetrics(canvas.height).losY }; }
     function resizeCanvas() {
@@ -755,85 +800,458 @@
       canvas.width = nw; canvas.height = nh; prevCanvasWidth = nw; prevCanvasHeight = nh; prevCenter = getFieldCenter(); render();
     }
     window.addEventListener('resize', resizeCanvas);
+
     function getCanvasCoords(e, touchOff = false) {
       const r = canvas.getBoundingClientRect(), t = e.touches?.length > 0;
-      const cx = t ? e.touches[0].clientX : e.clientX, cy = (t ? e.touches[0].clientY : e.clientY) - (t && touchOff ? 24 : 0);
+      const cx = t ? e.touches[0].clientX : (e.changedTouches?.length ? e.changedTouches[0].clientX : e.clientX);
+      const cy = (t ? e.touches[0].clientY : (e.changedTouches?.length ? e.changedTouches[0].clientY : e.clientY)) - (t && touchOff ? 24 : 0);
       const px = (cx - r.left) * (canvas.width / r.width), py = (cy - r.top) * (canvas.height / r.height);
       return { x: (px - viewTransform.offsetX) / viewTransform.scale, y: (py - viewTransform.offsetY) / viewTransform.scale, canvasX: px, canvasY: py, rawClientX: cx, rawClientY: cy };
     }
+
     function drawField(rCtx, w, h, theme) {
       const { pxPerYard, losY } = getFieldMetrics(h);
-      rCtx.fillStyle = theme === 'chalkboard' ? '#0f172a' : '#14532d'; rCtx.fillRect(-1600, -1200, w + 3200, h + 2400);
-      if (theme !== 'chalkboard') { for (let y = -25; y < 15; y += 5) { rCtx.fillStyle = Math.abs(y / 5) % 2 === 0 ? '#15803d' : '#166534'; rCtx.fillRect(-1600, losY + y * pxPerYard, w + 3200, 5 * pxPerYard); } }
-      for (let y = -25; y <= 10; y += 5) { const yy = losY + y * pxPerYard; rCtx.strokeStyle = y === 0 ? '#38bdf8' : y === -10 ? '#facc15' : 'rgba(255,255,255,0.45)'; rCtx.lineWidth = y === 0 ? 3.5 : 1.5; rCtx.beginPath(); rCtx.moveTo(-1600, yy); rCtx.lineTo(w + 1600, yy); rCtx.stroke(); }
+      if (theme === 'ink_saver') {
+        rCtx.fillStyle = '#ffffff';
+        rCtx.fillRect(-1600, -1200, w + 3200, h + 2400);
+        for (let y = -25; y <= 10; y += 5) {
+          const yy = losY + y * pxPerYard;
+          rCtx.strokeStyle = y === 0 ? '#0284c7' : y === -10 ? '#d97706' : '#cbd5e1';
+          rCtx.lineWidth = y === 0 ? 3.5 : 1.5;
+          rCtx.beginPath(); rCtx.moveTo(-1600, yy); rCtx.lineTo(w + 1600, yy); rCtx.stroke();
+        }
+        return;
+      }
+      rCtx.fillStyle = theme === 'chalkboard' ? '#0f172a' : '#14532d';
+      rCtx.fillRect(-1600, -1200, w + 3200, h + 2400);
+      if (theme !== 'chalkboard') {
+        for (let y = -25; y < 15; y += 5) {
+          rCtx.fillStyle = Math.abs(y / 5) % 2 === 0 ? '#15803d' : '#166534';
+          rCtx.fillRect(-1600, losY + y * pxPerYard, w + 3200, 5 * pxPerYard);
+        }
+      }
+      for (let y = -25; y <= 10; y += 5) {
+        const yy = losY + y * pxPerYard;
+        rCtx.strokeStyle = y === 0 ? '#38bdf8' : y === -10 ? '#facc15' : (theme === 'chalkboard' ? 'rgba(226,232,240,0.35)' : 'rgba(255,255,255,0.45)');
+        rCtx.lineWidth = y === 0 ? 3.5 : 1.5;
+        rCtx.beginPath(); rCtx.moveTo(-1600, yy); rCtx.lineTo(w + 1600, yy); rCtx.stroke();
+      }
     }
-    function drawRoute(rCtx, route) {
+
+    function drawRoute(rCtx, route, theme = fieldTheme) {
       if (!route?.points || route.points.length < 2) return;
-      const pts = route.points; rCtx.save(); rCtx.beginPath(); rCtx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) rCtx.lineTo(pts[i].x, pts[i].y);
-      rCtx.strokeStyle = route.type === 'block' ? '#0284c7' : route.type === 'carrier' ? '#d97706' : route.type?.startsWith('motion') ? '#c084fc' : route.type === 'rush' ? '#dc2626' : '#ea580c';
-      rCtx.lineWidth = 3.5; if (route.type === 'motion' || route.type === 'zone') rCtx.setLineDash([6, 5]); rCtx.stroke(); rCtx.setLineDash([]);
+      const pts = route.points;
+      rCtx.save();
+      rCtx.beginPath();
+      rCtx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) rCtx.lineTo(pts[i].x, pts[i].y);
+      const isInk = theme === 'ink_saver';
+      const stroke =
+        route.type === 'block' || route.type === 'motion_block' ? (isInk ? '#0369a1' : '#38bdf8') :
+        route.type === 'carrier' ? (isInk ? '#b45309' : '#facc15') :
+        route.type?.startsWith('motion') ? (isInk ? '#9333ea' : '#c084fc') :
+        route.type === 'rush' ? '#dc2626' :
+        route.type === 'zone' ? (isInk ? '#0891b2' : '#22d3ee') :
+        (isInk ? '#ea580c' : '#fb923c');
+      rCtx.strokeStyle = stroke;
+      rCtx.lineWidth = 3.5;
+      rCtx.lineCap = 'round';
+      rCtx.lineJoin = 'round';
+      if (route.type === 'motion' || route.type === 'zone' || route.type?.startsWith('motion_')) rCtx.setLineDash([7, 5]);
+      rCtx.stroke();
+      rCtx.setLineDash([]);
+
       const l = pts[pts.length - 1], pr = pts[pts.length - 2], ang = Math.atan2(l.y - pr.y, l.x - pr.x);
-      if (route.cap === 'tbar' || route.type === 'block') { rCtx.strokeStyle = '#0284c7'; rCtx.lineWidth = 4; rCtx.beginPath(); rCtx.moveTo(l.x + 12 * Math.cos(ang + Math.PI / 2), l.y + 12 * Math.sin(ang + Math.PI / 2)); rCtx.lineTo(l.x + 12 * Math.cos(ang - Math.PI / 2), l.y + 12 * Math.sin(ang - Math.PI / 2)); rCtx.stroke(); }
-      else if (route.cap === 'ball' || route.type === 'carrier') { rCtx.fillStyle = '#b45309'; rCtx.beginPath(); rCtx.ellipse(l.x, l.y, 8, 5, -Math.PI / 4, 0, Math.PI * 2); rCtx.fill(); }
-      else { rCtx.fillStyle = rCtx.strokeStyle; rCtx.beginPath(); rCtx.moveTo(l.x, l.y); rCtx.lineTo(l.x - 13 * Math.cos(ang - Math.PI / 6), l.y - 13 * Math.sin(ang - Math.PI / 6)); rCtx.lineTo(l.x - 13 * Math.cos(ang + Math.PI / 6), l.y - 13 * Math.sin(ang + Math.PI / 6)); rCtx.closePath(); rCtx.fill(); }
+      if (route.cap === 'tbar' || route.type === 'block' || route.type === 'motion_block') {
+        rCtx.strokeStyle = stroke;
+        rCtx.lineWidth = 4;
+        rCtx.beginPath();
+        rCtx.moveTo(l.x + 12 * Math.cos(ang + Math.PI / 2), l.y + 12 * Math.sin(ang + Math.PI / 2));
+        rCtx.lineTo(l.x + 12 * Math.cos(ang - Math.PI / 2), l.y + 12 * Math.sin(ang - Math.PI / 2));
+        rCtx.stroke();
+      } else if (route.cap === 'ball' || route.type === 'carrier' || route.type === 'motion_run') {
+        rCtx.fillStyle = '#b45309';
+        rCtx.strokeStyle = '#ffffff';
+        rCtx.lineWidth = 1.5;
+        rCtx.beginPath();
+        rCtx.ellipse(l.x, l.y, 9, 5.5, -Math.PI / 4, 0, Math.PI * 2);
+        rCtx.fill();
+        rCtx.stroke();
+      } else if (route.type === 'zone') {
+        rCtx.fillStyle = isInk ? 'rgba(8,145,178,0.18)' : 'rgba(34,211,238,0.22)';
+        rCtx.strokeStyle = stroke;
+        rCtx.lineWidth = 2;
+        rCtx.beginPath();
+        rCtx.ellipse(l.x, l.y, 34, 22, 0, 0, Math.PI * 2);
+        rCtx.fill();
+        rCtx.stroke();
+      } else {
+        rCtx.fillStyle = stroke;
+        rCtx.beginPath();
+        rCtx.moveTo(l.x, l.y);
+        rCtx.lineTo(l.x - 13 * Math.cos(ang - Math.PI / 6), l.y - 13 * Math.sin(ang - Math.PI / 6));
+        rCtx.lineTo(l.x - 13 * Math.cos(ang + Math.PI / 6), l.y - 13 * Math.sin(ang + Math.PI / 6));
+        rCtx.closePath();
+        rCtx.fill();
+      }
       rCtx.restore();
     }
-    function drawPlayer(rCtx, p, ov = null) {
+
+    function drawPlayer(rCtx, p, ov = null, theme = fieldTheme, showSelection = true) {
       const x = ov ? ov.x : p.x, y = ov ? ov.y : p.y;
       rCtx.save();
-      if (selectedPlayer?.id === p.id) { rCtx.beginPath(); rCtx.arc(x, y, 18, 0, Math.PI * 2); rCtx.strokeStyle = '#38bdf8'; rCtx.lineWidth = 2.5; rCtx.stroke(); }
+      if (showSelection && selectedPlayer?.id === p.id) {
+        rCtx.beginPath(); rCtx.arc(x, y, 18, 0, Math.PI * 2);
+        rCtx.strokeStyle = '#38bdf8'; rCtx.lineWidth = 2.5; rCtx.stroke();
+      }
       rCtx.beginPath(); rCtx.arc(x, y, 13, 0, Math.PI * 2);
-      rCtx.fillStyle = p.type === 'offense' ? (p.isLine ? '#0369a1' : '#059669') : '#dc2626'; rCtx.fill();
-      rCtx.strokeStyle = '#fff'; rCtx.lineWidth = 2; rCtx.stroke();
-      rCtx.fillStyle = '#fff'; rCtx.font = "bold 10px 'Oswald',sans-serif"; rCtx.textAlign = 'center'; rCtx.textBaseline = 'middle'; rCtx.fillText(p.label || p.role, x, y);
+      if (theme === 'ink_saver') {
+        rCtx.fillStyle = p.type === 'offense' ? (p.isLine ? '#0f172a' : '#047857') : '#b91c1c';
+        rCtx.fill();
+        rCtx.strokeStyle = '#ffffff';
+      } else {
+        rCtx.fillStyle = p.type === 'offense' ? (p.isLine ? '#0369a1' : '#059669') : '#dc2626';
+        rCtx.fill();
+        rCtx.strokeStyle = '#ffffff';
+      }
+      rCtx.lineWidth = 2; rCtx.stroke();
+      rCtx.fillStyle = '#ffffff';
+      rCtx.font = "bold 10px 'Oswald',sans-serif";
+      rCtx.textAlign = 'center'; rCtx.textBaseline = 'middle';
+      rCtx.fillText(p.label || p.role, x, y);
       rCtx.restore();
     }
+
+    function getSimulatedPos(player, progress) {
+      if (!player.route?.points || player.route.points.length < 2 || progress <= 0) return { x: player.x, y: player.y };
+      const pts = player.route.points;
+      let totalLen = 0;
+      const segs = [];
+      for (let i = 1; i < pts.length; i++) {
+        const len = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        segs.push({ a: pts[i - 1], b: pts[i], len });
+        totalLen += len;
+      }
+      if (totalLen <= 0.01) return { x: player.x, y: player.y };
+      const targetDist = Math.min(1, Math.max(0, progress)) * totalLen;
+      let acc = 0;
+      for (const s of segs) {
+        if (acc + s.len >= targetDist) {
+          const t = s.len > 0 ? (targetDist - acc) / s.len : 0;
+          return { x: s.a.x + (s.b.x - s.a.x) * t, y: s.a.y + (s.b.y - s.a.y) * t };
+        }
+        acc += s.len;
+      }
+      const last = pts[pts.length - 1];
+      return { x: last.x, y: last.y };
+    }
+
     function render() {
       if (!canvas.width || !canvas.height) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.save(); ctx.translate(viewTransform.offsetX, viewTransform.offsetY); ctx.scale(viewTransform.scale, viewTransform.scale);
+      ctx.save();
+      ctx.translate(viewTransform.offsetX, viewTransform.offsetY);
+      ctx.scale(viewTransform.scale, viewTransform.scale);
       drawField(ctx, canvas.width, canvas.height, fieldTheme);
-      players.forEach(p => drawRoute(ctx, p.route));
-      if (isDrawing && currentDrawingPoints.length && selectedPlayer) { const pts = cursorWorldPos ? [...currentDrawingPoints, cursorWorldPos] : currentDrawingPoints; drawRoute(ctx, { type: activeTool, points: pts }); }
-      players.forEach(p => drawPlayer(ctx, p));
+      players.forEach(p => drawRoute(ctx, p.route, fieldTheme));
+      if (isDrawing && currentDrawingPoints.length && selectedPlayer) {
+        const pts = cursorWorldPos ? [...currentDrawingPoints, cursorWorldPos] : currentDrawingPoints;
+        drawRoute(ctx, { type: activeTool, points: pts }, fieldTheme);
+      }
+      players.forEach(p => {
+        const ov = (isSimulating || simProgress > 0) ? getSimulatedPos(p, simProgress) : null;
+        drawPlayer(ctx, p, ov, fieldTheme, !isSimulating);
+      });
       ctx.restore();
     }
 
-    function saveHistory() { if (historyStack.length > 20) historyStack.shift(); historyStack.push(JSON.stringify(players)); }
-    function showToast(msg) { const t = document.getElementById('toastMessage'); if (!t) return; t.textContent = msg; t.classList.remove('opacity-0'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.add('opacity-0'), 2000); }
+    // =========================================================================
+    // SIMULATION (RUN PLAY & RESET PLAY)
+    // =========================================================================
+    function updateRunPlayButtonsUI() {
+      const btn = document.getElementById('runPlayBtn');
+      const mobBtn = document.getElementById('mobileRunPlayBtn');
+      if (btn) {
+        btn.innerHTML = isSimulating
+          ? '<i class="fa-solid fa-stop text-[10px]"></i><span class="hidden sm:inline">Stop</span>'
+          : '<i class="fa-solid fa-play text-[10px]"></i><span class="hidden sm:inline">Run Play</span>';
+        btn.className = isSimulating
+          ? 'px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center space-x-1 transition'
+          : 'px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center space-x-1 transition';
+      }
+      if (mobBtn) {
+        mobBtn.innerHTML = isSimulating
+          ? '<i class="fa-solid fa-stop text-sm mb-0.5 text-red-400"></i><span class="text-[9px] font-bold text-red-400">Stop</span>'
+          : '<i class="fa-solid fa-play text-sm mb-0.5"></i><span class="text-[9px] font-bold">Run</span>';
+      }
+    }
+
+    function stopSimulation(resetToStart = false) {
+      isSimulating = false;
+      if (simAnimFrame) { cancelAnimationFrame(simAnimFrame); simAnimFrame = null; }
+      if (resetToStart) simProgress = 0;
+      updateRunPlayButtonsUI();
+      render();
+    }
+
+    function startSimulation() {
+      if (isDrawing) finishDrawingRoute();
+      if (isSimulating) { stopSimulation(false); return; }
+      const hasAnyRoute = players.some(p => p.route?.points?.length >= 2);
+      if (!hasAnyRoute) { showToast('Draw at least one route or block to run the play.'); return; }
+      isSimulating = true;
+      simProgress = 0;
+      simStartTime = performance.now();
+      updateRunPlayButtonsUI();
+      const durationMs = 2400;
+      const step = (now) => {
+        if (!isSimulating) return;
+        simProgress = Math.min(1, (now - simStartTime) / durationMs);
+        render();
+        if (simProgress < 1) {
+          simAnimFrame = requestAnimationFrame(step);
+        } else {
+          isSimulating = false;
+          simAnimFrame = null;
+          updateRunPlayButtonsUI();
+        }
+      };
+      simAnimFrame = requestAnimationFrame(step);
+    }
+
+    // =========================================================================
+    // TOOLBAR, THEME, ZOOM, NOTES & INSPECTOR
+    // =========================================================================
+    const TOOL_LABELS = {
+      select: 'Move & Select', route: 'Pass Route', block: 'Block', carrier: 'Ball Carrier',
+      motion: 'Motion', motion_run: 'Motion Run', motion_route: 'Motion Route',
+      motion_block: 'Motion Block', rush: 'Blitz / Rush', zone: 'Zone Coverage', erase: 'Erase Route'
+    };
+
+    function setActiveTool(tool) {
+      if (isDrawing) cancelDrawingRoute();
+      activeTool = tool || 'select';
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        const isActive = btn.dataset.tool === activeTool;
+        btn.classList.toggle('bg-emerald-600', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('shadow', isActive);
+        btn.classList.toggle('border-emerald-500', isActive);
+        btn.classList.toggle('bg-slate-800', !isActive);
+        btn.classList.toggle('text-slate-300', !isActive);
+        btn.classList.toggle('border-slate-700', !isActive);
+        btn.classList.toggle('hover:bg-slate-700', !isActive);
+      });
+      document.querySelectorAll('.mobile-tool-btn').forEach(btn => {
+        const isActive = btn.dataset.tool === activeTool;
+        btn.classList.toggle('text-emerald-400', isActive);
+        btn.classList.toggle('text-slate-400', !isActive);
+      });
+      canvas.style.cursor = activeTool === 'select' ? 'grab' : activeTool === 'erase' ? 'cell' : 'crosshair';
+      updateHUDStatus();
+    }
+
+    function setFieldTheme(theme) {
+      fieldTheme = theme === 'chalkboard' ? 'chalkboard' : 'turf';
+      const turfBtn = document.getElementById('themeTurfBtn');
+      const chalkBtn = document.getElementById('themeChalkboardBtn');
+      if (turfBtn && chalkBtn) {
+        const isTurf = fieldTheme === 'turf';
+        turfBtn.className = isTurf ? 'px-2 py-1 rounded font-bold bg-emerald-700 text-white text-[11px] transition' : 'px-2 py-1 rounded font-bold text-slate-400 hover:text-white text-[11px] transition';
+        chalkBtn.className = !isTurf ? 'px-2 py-1 rounded font-bold bg-slate-700 text-white text-[11px] transition' : 'px-2 py-1 rounded font-bold text-slate-400 hover:text-white text-[11px] transition';
+      }
+      render();
+    }
+
+    function updateZoomBadge() {
+      const el = document.getElementById('zoomPercentBadge');
+      if (el) el.textContent = `${Math.round(viewTransform.scale * 100)}%`;
+    }
+
+    function zoomCanvas(factor) {
+      const oldScale = viewTransform.scale;
+      const newScale = Math.max(0.5, Math.min(2.5, oldScale * factor));
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+      viewTransform.offsetX = cx - (cx - viewTransform.offsetX) * (newScale / oldScale);
+      viewTransform.offsetY = cy - (cy - viewTransform.offsetY) * (newScale / oldScale);
+      viewTransform.scale = newScale;
+      updateZoomBadge();
+      render();
+    }
+
+    function resetZoom() {
+      viewTransform = { scale: 1.0, offsetX: 0, offsetY: 0 };
+      updateZoomBadge();
+      render();
+    }
+
+    function saveHistory() { if (historyStack.length > 25) historyStack.shift(); historyStack.push(JSON.stringify(players)); }
+    function showToast(msg) { const t = document.getElementById('toastMessage'); if (!t) return; t.textContent = msg; t.classList.remove('opacity-0'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.add('opacity-0'), 2200); }
     function updatePlayTypeUI() { const s = document.getElementById('activePlayTypeSelect'); if (s) s.value = currentPlayType; }
-    function updateNotesIndicators() { const h = currentPlayNotes.length > 0; document.getElementById('notesIndicatorDot')?.classList.toggle('hidden', !h); document.getElementById('mobileNotesIndicatorDot')?.classList.toggle('hidden', !h); }
+    function updateNotesIndicators() {
+      const h = currentPlayNotes.length > 0;
+      document.getElementById('notesIndicatorDot')?.classList.toggle('hidden', !h);
+      document.getElementById('mobileNotesIndicatorDot')?.classList.toggle('hidden', !h);
+      const cnt = document.getElementById('notesCharCounter');
+      if (cnt) cnt.textContent = `${(document.getElementById('playNotesTextarea')?.value || '').length} characters`;
+    }
     function setPlayNotes(t) { currentPlayNotes = (t || '').trim(); const ta = document.getElementById('playNotesTextarea'); if (ta) ta.value = currentPlayNotes; updateNotesIndicators(); }
+
     function updateInspector() {
       const s = document.getElementById('mobileInspectorSheet'); if (!s) return;
       if (!selectedPlayer) { s.classList.add('hidden'); return; }
-      document.getElementById('inspRoleTag').textContent = selectedPlayer.label; document.getElementById('inspRoleInput').value = selectedPlayer.label;
-      document.getElementById('quickRoutePlayerBadge').textContent = selectedPlayer.label; s.classList.remove('hidden');
+      document.getElementById('inspRoleTag').textContent = selectedPlayer.label;
+      document.getElementById('inspRoleInput').value = selectedPlayer.label;
+      document.getElementById('inspTeamLabel').textContent = selectedPlayer.type === 'defense' ? 'Defense' : 'Offense';
+      document.getElementById('quickRoutePlayerBadge').textContent = selectedPlayer.label;
+      s.classList.remove('hidden');
     }
-    function updateHUDStatus() { const h = document.getElementById('activeToolHUDText'), f = document.getElementById('hudFinishRouteBtn'); if (f) f.classList.toggle('hidden', !isDrawing); if (h) h.textContent = isDrawing ? 'Click to add cut • R-Click to finish' : `Mode: ${activeTool.toUpperCase()}`; }
+
+    function updateHUDStatus() {
+      const h = document.getElementById('activeToolHUDText'), f = document.getElementById('hudFinishRouteBtn');
+      if (f) f.classList.toggle('hidden', !isDrawing);
+      if (h) h.textContent = isDrawing ? 'Click to add cut • Click FINISH / R-Click • Esc to cancel' : `Mode: ${TOOL_LABELS[activeTool] || activeTool.toUpperCase()}`;
+    }
 
     function findClosestPlayer(pos) { let c = null, m = 32; players.forEach(p => { const d = Math.hypot(p.x - pos.x, p.y - pos.y); if (d < m) { m = d; c = p; } }); return c; }
-    function finishDrawingRoute() { if (isDrawing && selectedPlayer && currentDrawingPoints.length >= 2) { saveHistory(); selectedPlayer.route = { type: activeTool, cap: activeTool === 'block' ? 'tbar' : activeTool === 'carrier' ? 'ball' : 'arrow', points: [...currentDrawingPoints] }; scheduleAutoSave(false); } isDrawing = false; currentDrawingPoints = []; cursorWorldPos = null; updateHUDStatus(); render(); }
 
+    function finishDrawingRoute() {
+      if (isDrawing && selectedPlayer && currentDrawingPoints.length >= 2) {
+        saveHistory();
+        const cap = (activeTool === 'block' || activeTool === 'motion_block') ? 'tbar' : (activeTool === 'carrier' || activeTool === 'motion_run') ? 'ball' : 'arrow';
+        selectedPlayer.route = { type: activeTool, cap, points: [...currentDrawingPoints] };
+        scheduleAutoSave(false);
+      }
+      isDrawing = false; currentDrawingPoints = []; cursorWorldPos = null; updateHUDStatus(); render();
+    }
+
+    function cancelDrawingRoute() {
+      isDrawing = false; currentDrawingPoints = []; cursorWorldPos = null; updateHUDStatus(); render();
+    }
+
+    // Canvas Mouse Events
     canvas.addEventListener('mousedown', (e) => {
+      if (isSimulating || simProgress > 0) stopSimulation(true);
       if (e.button === 2) { e.preventDefault(); finishDrawingRoute(); return; }
       const pos = getCanvasCoords(e), hit = findClosestPlayer(pos);
       if (activeTool === 'erase' && hit) { saveHistory(); hit.route = null; scheduleAutoSave(false); render(); return; }
-      if (activeTool === 'select') { selectedPlayer = hit || null; updateInspector(); if (hit) { saveHistory(); isDragging = true; didDragPlayer = false; dragOffset = { x: hit.x - pos.x, y: hit.y - pos.y }; } else { isPanningCamera = true; panStart = { x: pos.canvasX - viewTransform.offsetX, y: pos.canvasY - viewTransform.offsetY }; } render(); return; }
-      if (!isDrawing && hit) { selectedPlayer = hit; isDrawing = true; currentDrawingPoints = [{ x: hit.x, y: hit.y }]; updateHUDStatus(); }
-      else if (isDrawing) currentDrawingPoints.push({ x: pos.x, y: pos.y });
+      if (activeTool === 'select') {
+        selectedPlayer = hit || null; updateInspector();
+        if (hit) {
+          saveHistory(); isDragging = true; didDragPlayer = false;
+          dragOffset = { x: hit.x - pos.x, y: hit.y - pos.y };
+        } else {
+          isPanningCamera = true; panStart = { x: pos.canvasX - viewTransform.offsetX, y: pos.canvasY - viewTransform.offsetY };
+        }
+        render(); return;
+      }
+      if (!isDrawing && hit) {
+        selectedPlayer = hit; updateInspector();
+        isDrawing = true; currentDrawingPoints = [{ x: hit.x, y: hit.y }];
+        updateHUDStatus();
+      } else if (isDrawing) {
+        currentDrawingPoints.push({ x: pos.x, y: pos.y });
+      }
       render();
     });
+    canvas.addEventListener('dblclick', (e) => { if (isDrawing) { e.preventDefault(); finishDrawingRoute(); } });
     canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); finishDrawingRoute(); });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoomCanvas(e.deltaY < 0 ? 1.1 : 0.9);
+    }, { passive: false });
+
     window.addEventListener('mousemove', (e) => {
       const pos = getCanvasCoords(e);
       if (isPanningCamera) { viewTransform.offsetX = pos.canvasX - panStart.x; viewTransform.offsetY = pos.canvasY - panStart.y; render(); }
-      else if (isDragging && selectedPlayer) { const dx = (pos.x + dragOffset.x) - selectedPlayer.x, dy = (pos.y + dragOffset.y) - selectedPlayer.y; selectedPlayer.x += dx; selectedPlayer.y += dy; selectedPlayer.route?.points?.forEach(pt => { pt.x += dx; pt.y += dy; }); didDragPlayer = true; render(); }
+      else if (isDragging && selectedPlayer) {
+        const dx = (pos.x + dragOffset.x) - selectedPlayer.x, dy = (pos.y + dragOffset.y) - selectedPlayer.y;
+        selectedPlayer.x += dx; selectedPlayer.y += dy;
+        selectedPlayer.route?.points?.forEach(pt => { pt.x += dx; pt.y += dy; });
+        didDragPlayer = true; render();
+      }
       else if (isDrawing) { cursorWorldPos = pos; render(); }
     });
-    window.addEventListener('mouseup', () => { isPanningCamera = false; if (isDragging) { isDragging = false; if (didDragPlayer) scheduleAutoSave(false); } });
+    window.addEventListener('mouseup', () => {
+      isPanningCamera = false;
+      if (isDragging) { isDragging = false; if (didDragPlayer) scheduleAutoSave(false); }
+    });
 
+    // Canvas Touch Events (Single-finger move/draw + 2-finger pinch zoom)
+    canvas.addEventListener('touchstart', (e) => {
+      if (isSimulating || simProgress > 0) stopSimulation(true);
+      if (e.touches.length === 2) {
+        initialPinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        initialPinchTransform = { ...viewTransform };
+        return;
+      }
+      const pos = getCanvasCoords(e, true), hit = findClosestPlayer(pos);
+      if (activeTool === 'erase' && hit) { saveHistory(); hit.route = null; scheduleAutoSave(false); render(); return; }
+      if (activeTool === 'select') {
+        selectedPlayer = hit || null; updateInspector();
+        if (hit) { saveHistory(); isDragging = true; didDragPlayer = false; dragOffset = { x: hit.x - pos.x, y: hit.y - pos.y }; }
+        else { isPanningCamera = true; panStart = { x: pos.canvasX - viewTransform.offsetX, y: pos.canvasY - viewTransform.offsetY }; }
+      } else if (!isDrawing && hit) {
+        selectedPlayer = hit; updateInspector(); isDrawing = true; currentDrawingPoints = [{ x: hit.x, y: hit.y }]; updateHUDStatus();
+      } else if (isDrawing) {
+        currentDrawingPoints.push({ x: pos.x, y: pos.y });
+      }
+      render();
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && initialPinchDist) {
+        const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        viewTransform.scale = Math.max(0.5, Math.min(2.5, initialPinchTransform.scale * (dist / initialPinchDist)));
+        updateZoomBadge(); render(); return;
+      }
+      const pos = getCanvasCoords(e, true);
+      if (isPanningCamera) { viewTransform.offsetX = pos.canvasX - panStart.x; viewTransform.offsetY = pos.canvasY - panStart.y; render(); }
+      else if (isDragging && selectedPlayer) {
+        const dx = (pos.x + dragOffset.x) - selectedPlayer.x, dy = (pos.y + dragOffset.y) - selectedPlayer.y;
+        selectedPlayer.x += dx; selectedPlayer.y += dy;
+        selectedPlayer.route?.points?.forEach(pt => { pt.x += dx; pt.y += dy; });
+        didDragPlayer = true; render();
+      }
+      else if (isDrawing) { cursorWorldPos = pos; render(); }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', () => {
+      initialPinchDist = null; isPanningCamera = false;
+      if (isDragging) { isDragging = false; if (didDragPlayer) scheduleAutoSave(false); }
+    });
+
+    // Keyboard Shortcuts (ESC, ENTER, CTRL+Z)
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target?.tagName || '').toLowerCase();
+      const inInput = tag === 'input' || tag === 'textarea' || tag === 'select';
+      if (e.key === 'Escape') {
+        const openModals = ['aiBuildPlayModal', 'newPlayModal', 'saveAsModal', 'saveFormationModal', 'jsonImportModal', 'printModal', 'renamePlayModal', 'mobileMenuModal', 'coachingNotesDrawer', 'mobileRouteSheet'];
+        let closedAny = false;
+        openModals.forEach(id => {
+          const el = document.getElementById(id);
+          if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); closedAny = true; }
+        });
+        if (closedAny) return;
+        if (isDrawing) { cancelDrawingRoute(); showToast('Drawing cancelled'); return; }
+        if (isSimulating || simProgress > 0) { stopSimulation(true); return; }
+        if (activeTool !== 'select') { setActiveTool('select'); return; }
+        if (selectedPlayer) { selectedPlayer = null; updateInspector(); render(); }
+        return;
+      }
+      if (inInput) return;
+      if (e.key === 'Enter' && isDrawing) { e.preventDefault(); finishDrawingRoute(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (historyStack.length) { players = JSON.parse(historyStack.pop()); scheduleAutoSave(false); render(); showToast('Undo'); }
+      }
+    });
+
+    // =========================================================================
+    // FORMATIONS, DEFENSES, QUICK O-LINE & 1-TAP ROUTE TREE
+    // =========================================================================
     function loadFormation(key) {
+      stopSimulation(true);
       const c = getFieldCenter(), preset = FORMATION_PRESETS[key] || loadCustomFormations()[key] || FORMATION_PRESETS.single_wing_beast;
       currentFormationKey = key; currentFormationName = getFormationName(key);
       const def = players.filter(p => p.type === 'defense');
@@ -841,11 +1259,69 @@
       players = [...off, ...(def.length ? def : DEFENSE_PRESETS['5-3'].players.map(p => ({ ...p, x: c.x + p.x, y: c.y + p.y, route: null })))];
       render();
     }
+
     function loadDefense(key) {
+      stopSimulation(true);
       const c = getFieldCenter(), p = DEFENSE_PRESETS[key] || DEFENSE_PRESETS['5-3'];
       players = [...players.filter(x => x.type === 'offense'), ...p.players.map(x => ({ ...x, x: c.x + x.x, y: c.y + x.y, route: null }))];
+      scheduleAutoSave(false);
       render();
     }
+
+    function applyQuickOLine(mode) {
+      stopSimulation(true);
+      saveHistory();
+      const linemen = players.filter(p => p.type === 'offense' && p.isLine);
+      linemen.forEach(p => {
+        if (mode === 'pass') p.route = { type: 'block', cap: 'tbar', points: [{ x: p.x, y: p.y }, { x: p.x, y: p.y + 18 }] };
+        else if (mode === 'zone_l') p.route = { type: 'block', cap: 'tbar', points: [{ x: p.x, y: p.y }, { x: p.x - 22, y: p.y - 24 }] };
+        else if (mode === 'zone_r') p.route = { type: 'block', cap: 'tbar', points: [{ x: p.x, y: p.y }, { x: p.x + 22, y: p.y - 24 }] };
+      });
+      scheduleAutoSave(false);
+      render();
+    }
+
+    function applyQuickRoutePreset(presetKey) {
+      if (!selectedPlayer) { showToast('Tap a player first.'); return; }
+      stopSimulation(true);
+      saveHistory();
+      const p = selectedPlayer, c = getFieldCenter();
+      const inDir = p.x >= c.x ? -1 : 1; // towards middle
+      const outDir = -inDir;              // towards sideline
+      const { pxPerYard } = getFieldMetrics(canvas.height);
+      const yd = (n) => n * pxPerYard;
+      const presets = {
+        hitch: { type: 'route', cap: 'arrow', pts: [[0, -yd(6)], [inDir * yd(1.5), -yd(4.8)]] },
+        flat: { type: 'route', cap: 'arrow', pts: [[0, -yd(2)], [outDir * yd(6), -yd(3)]] },
+        slant: { type: 'route', cap: 'arrow', pts: [[0, -yd(3.5)], [inDir * yd(7), -yd(8.5)]] },
+        out: { type: 'route', cap: 'arrow', pts: [[0, -yd(6)], [outDir * yd(6), -yd(6)]] },
+        dig: { type: 'route', cap: 'arrow', pts: [[0, -yd(9)], [inDir * yd(9), -yd(9)]] },
+        corner: { type: 'route', cap: 'arrow', pts: [[0, -yd(8)], [outDir * yd(6), -yd(14)]] },
+        post: { type: 'route', cap: 'arrow', pts: [[0, -yd(8)], [inDir * yd(6), -yd(14)]] },
+        go: { type: 'route', cap: 'arrow', pts: [[0, -yd(15)]] },
+        drag: { type: 'route', cap: 'arrow', pts: [[0, -yd(3)], [inDir * yd(13), -yd(4.5)]] },
+        pass_block: { type: 'block', cap: 'tbar', pts: [[0, yd(1.8)]] },
+        drive_block: { type: 'block', cap: 'tbar', pts: [[0, -yd(2.5)]] },
+        run_inside: { type: 'carrier', cap: 'ball', pts: [[inDir * yd(2), -yd(2)], [inDir * yd(2), -yd(9)]] },
+        run_sweep: { type: 'carrier', cap: 'ball', pts: [[outDir * yd(8), yd(0.5)], [outDir * yd(11), -yd(7)]] },
+        motion_run: { type: 'motion_run', cap: 'ball', pts: [[inDir * yd(8), yd(1)], [inDir * yd(10), -yd(7)]] },
+        motion_route: { type: 'motion_route', cap: 'arrow', pts: [[inDir * yd(7), yd(1)], [inDir * yd(7), -yd(8)]] },
+        motion_block: { type: 'motion_block', cap: 'tbar', pts: [[inDir * yd(7), yd(1)], [inDir * yd(7), -yd(2)]] }
+      };
+      const cfg = presets[presetKey];
+      if (!cfg) return;
+      p.route = {
+        type: cfg.type,
+        cap: cfg.cap,
+        points: [{ x: p.x, y: p.y }, ...cfg.pts.map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy }))]
+      };
+      scheduleAutoSave(false);
+      render();
+    }
+
+    // =========================================================================
+    // PLAY STORAGE, RENAME/MOVE, DRAG-AND-DROP REORDER & CUSTOM FORMATIONS
+    // =========================================================================
     function getRelativePlayData(nameOverride = null, formKeyOverride = null, idOverride = null) {
       const c = getFieldCenter();
       return {
@@ -858,6 +1334,7 @@
         players: players.map(p => ({ id: p.id, label: p.label, role: p.role, type: p.type, isLine: !!p.isLine, x: p.x - c.x, y: p.y - c.y, route: p.route ? { type: p.route.type, cap: p.route.cap, points: p.route.points.map(pt => ({ x: pt.x - c.x, y: pt.y - c.y })) } : null }))
       };
     }
+
     function saveCurrentPlay(silent = false) {
       const plays = loadSavedPlays(), name = document.getElementById('activePlayNameHeader').textContent;
       let idx = plays.findIndex(p => p.id === currentPlayId);
@@ -867,49 +1344,362 @@
       savePlaysToStorage(plays); populateFormationDropdowns(); refreshSavedPlaysList();
       if (!silent) { pushPlaybookToCloud(true); showToast(`Saved "${name}"`); }
     }
+
     function loadPlayIntoEditor(pd, silent = false) {
+      stopSimulation(true);
       const c = getFieldCenter();
       currentPlayId = pd.id || ('play_' + Date.now()); currentFormationKey = pd.formationKey || 'single_wing_beast';
       currentFormationName = resolvePlayFormationName(pd); currentPlayType = pd.type || 'run'; setPlayNotes(pd.notes || ''); updatePlayTypeUI();
       players = (pd.players || []).map(p => ({ ...p, x: c.x + p.x, y: c.y + p.y, route: p.route ? { ...p.route, points: p.route.points.map(pt => ({ x: c.x + pt.x, y: c.y + pt.y })) } : null }));
       document.getElementById('activePlayNameHeader').textContent = pd.name;
-      refreshSavedPlaysList(); render(); if (!silent) showToast(`Loaded "${pd.name}"`);
+      selectedPlayer = null; updateInspector();
+      refreshSavedPlaysList(); render();
+      if (!silent) showToast(`Loaded "${pd.name}"`);
     }
+
     function populateFormationDropdowns() {
       const all = { ...FORMATION_PRESETS, ...loadCustomFormations() }, plays = loadSavedPlays();
       const fs = document.getElementById('formationFilterSelect');
-      if (fs) { fs.innerHTML = `<option value="ALL">All Formations (${plays.length})</option>` + Object.keys(all).map(k => `<option value="${k}">${getFormationName(k)} (${plays.filter(p => p.formationKey === k).length})</option>`).join(''); fs.value = activeFormationFilter; }
-      ['newPlayFormationSelect', 'saveAsFormationSelect', 'renamePlayFormationSelect', 'aiPlayFormationSelect'].forEach(id => {
+      if (fs) {
+        fs.innerHTML = `<option value="ALL">All Formations (${plays.length})</option>` + Object.keys(all).map(k => `<option value="${k}">${escapeHtml(getFormationName(k))} (${plays.filter(p => p.formationKey === k).length})</option>`).join('');
+        fs.value = activeFormationFilter;
+      }
+      const qbFs = document.getElementById('qbFormationFilterSelect');
+      if (qbFs) {
+        const prevVal = qbFs.value || 'ALL';
+        qbFs.innerHTML = `<option value="ALL">All Formations (${plays.length})</option>` + Object.keys(all).map(k => `<option value="${k}">${escapeHtml(getFormationName(k))} (${plays.filter(p => p.formationKey === k).length})</option>`).join('');
+        qbFs.value = prevVal;
+      }
+      ['newPlayFormationSelect', 'saveAsFormationSelect', 'renamePlayFormationSelect', 'aiPlayFormationSelect', 'printFormationSelect'].forEach(id => {
         const el = document.getElementById(id); if (!el) return;
-        el.innerHTML = Object.keys(all).map(k => `<option value="${k}">${getFormationName(k)}</option>`).join('');
-        el.value = currentFormationKey;
+        const prev = el.value;
+        el.innerHTML = Object.keys(all).map(k => `<option value="${k}">${escapeHtml(getFormationName(k))}</option>`).join('');
+        el.value = (prev && all[prev]) ? prev : currentFormationKey;
       });
     }
+
+    function bindFormationDropTarget(el, formKey) {
+      el.addEventListener('dragover', (e) => {
+        if (!draggedPlayId) return;
+        e.preventDefault();
+        el.classList.add('formation-drop-target');
+      });
+      el.addEventListener('dragleave', () => el.classList.remove('formation-drop-target'));
+      el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.classList.remove('formation-drop-target');
+        if (!draggedPlayId) return;
+        const plays = loadSavedPlays();
+        const target = plays.find(p => p.id === draggedPlayId);
+        if (target) {
+          target.formationKey = formKey;
+          target.formationName = getFormationName(formKey);
+          savePlaysToStorage(plays);
+          if (currentPlayId === target.id) { currentFormationKey = formKey; currentFormationName = target.formationName; }
+          populateFormationDropdowns(); refreshSavedPlaysList(); pushPlaybookToCloud(true);
+          showToast(`Moved "${target.name}" to ${target.formationName}`);
+        }
+        draggedPlayId = null;
+      });
+    }
+
+    function renderCustomFormations() {
+      const container = document.getElementById('customFormationsContainer');
+      if (!container) return;
+      const custom = loadCustomFormations();
+      const keys = Object.keys(custom);
+      if (!keys.length) { container.innerHTML = ''; return; }
+      container.innerHTML = keys.map(k => `
+        <div data-formation="${k}" class="custom-formation-btn flex items-center justify-between p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-sky-700/50 cursor-pointer text-xs transition">
+          <div class="truncate"><span class="font-bold text-sky-300 text-[11px]">${escapeHtml(custom[k].name)}</span> <span class="text-[9px] text-slate-400">Custom</span></div>
+          <button class="del-custom-form text-slate-500 hover:text-red-400 px-1" title="Delete Custom Formation"><i class="fa-solid fa-trash text-[10px]"></i></button>
+        </div>
+      `).join('');
+      container.querySelectorAll('.custom-formation-btn').forEach(el => {
+        const key = el.dataset.formation;
+        el.onclick = (e) => {
+          if (e.target.closest('.del-custom-form')) return;
+          loadFormation(key); scheduleAutoSave(false); showToast(`Loaded ${getFormationName(key)}`);
+        };
+        el.querySelector('.del-custom-form').onclick = (e) => {
+          e.stopPropagation();
+          const c = loadCustomFormations(); delete c[key]; saveCustomFormations(c);
+          populateFormationDropdowns(); renderCustomFormations(); pushPlaybookToCloud(true);
+          showToast('Deleted custom formation');
+        };
+        bindFormationDropTarget(el, key);
+      });
+    }
+
+    function openRenamePlayModal(playId = currentPlayId) {
+      const plays = loadSavedPlays();
+      const target = plays.find(p => p.id === playId) || plays.find(p => p.id === currentPlayId);
+      if (!target) return;
+      pendingRenamePlayId = target.id;
+      populateFormationDropdowns();
+      document.getElementById('renamePlayInput').value = target.name || '';
+      document.getElementById('renamePlayFormationSelect').value = target.formationKey || currentFormationKey;
+      document.getElementById('renamePlayModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('renamePlayInput').focus(), 40);
+    }
+
     function refreshSavedPlaysList() {
       const c = document.getElementById('savedPlaysList'); if (!c) return;
       const plays = loadSavedPlays(), list = activeFormationFilter === 'ALL' ? plays : plays.filter(p => p.formationKey === activeFormationFilter);
       document.getElementById('filterFormationNameText').textContent = activeFormationFilter === 'ALL' ? 'All Formations' : getFormationName(activeFormationFilter);
-      document.getElementById('filteredPlaysCountBadge').textContent = `${list.length} plays`;
-      c.innerHTML = list.map(p => `<div class="play-card-item p-2 rounded-lg ${p.id === currentPlayId ? 'bg-emerald-950/50 border-emerald-500/70' : 'bg-slate-800 border-slate-700'} border flex items-center justify-between cursor-pointer" data-id="${p.id}"><div class="truncate"><div class="font-bold text-white text-xs truncate">${p.name}</div><div class="text-[10px] text-slate-400 truncate">${resolvePlayFormationName(p)}</div></div><button class="del-btn text-slate-500 hover:text-red-400 px-1 text-xs"><i class="fa-solid fa-trash"></i></button></div>`).join('');
+      document.getElementById('filteredPlaysCountBadge').textContent = `${list.length} ${list.length === 1 ? 'play' : 'plays'}`;
+      c.innerHTML = list.map(p => `
+        <div draggable="true" class="play-card-item p-2 rounded-lg ${p.id === currentPlayId ? 'bg-emerald-950/50 border-emerald-500/70' : 'bg-slate-800 border-slate-700 hover:border-slate-600'} border flex items-center justify-between gap-1.5 cursor-pointer" data-id="${p.id}">
+          <div class="flex items-center space-x-2 min-w-0 flex-1">
+            <span class="drag-handle text-slate-500 hover:text-slate-300 px-0.5 shrink-0" title="Drag to reorder or drop on a formation"><i class="fa-solid fa-grip-vertical text-[11px]"></i></span>
+            <div class="truncate">
+              <div class="font-bold text-white text-xs truncate">${escapeHtml(p.name)}</div>
+              <div class="text-[10px] text-slate-400 truncate">${escapeHtml(resolvePlayFormationName(p))}</div>
+            </div>
+          </div>
+          <div class="flex items-center space-x-1 shrink-0">
+            <button class="edit-play-btn text-slate-400 hover:text-amber-300 px-1 text-[11px]" title="Rename or Move"><i class="fa-solid fa-pen"></i></button>
+            <button class="del-btn text-slate-500 hover:text-red-400 px-1 text-xs" title="Delete Play"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+      `).join('');
+
       c.querySelectorAll('.play-card-item').forEach(el => {
-        el.onclick = (e) => { if (e.target.closest('.del-btn')) return; const p = plays.find(x => x.id === el.dataset.id); if (p) loadPlayIntoEditor(p); };
-        el.querySelector('.del-btn').onclick = (e) => { e.stopPropagation(); savePlaysToStorage(plays.filter(x => x.id !== el.dataset.id)); refreshSavedPlaysList(); pushPlaybookToCloud(true); };
+        const pid = el.dataset.id;
+        el.onclick = (e) => {
+          if (e.target.closest('.del-btn') || e.target.closest('.edit-play-btn')) return;
+          const p = loadSavedPlays().find(x => x.id === pid);
+          if (p) loadPlayIntoEditor(p);
+        };
+        el.querySelector('.edit-play-btn').onclick = (e) => { e.stopPropagation(); openRenamePlayModal(pid); };
+        el.querySelector('.del-btn').onclick = (e) => {
+          e.stopPropagation();
+          const remaining = loadSavedPlays().filter(x => x.id !== pid);
+          savePlaysToStorage(remaining.length ? remaining : getDefaultPlays());
+          if (currentPlayId === pid) {
+            const next = loadSavedPlays()[0];
+            if (next) loadPlayIntoEditor(next, true);
+          }
+          populateFormationDropdowns(); refreshSavedPlaysList(); setupArmBandEditor(); pushPlaybookToCloud(true);
+        };
+
+        // Drag-and-Drop Reordering
+        el.addEventListener('dragstart', (e) => {
+          draggedPlayId = pid;
+          el.classList.add('play-card-dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', pid);
+        });
+        el.addEventListener('dragover', (e) => {
+          if (!draggedPlayId || draggedPlayId === pid) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          const rect = el.getBoundingClientRect();
+          const isTop = (e.clientY - rect.top) < rect.height / 2;
+          el.classList.toggle('play-drag-over-top', isTop);
+          el.classList.toggle('play-drag-over-bottom', !isTop);
+        });
+        el.addEventListener('dragleave', () => {
+          el.classList.remove('play-drag-over-top', 'play-drag-over-bottom');
+        });
+        el.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const isTop = el.classList.contains('play-drag-over-top');
+          el.classList.remove('play-drag-over-top', 'play-drag-over-bottom');
+          if (!draggedPlayId || draggedPlayId === pid) return;
+          const allPlays = loadSavedPlays();
+          const fromIdx = allPlays.findIndex(x => x.id === draggedPlayId);
+          if (fromIdx < 0) return;
+          const [moved] = allPlays.splice(fromIdx, 1);
+          const toIdx = allPlays.findIndex(x => x.id === pid);
+          if (toIdx < 0) { allPlays.push(moved); }
+          else { allPlays.splice(isTop ? toIdx : toIdx + 1, 0, moved); }
+          savePlaysToStorage(allPlays);
+          refreshSavedPlaysList();
+          pushPlaybookToCloud(true);
+        });
+        el.addEventListener('dragend', () => {
+          draggedPlayId = null;
+          el.classList.remove('play-card-dragging');
+          c.querySelectorAll('.play-card-item').forEach(x => x.classList.remove('play-drag-over-top', 'play-drag-over-bottom'));
+          document.querySelectorAll('.formation-drop-target').forEach(x => x.classList.remove('formation-drop-target'));
+        });
       });
     }
-    function setupArmBandEditor() {
-      const c = document.getElementById('qbBandSlotsContainer'), sel = document.getElementById('qbCardSelector'); if (!c || !sel) return;
-      const idx = parseInt(sel.value, 10) || 0, isB = [2, 3, 6, 7].includes(idx), start = isB ? 13 : 1, srcIdx = isB ? 2 : 0;
-      const ab = loadArmBandSlots(), cur = ab[srcIdx] || Array(12).fill(null), plays = loadSavedPlays();
-      c.innerHTML = cur.map((item, i) => `<div class="flex items-center space-x-2 bg-slate-950/70 p-1.5 rounded-lg border border-slate-800"><div class="w-7 h-6 rounded ${isB ? 'bg-sky-500' : 'bg-amber-500'} text-slate-950 font-black text-xs flex items-center justify-center font-chalk">${start + i}</div><select data-slot="${i}" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white"><option value="">-- Open --</option>${plays.map(p => `<option value="${p.id}" ${item?.playId === p.id ? 'selected' : ''}>${p.name}</option>`).join('')}</select></div>`).join('');
-      c.querySelectorAll('select').forEach(s => s.onchange = (e) => { const f = plays.find(p => p.id === e.target.value); cur[+s.dataset.slot] = f ? { playId: f.id, name: f.name, formation: resolvePlayFormationName(f), type: f.type } : null; ab[srcIdx] = cur; syncArmBandCards(ab); saveArmBandSlots(ab); pushPlaybookToCloud(true); });
+
+    // =========================================================================
+    // QB ARM BAND EDITOR + LIVE PREVIEW
+    // =========================================================================
+    function buildArmBandCardHTML(cardIdx, slots) {
+      const isB = [2, 3, 6, 7].includes(cardIdx);
+      const start = isB ? 13 : 1;
+      const leftCol = slots.slice(0, 6);
+      const rightCol = slots.slice(6, 12);
+      const renderRow = (item, num) => {
+        const badgeColor = item?.type === 'pass' ? '#0284c7' : item?.type === 'rpo' ? '#7c3aed' : item?.type === 'screen' ? '#0d9488' : '#059669';
+        return `<div style="display:flex;align-items:center;gap:4px;border-bottom:1px solid #e2e8f0;padding:2px 0;min-height:19px;">
+          <span style="min-width:18px;text-align:center;font-weight:800;font-size:9px;background:${isB ? '#0284c7' : '#f59e0b'};color:#fff;border-radius:3px;padding:1px 2px;">${num}</span>
+          <div style="flex:1;min-width:0;overflow:hidden;line-height:1.1;">
+            <div style="font-weight:700;font-size:9px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item ? escapeHtml(item.name) : '<span style="color:#94a3b8;font-weight:400;">—</span>'}</div>
+            ${item ? `<div style="font-size:7.5px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.formation || '')}</div>` : ''}
+          </div>
+          ${item ? `<span style="font-size:7px;font-weight:800;text-transform:uppercase;color:${badgeColor};">${escapeHtml(item.type || 'RUN')}</span>` : ''}
+        </div>`;
+      };
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:3px;margin-bottom:4px;">
+          <span style="font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;letter-spacing:0.04em;color:#0f172a;">${escapeHtml(activeTeamName || 'PLAYMAKER')} &bull; CARD #${cardIdx + 1}</span>
+          <span style="font-size:8.5px;font-weight:700;color:#475569;">PLAYS ${start}–${start + 11}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>${leftCol.map((it, i) => renderRow(it, start + i)).join('')}</div>
+          <div>${rightCol.map((it, i) => renderRow(it, start + 6 + i)).join('')}</div>
+        </div>
+      `;
     }
 
-    // Wire AI Build Play Pop-Out
+    function renderArmBandPreview() {
+      const preview = document.getElementById('qbCardPreviewDisplay');
+      const sel = document.getElementById('qbCardSelector');
+      if (!preview || !sel) return;
+      const idx = parseInt(sel.value, 10) || 0;
+      const ab = loadArmBandSlots();
+      const srcIdx = [2, 3, 6, 7].includes(idx) ? 2 : 0;
+      preview.innerHTML = buildArmBandCardHTML(idx, ab[srcIdx] || Array(12).fill(null));
+    }
+
+    function setupArmBandEditor() {
+      const c = document.getElementById('qbBandSlotsContainer'), sel = document.getElementById('qbCardSelector');
+      if (!c || !sel) return;
+      const idx = parseInt(sel.value, 10) || 0, isB = [2, 3, 6, 7].includes(idx), start = isB ? 13 : 1, srcIdx = isB ? 2 : 0;
+      const ab = loadArmBandSlots(), cur = ab[srcIdx] || Array(12).fill(null), allPlays = loadSavedPlays();
+      const formFilter = document.getElementById('qbFormationFilterSelect')?.value || 'ALL';
+      const filteredPlays = formFilter === 'ALL' ? allPlays : allPlays.filter(p => p.formationKey === formFilter);
+      const hint = document.getElementById('qbFormationCountHint');
+      if (hint) hint.textContent = `${filteredPlays.length} plays available`;
+
+      c.innerHTML = cur.map((item, i) => {
+        const opts = [...filteredPlays];
+        if (item?.playId && !opts.some(p => p.id === item.playId)) {
+          const existing = allPlays.find(p => p.id === item.playId);
+          if (existing) opts.unshift(existing);
+        }
+        return `<div class="flex items-center space-x-2 bg-slate-950/70 p-1.5 rounded-lg border border-slate-800">
+          <div class="w-7 h-6 rounded ${isB ? 'bg-sky-500' : 'bg-amber-500'} text-slate-950 font-black text-xs flex items-center justify-center font-chalk">${start + i}</div>
+          <select data-slot="${i}" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white">
+            <option value="">-- Open --</option>
+            ${opts.map(p => `<option value="${p.id}" ${item?.playId === p.id ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(resolvePlayFormationName(p))})</option>`).join('')}
+          </select>
+        </div>`;
+      }).join('');
+
+      c.querySelectorAll('select').forEach(s => s.onchange = (e) => {
+        const f = allPlays.find(p => p.id === e.target.value);
+        cur[+s.dataset.slot] = f ? { playId: f.id, name: f.name, formation: resolvePlayFormationName(f), type: f.type } : null;
+        ab[srcIdx] = cur; syncArmBandCards(ab); saveArmBandSlots(ab); renderArmBandPreview(); pushPlaybookToCloud(true);
+      });
+      renderArmBandPreview();
+    }
+
+    // =========================================================================
+    // PRINT ENGINE (PLAYS & 8-CARD ARMBAND)
+    // =========================================================================
+    function renderPlayToDataUrl(play, themeMode = 'ink_saver') {
+      const off = document.createElement('canvas');
+      off.width = 1000; off.height = 580;
+      const oCtx = off.getContext('2d');
+      const renderTheme = themeMode === 'color_turf' ? 'turf' : 'ink_saver';
+      drawField(oCtx, off.width, off.height, renderTheme);
+      const center = { x: Math.round(off.width / 2), y: getFieldMetrics(off.height).losY };
+      const mapped = (play.players || []).map(p => ({
+        ...p,
+        x: center.x + p.x,
+        y: center.y + p.y,
+        route: p.route ? { ...p.route, points: (p.route.points || []).map(pt => ({ x: center.x + pt.x, y: center.y + pt.y })) } : null
+      }));
+      mapped.forEach(p => drawRoute(oCtx, p.route, renderTheme));
+      mapped.forEach(p => drawPlayer(oCtx, p, null, renderTheme, false));
+      return off.toDataURL('image/png');
+    }
+
+    function renderPrintPreview() {
+      const area = document.getElementById('printPreviewArea');
+      if (!area) return;
+      const scope = document.getElementById('printScopeSelect').value;
+      const formKey = document.getElementById('printFormationSelect').value;
+      const orient = document.getElementById('printOrientationSelect').value;
+      const layout = document.getElementById('printLayoutSelect').value;
+      const theme = document.getElementById('printThemeSelect').value;
+
+      const isArmband = scope === 'armband';
+      document.getElementById('printFormationSelect').classList.toggle('hidden', scope !== 'formation');
+      document.getElementById('printLayoutSelect').classList.toggle('hidden', isArmband);
+      document.getElementById('printThemeSelect').classList.toggle('hidden', isArmband);
+
+      const pageOrient = isArmband ? 'portrait' : orient;
+      const styleEl = document.getElementById('printPageOrientationStyle');
+      if (styleEl) styleEl.textContent = `@media print { @page { size: letter ${pageOrient}; margin: 0.3in; } }`;
+
+      if (isArmband) {
+        const ab = loadArmBandSlots();
+        syncArmBandCards(ab);
+        area.innerHTML = `<div class="armband-print-sheet grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-4 rounded-xl text-black">
+          ${ab.map((slots, idx) => `<div class="armband-card-print border border-dashed border-slate-500 p-2 bg-white text-black rounded">${buildArmBandCardHTML(idx, slots || Array(12).fill(null))}</div>`).join('')}
+        </div>`;
+        return;
+      }
+
+      const allPlays = loadSavedPlays();
+      let list = [];
+      if (scope === 'current') list = [getRelativePlayData()];
+      else if (scope === 'formation') list = allPlays.filter(p => p.formationKey === formKey);
+      else list = allPlays;
+
+      if (!list.length) {
+        area.innerHTML = `<div class="p-8 text-center text-slate-400 text-sm bg-slate-950 rounded-xl border border-slate-800">No plays found for the selected filter.</div>`;
+        return;
+      }
+
+      area.innerHTML = `<div class="${layout === '2up' ? 'print-grid-2up' : 'print-grid-1up'} space-y-4">
+        ${list.map(p => {
+          const imgUrl = renderPlayToDataUrl(p, theme);
+          return `<div class="print-play-card bg-white text-slate-900 rounded-xl p-4 border border-slate-300 shadow">
+            <div class="flex items-center justify-between border-b border-slate-300 pb-2 mb-2">
+              <div>
+                <div class="text-base font-black font-chalk text-slate-900">${escapeHtml(p.name)}</div>
+                <div class="text-xs font-semibold text-slate-600">${escapeHtml(activeTeamName || 'Playbook')} &bull; ${escapeHtml(resolvePlayFormationName(p))}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-black uppercase">${escapeHtml(p.type || 'RUN')}</span>
+            </div>
+            <img src="${imgUrl}" alt="${escapeHtml(p.name)}" class="print-play-diagram w-full rounded border border-slate-200 block" />
+            ${p.notes ? `<div class="mt-2 p-2 bg-slate-100 rounded text-xs text-slate-800 border border-slate-200"><strong>Coaching Notes:</strong> ${escapeHtml(p.notes)}</div>` : ''}
+          </div>`;
+        }).join('')}
+      </div>`;
+    }
+
+    function openPrintModal(defaultScope = 'formation') {
+      saveCurrentPlay(true);
+      populateFormationDropdowns();
+      document.getElementById('printScopeSelect').value = defaultScope;
+      document.getElementById('printFormationSelect').value = currentFormationKey;
+      document.getElementById('printModal').classList.remove('hidden');
+      renderPrintPreview();
+    }
+
+    // =========================================================================
+    // AI BUILD PLAY POP-OUT (WITH MODEL FALLBACK CHAIN TO PREVENT 404)
+    // =========================================================================
     function openAiBuildPlayModal() {
       populateFormationDropdowns();
+      const savedKey = localStorage.getItem(STORAGE_KEY_GEMINI) || '';
+      if (savedKey && !document.getElementById('aiPlayGeminiKeyInput').value) {
+        document.getElementById('aiPlayGeminiKeyInput').value = savedKey;
+      }
       document.getElementById('aiPlayStatus').textContent = '';
       document.getElementById('aiBuildPlayModal').classList.remove('hidden');
     }
+
     document.getElementById('openAiBuildPlayBtn')?.addEventListener('click', openAiBuildPlayModal);
     document.getElementById('mobileAiBuildBtn')?.addEventListener('click', openAiBuildPlayModal);
     document.getElementById('mobActionAiBuild')?.addEventListener('click', () => { document.getElementById('mobileMenuModal').classList.add('hidden'); openAiBuildPlayModal(); });
@@ -920,24 +1710,50 @@
       const key = document.getElementById('aiPlayGeminiKeyInput').value.trim();
       const st = document.getElementById('aiPlayStatus');
       if (!desc || !key) { st.textContent = 'Enter both a play description and your Gemini API key.'; return; }
-      st.textContent = 'Generating play diagram with Gemini 2.5 Flash...';
-      try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: `Create a football play JSON for: "${desc}". Return ONLY JSON {"name":"Play Name","type":"run|pass|rpo|screen","notes":"Short coaching note","players":[{"id":"c","label":"C","role":"C","type":"offense","isLine":true,"x":0,"y":15,"route":{"type":"block|route|carrier","cap":"tbar|arrow|ball","points":[{"x":0,"y":15},{"x":0,"y":-20}]}}]}. x ranges -230..230, y=15 is LOS, negative y is downfield.` }] }],
-            generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
-          })
-        });
-        if (!res.ok) throw new Error(`Gemini error (${res.status})`);
-        const data = JSON.parse((await res.json()).candidates[0].content.parts[0].text);
-        data.id = 'ai_' + Date.now();
-        data.formationKey = document.getElementById('aiPlayFormationSelect').value || currentFormationKey;
-        data.formationName = getFormationName(data.formationKey);
-        document.getElementById('aiPlayNameInput').value = data.name || 'AI Play';
-        loadPlayIntoEditor(data, true);
-        st.textContent = 'Loaded on canvas! Review routes, then click "2. Save to Playbook".';
-      } catch (e) { st.textContent = e.message; }
+      localStorage.setItem(STORAGE_KEY_GEMINI, key);
+
+      const modelCandidates = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-2.5-flash-lite'];
+      const promptText = `Create a football play JSON for: "${desc}". Return ONLY valid JSON with this schema: {"name":"Play Name","type":"run|pass|rpo|screen","notes":"Short coaching note","players":[{"id":"c","label":"C","role":"C","type":"offense","isLine":true,"x":0,"y":15,"route":{"type":"block|route|carrier|motion|motion_run|motion_route|motion_block","cap":"tbar|arrow|ball","points":[{"x":0,"y":15},{"x":0,"y":-20}]}}]}. Include all 11 offensive players. x ranges -230..230, y=15 is LOS, negative y is downfield, positive y is backfield.`;
+
+      let lastErr = '';
+      for (const model of modelCandidates) {
+        st.textContent = `Generating play diagram with ${model}...`;
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: promptText }] }],
+              generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
+            })
+          });
+          if (res.status === 404) { lastErr = `Model ${model} returned 404`; continue; }
+          if (!res.ok) {
+            const errJson = await res.json().catch(() => ({}));
+            throw new Error(errJson?.error?.message || `Gemini error (${res.status})`);
+          }
+          const jsonRes = await res.json();
+          let rawText = jsonRes?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          rawText = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+          const data = JSON.parse(rawText);
+          data.id = 'ai_' + Date.now();
+          data.formationKey = document.getElementById('aiPlayFormationSelect').value || currentFormationKey;
+          data.formationName = getFormationName(data.formationKey);
+          const hasDefense = Array.isArray(data.players) && data.players.some(p => p.type === 'defense');
+          if (!hasDefense) {
+            const defPreset = DEFENSE_PRESETS['5-3'].players.map(p => ({ ...p, route: null }));
+            data.players = [...(data.players || []), ...defPreset];
+          }
+          document.getElementById('aiPlayNameInput').value = data.name || 'AI Play';
+          loadPlayIntoEditor(data, true);
+          st.textContent = `Loaded on canvas via ${model}! Review routes, then click "2. Save to Playbook".`;
+          return;
+        } catch (e) {
+          lastErr = e.message;
+          break;
+        }
+      }
+      st.textContent = `AI Generation failed: ${lastErr || 'Check your Gemini API key and try again.'}`;
     });
 
     document.getElementById('saveAiPlayBtn')?.addEventListener('click', () => {
@@ -950,38 +1766,364 @@
       document.getElementById('aiBuildPlayModal').classList.add('hidden');
     });
 
-    // Wire remaining controls
-    document.querySelectorAll('.tool-btn, .mobile-tool-btn').forEach(b => b.onclick = () => { activeTool = b.dataset.tool; updateHUDStatus(); });
-    document.getElementById('tabFieldBtn').onclick = () => { document.getElementById('fieldViewContainer').classList.remove('hidden'); document.getElementById('armBandViewContainer').classList.add('hidden'); resizeCanvas(); };
-    document.getElementById('tabArmBandBtn').onclick = () => { document.getElementById('armBandViewContainer').classList.remove('hidden'); document.getElementById('fieldViewContainer').classList.add('hidden'); setupArmBandEditor(); };
-    document.getElementById('sidebarToggleBtn').onclick = () => { document.getElementById('sidebarDrawer').classList.toggle('-translate-x-full'); document.getElementById('sidebarBackdrop').classList.toggle('hidden'); };
-    document.getElementById('closeSidebarBtn').onclick = () => { document.getElementById('sidebarDrawer').classList.add('translate-x-full'); document.getElementById('sidebarBackdrop').classList.add('hidden'); };
+    // =========================================================================
+    // WIRE ALL UI BUTTONS & MODALS
+    // =========================================================================
+    // Drawing tools & HUD
+    document.querySelectorAll('.tool-btn, .mobile-tool-btn').forEach(b => b.onclick = () => setActiveTool(b.dataset.tool));
+    document.getElementById('hudFinishRouteBtn').onclick = finishDrawingRoute;
+    document.getElementById('hudSwitchMoveBtn').onclick = () => { if (isDrawing) finishDrawingRoute(); setActiveTool('select'); };
+
+    // Tabs (Field / Arm Band)
+    function switchMainTab(tab) {
+      const isField = tab === 'field';
+      document.getElementById('fieldViewContainer').classList.toggle('hidden', !isField);
+      document.getElementById('armBandViewContainer').classList.toggle('hidden', isField);
+      document.getElementById('tabFieldBtn').className = isField
+        ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white shadow transition flex items-center space-x-1.5'
+        : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition flex items-center space-x-1.5';
+      document.getElementById('tabArmBandBtn').className = !isField
+        ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white shadow transition flex items-center space-x-1.5'
+        : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition flex items-center space-x-1.5';
+      if (isField) resizeCanvas(); else setupArmBandEditor();
+    }
+    document.getElementById('tabFieldBtn').onclick = () => switchMainTab('field');
+    document.getElementById('tabArmBandBtn').onclick = () => switchMainTab('armband');
+
+    // Header Play Scheme & Rename
+    document.getElementById('activePlayTypeSelect').onchange = (e) => { currentPlayType = e.target.value; scheduleAutoSave(false); };
+    document.getElementById('renameActivePlayBtn').onclick = () => openRenamePlayModal(currentPlayId);
+    document.getElementById('activePlayNameHeader').onclick = () => openRenamePlayModal(currentPlayId);
+    document.getElementById('cancelRenamePlayBtn').onclick = document.getElementById('cancelRenamePlayBtn2').onclick = () => document.getElementById('renamePlayModal').classList.add('hidden');
+    document.getElementById('confirmRenamePlayBtn').onclick = () => {
+      const newName = document.getElementById('renamePlayInput').value.trim();
+      const newFormKey = document.getElementById('renamePlayFormationSelect').value;
+      if (!newName) { showToast('Enter a play name.'); return; }
+      const plays = loadSavedPlays();
+      const target = plays.find(p => p.id === (pendingRenamePlayId || currentPlayId));
+      if (target) {
+        target.name = newName;
+        target.formationKey = newFormKey;
+        target.formationName = getFormationName(newFormKey);
+        savePlaysToStorage(plays);
+        if (target.id === currentPlayId) {
+          currentFormationKey = newFormKey;
+          currentFormationName = target.formationName;
+          document.getElementById('activePlayNameHeader').textContent = newName;
+        }
+        // Update matching Arm Band slots
+        const ab = loadArmBandSlots();
+        let abChanged = false;
+        ab.forEach(card => card?.forEach(slot => {
+          if (slot && slot.playId === target.id) { slot.name = newName; slot.formation = target.formationName; abChanged = true; }
+        }));
+        if (abChanged) { syncArmBandCards(ab); saveArmBandSlots(ab); setupArmBandEditor(); }
+        populateFormationDropdowns(); refreshSavedPlaysList(); pushPlaybookToCloud(true);
+        showToast(`Updated "${newName}"`);
+      }
+      document.getElementById('renamePlayModal').classList.add('hidden');
+    };
+
+    // Sidebar Toggle & Backdrop
+    function closeSidebar() {
+      document.getElementById('sidebarDrawer').classList.add('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.add('hidden');
+    }
+    document.getElementById('sidebarToggleBtn').onclick = () => {
+      document.getElementById('sidebarDrawer').classList.toggle('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.toggle('hidden');
+    };
+    document.getElementById('closeSidebarBtn').onclick = closeSidebar;
+    document.getElementById('sidebarBackdrop').onclick = closeSidebar;
+
+    // Save, Flip, Simulation & Theme
     document.getElementById('savePlayBtn').onclick = () => saveCurrentPlay(false);
     document.getElementById('mobileSaveBtn').onclick = () => saveCurrentPlay(false);
-    document.getElementById('flipPlayBtn').onclick = () => { const c = getFieldCenter(); players.forEach(p => { p.x = c.x - (p.x - c.x); p.route?.points?.forEach(pt => pt.x = c.x - (pt.x - c.x)); }); render(); scheduleAutoSave(false); };
-    document.getElementById('newPlayBtn').onclick = () => document.getElementById('newPlayModal').classList.remove('hidden');
-    document.getElementById('cancelNewPlayBtn').onclick = document.getElementById('cancelNewPlayBtn2').onclick = () => document.getElementById('newPlayModal').classList.add('hidden');
-    document.getElementById('confirmNewPlayBtn').onclick = () => { currentPlayId = 'play_' + Date.now(); loadFormation(document.getElementById('newPlayFormationSelect').value); loadDefense(document.getElementById('newPlayDefenseSelect').value); document.getElementById('activePlayNameHeader').textContent = document.getElementById('newPlayNameInput').value.trim() || 'New Play'; document.getElementById('newPlayModal').classList.add('hidden'); saveCurrentPlay(false); };
-    document.getElementById('formationFilterSelect').onchange = (e) => { activeFormationFilter = e.target.value; refreshSavedPlaysList(); };
-    document.getElementById('showAllPlaysBtn').onclick = () => { activeFormationFilter = 'ALL'; refreshSavedPlaysList(); };
-    document.getElementById('printPlaybookBtn').onclick = () => { window.print(); };
-    document.getElementById('mobileMenuBtn').onclick = () => document.getElementById('mobileMenuModal').classList.remove('hidden');
-    document.getElementById('closeMobileMenuBtn').onclick = () => document.getElementById('mobileMenuModal').classList.add('hidden');
-    document.getElementById('floatingUndoBtn').onclick = () => { if (historyStack.length) { players = JSON.parse(historyStack.pop()); render(); } };
+    document.getElementById('flipPlayBtn').onclick = () => {
+      stopSimulation(true); saveHistory();
+      const c = getFieldCenter();
+      players.forEach(p => { p.x = c.x - (p.x - c.x); p.route?.points?.forEach(pt => pt.x = c.x - (pt.x - c.x)); });
+      render(); scheduleAutoSave(false); showToast('Flipped play');
+    };
     document.getElementById('floatingFlipBtn').onclick = () => document.getElementById('flipPlayBtn').click();
-    document.getElementById('floatingNotesBtn').onclick = document.getElementById('headerNotesToggleBtn').onclick = document.getElementById('mobileNotesToggleBtn').onclick = () => document.getElementById('coachingNotesDrawer').classList.toggle('hidden');
-    document.getElementById('closeNotesDrawerBtn').onclick = () => document.getElementById('coachingNotesDrawer').classList.add('hidden');
-    document.getElementById('saveNotesDrawerBtn').onclick = () => { setPlayNotes(document.getElementById('playNotesTextarea').value); saveCurrentPlay(false); document.getElementById('coachingNotesDrawer').classList.add('hidden'); };
-    document.getElementById('qbCardSelector').onchange = setupArmBandEditor;
-    document.querySelectorAll('.formation-btn').forEach(b => b.onclick = () => { loadFormation(b.dataset.formation); scheduleAutoSave(false); });
-    document.getElementById('def43Btn').onclick = () => loadDefense('4-3'); document.getElementById('def34Btn').onclick = () => loadDefense('3-4'); document.getElementById('def53Btn').onclick = () => loadDefense('5-3'); document.getElementById('def62Btn').onclick = () => loadDefense('6-2'); document.getElementById('defNickelBtn').onclick = () => loadDefense('nickel'); document.getElementById('defGoalLineBtn').onclick = () => loadDefense('goalline');
+    document.getElementById('runPlayBtn').onclick = startSimulation;
+    document.getElementById('mobileRunPlayBtn').onclick = startSimulation;
+    document.getElementById('resetPlayBtn').onclick = () => { stopSimulation(true); showToast('Reset play'); };
+    document.getElementById('themeTurfBtn').onclick = () => setFieldTheme('turf');
+    document.getElementById('themeChalkboardBtn').onclick = () => setFieldTheme('chalkboard');
 
+    // Quick O-Line Presets
+    document.getElementById('quickPassProBtn').onclick = () => applyQuickOLine('pass');
+    document.getElementById('quickRunBlockLeftBtn').onclick = () => applyQuickOLine('zone_l');
+    document.getElementById('quickRunBlockRightBtn').onclick = () => applyQuickOLine('zone_r');
+    document.getElementById('quickClearAllRoutesBtn').onclick = () => {
+      stopSimulation(true); saveHistory();
+      players.forEach(p => { p.route = null; });
+      scheduleAutoSave(false); render(); showToast('Cleared all routes');
+    };
+
+    // New Play Modal
+    function openNewPlayModal() {
+      populateFormationDropdowns();
+      document.getElementById('newPlayNameInput').value = '';
+      document.getElementById('newPlayNotesInput').value = '';
+      document.getElementById('newPlayModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('newPlayNameInput').focus(), 40);
+    }
+    document.getElementById('newPlayBtn').onclick = openNewPlayModal;
+    document.getElementById('sidebarNewPlayBtn').onclick = openNewPlayModal;
+    document.getElementById('cancelNewPlayBtn').onclick = document.getElementById('cancelNewPlayBtn2').onclick = () => document.getElementById('newPlayModal').classList.add('hidden');
+    document.getElementById('confirmNewPlayBtn').onclick = () => {
+      currentPlayId = 'play_' + Date.now();
+      currentPlayType = document.getElementById('newPlayTypeSelect').value || 'run';
+      updatePlayTypeUI();
+      setPlayNotes(document.getElementById('newPlayNotesInput').value || '');
+      loadFormation(document.getElementById('newPlayFormationSelect').value);
+      loadDefense(document.getElementById('newPlayDefenseSelect').value);
+      document.getElementById('activePlayNameHeader').textContent = document.getElementById('newPlayNameInput').value.trim() || 'New Play';
+      document.getElementById('newPlayModal').classList.add('hidden');
+      saveCurrentPlay(false);
+    };
+
+    // Save As Modal
+    function openSaveAsModal() {
+      populateFormationDropdowns();
+      document.getElementById('saveAsNameInput').value = (document.getElementById('activePlayNameHeader').textContent || 'Play') + ' Copy';
+      document.getElementById('saveAsTypeSelect').value = currentPlayType;
+      document.getElementById('saveAsFormationSelect').value = currentFormationKey;
+      document.getElementById('saveAsNotesInput').value = currentPlayNotes;
+      document.getElementById('saveAsFlipCheckbox').checked = false;
+      document.getElementById('saveAsModal').classList.remove('hidden');
+    }
+    document.getElementById('saveAsBtn').onclick = openSaveAsModal;
+    document.getElementById('cancelSaveAsBtn').onclick = document.getElementById('cancelSaveAsBtn2').onclick = () => document.getElementById('saveAsModal').classList.add('hidden');
+    document.getElementById('confirmSaveAsBtn').onclick = () => {
+      const name = document.getElementById('saveAsNameInput').value.trim() || 'Play Copy';
+      const formKey = document.getElementById('saveAsFormationSelect').value || currentFormationKey;
+      const flip = document.getElementById('saveAsFlipCheckbox').checked;
+      currentPlayType = document.getElementById('saveAsTypeSelect').value || currentPlayType;
+      updatePlayTypeUI();
+      setPlayNotes(document.getElementById('saveAsNotesInput').value || '');
+      if (flip) {
+        const c = getFieldCenter();
+        players.forEach(p => { p.x = c.x - (p.x - c.x); p.route?.points?.forEach(pt => pt.x = c.x - (pt.x - c.x)); });
+      }
+      currentPlayId = 'play_' + Date.now();
+      currentFormationKey = formKey; currentFormationName = getFormationName(formKey);
+      document.getElementById('activePlayNameHeader').textContent = name;
+      document.getElementById('saveAsModal').classList.add('hidden');
+      saveCurrentPlay(false); render();
+    };
+
+    // Save Custom Formation Modal
+    document.getElementById('saveAsFormationBtn').onclick = () => {
+      document.getElementById('newFormationNameInput').value = '';
+      document.getElementById('saveFormationModal').classList.remove('hidden');
+    };
+    document.getElementById('cancelSaveFormationBtn').onclick = document.getElementById('cancelSaveFormationBtn2').onclick = () => document.getElementById('saveFormationModal').classList.add('hidden');
+    document.getElementById('confirmSaveFormationBtn').onclick = () => {
+      const name = document.getElementById('newFormationNameInput').value.trim();
+      if (!name) { showToast('Enter a formation name.'); return; }
+      const c = getFieldCenter();
+      const offPlayers = players.filter(p => p.type === 'offense').map(p => ({ id: p.id, label: p.label, role: p.role, type: 'offense', isLine: !!p.isLine, x: Math.round(p.x - c.x), y: Math.round(p.y - c.y) }));
+      const key = 'custom_' + Date.now();
+      const custom = loadCustomFormations();
+      custom[key] = { name, players: offPlayers };
+      saveCustomFormations(custom);
+      populateFormationDropdowns(); renderCustomFormations(); pushPlaybookToCloud(true);
+      document.getElementById('saveFormationModal').classList.add('hidden');
+      showToast(`Saved formation "${name}"`);
+    };
+
+    // JSON Backup & Import
+    function downloadJsonBackup() {
+      saveCurrentPlay(true);
+      const data = {
+        version: '9.1', exportedAt: new Date().toISOString(), teamName: activeTeamName,
+        plays: loadSavedPlays(), customFormations: loadCustomFormations(), armbandCards: loadArmBandSlots()
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${(activeTeamName || 'playmaker').toLowerCase().replace(/[^a-z0-9]+/g, '_')}_playbook.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('Playbook backup downloaded');
+    }
+    document.getElementById('backupJsonBtn').onclick = downloadJsonBackup;
+    document.getElementById('openJsonBtn').onclick = () => document.getElementById('jsonFileInput').click();
+    document.getElementById('jsonFileInput').onchange = (e) => {
+      const file = e.target.files?.[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed.plays)) throw new Error('Invalid playbook JSON');
+          pendingImportData = parsed;
+          document.getElementById('jsonImportStatsText').textContent = `Found ${parsed.plays.length} plays and ${Object.keys(parsed.customFormations || {}).length} custom formations.`;
+          document.getElementById('jsonImportModal').classList.remove('hidden');
+        } catch (err) { showToast('Invalid JSON playbook file.'); }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    };
+    document.getElementById('cancelJsonImportBtn').onclick = () => { pendingImportData = null; document.getElementById('jsonImportModal').classList.add('hidden'); };
+    document.getElementById('confirmMergeJsonBtn').onclick = () => {
+      if (!pendingImportData) return;
+      const cur = loadSavedPlays();
+      const existingIds = new Set(cur.map(p => p.id));
+      const merged = [...cur, ...pendingImportData.plays.map(p => existingIds.has(p.id) ? { ...p, id: 'play_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) } : p)];
+      savePlaysToStorage(merged);
+      if (pendingImportData.customFormations) saveCustomFormations({ ...loadCustomFormations(), ...pendingImportData.customFormations });
+      populateFormationDropdowns(); renderCustomFormations(); refreshSavedPlaysList(); setupArmBandEditor(); pushPlaybookToCloud(true);
+      document.getElementById('jsonImportModal').classList.add('hidden'); pendingImportData = null;
+      showToast('Merged playbook!');
+    };
+    document.getElementById('confirmReplaceJsonBtn').onclick = () => {
+      if (!pendingImportData) return;
+      savePlaysToStorage(pendingImportData.plays.length ? pendingImportData.plays : getDefaultPlays());
+      if (pendingImportData.customFormations) saveCustomFormations(pendingImportData.customFormations);
+      if (Array.isArray(pendingImportData.armbandCards) && pendingImportData.armbandCards.length === 8) saveArmBandSlots(pendingImportData.armbandCards);
+      populateFormationDropdowns(); renderCustomFormations(); refreshSavedPlaysList(); setupArmBandEditor();
+      loadPlayIntoEditor(loadSavedPlays()[0], true); pushPlaybookToCloud(true);
+      document.getElementById('jsonImportModal').classList.add('hidden'); pendingImportData = null;
+      showToast('Replaced playbook!');
+    };
+
+    // Print Controls
+    document.getElementById('printPlaybookBtn').onclick = () => openPrintModal('formation');
+    document.getElementById('printArmBandDirectBtn').onclick = () => openPrintModal('armband');
+    document.getElementById('confirmPrintBtn').onclick = () => window.print();
+    document.getElementById('closePrintModalBtn').onclick = () => document.getElementById('printModal').classList.add('hidden');
+    ['printScopeSelect', 'printFormationSelect', 'printOrientationSelect', 'printLayoutSelect', 'printThemeSelect'].forEach(id => {
+      document.getElementById(id)?.addEventListener('change', renderPrintPreview);
+    });
+
+    // Formation Filter, Preset Formations & Defenses
+    document.getElementById('formationFilterSelect').onchange = (e) => { activeFormationFilter = e.target.value; refreshSavedPlaysList(); };
+    document.getElementById('showAllPlaysBtn').onclick = () => {
+      activeFormationFilter = 'ALL';
+      document.getElementById('formationFilterSelect').value = 'ALL';
+      refreshSavedPlaysList();
+    };
+    document.querySelectorAll('.formation-btn').forEach(b => {
+      b.onclick = () => { loadFormation(b.dataset.formation); scheduleAutoSave(false); };
+      bindFormationDropTarget(b, b.dataset.formation);
+    });
+    document.getElementById('def43Btn').onclick = () => loadDefense('4-3');
+    document.getElementById('def34Btn').onclick = () => loadDefense('3-4');
+    document.getElementById('def53Btn').onclick = () => loadDefense('5-3');
+    document.getElementById('def62Btn').onclick = () => loadDefense('6-2');
+    document.getElementById('defNickelBtn').onclick = () => loadDefense('nickel');
+    document.getElementById('defGoalLineBtn').onclick = () => loadDefense('goalline');
+
+    // Floating Controls & Zoom
+    document.getElementById('floatingUndoBtn').onclick = () => {
+      if (historyStack.length) { players = JSON.parse(historyStack.pop()); scheduleAutoSave(false); render(); showToast('Undo'); }
+    };
+    document.getElementById('floatingZoomInBtn').onclick = () => zoomCanvas(1.15);
+    document.getElementById('floatingZoomOutBtn').onclick = () => zoomCanvas(0.85);
+    document.getElementById('floatingZoomResetBtn').onclick = resetZoom;
+
+    // Coaching Notes Drawer
+    const toggleNotesDrawer = () => {
+      const d = document.getElementById('coachingNotesDrawer');
+      d.classList.toggle('hidden');
+      if (!d.classList.contains('hidden')) updateNotesIndicators();
+    };
+    document.getElementById('floatingNotesBtn').onclick = toggleNotesDrawer;
+    document.getElementById('headerNotesToggleBtn').onclick = toggleNotesDrawer;
+    document.getElementById('mobileNotesToggleBtn').onclick = toggleNotesDrawer;
+    document.getElementById('closeNotesDrawerBtn').onclick = () => document.getElementById('coachingNotesDrawer').classList.add('hidden');
+    document.getElementById('playNotesTextarea').oninput = updateNotesIndicators;
+    document.getElementById('clearNotesBtn').onclick = () => { document.getElementById('playNotesTextarea').value = ''; updateNotesIndicators(); };
+    document.getElementById('saveNotesDrawerBtn').onclick = () => { setPlayNotes(document.getElementById('playNotesTextarea').value); saveCurrentPlay(false); document.getElementById('coachingNotesDrawer').classList.add('hidden'); };
+
+    // Player Inspector & 1-Tap Route Tree
+    document.getElementById('inspRoleInput').oninput = (e) => {
+      if (!selectedPlayer) return;
+      selectedPlayer.label = e.target.value.toUpperCase();
+      document.getElementById('inspRoleTag').textContent = selectedPlayer.label;
+      document.getElementById('quickRoutePlayerBadge').textContent = selectedPlayer.label;
+      render(); scheduleAutoSave(false);
+    };
+    document.getElementById('closeInspectorBtn').onclick = () => { selectedPlayer = null; updateInspector(); render(); };
+    document.getElementById('inspClearRouteBtn').onclick = () => {
+      if (!selectedPlayer) return;
+      saveHistory(); selectedPlayer.route = null; scheduleAutoSave(false); render();
+    };
+    document.getElementById('inspOpenQuickRoutesBtn').onclick = () => {
+      document.getElementById('mobileInspectorSheet').classList.add('hidden');
+      document.getElementById('mobileRouteSheet').classList.remove('hidden');
+    };
+    document.getElementById('mobileRouteTreeBtn').onclick = () => {
+      if (!selectedPlayer) { showToast('Tap a player on the field first.'); return; }
+      document.getElementById('mobileInspectorSheet').classList.add('hidden');
+      document.getElementById('mobileRouteSheet').classList.toggle('hidden');
+    };
+    document.getElementById('closeQuickRouteBtn').onclick = () => document.getElementById('mobileRouteSheet').classList.add('hidden');
+    document.getElementById('sheetClearRouteBtn').onclick = () => {
+      if (!selectedPlayer) return;
+      saveHistory(); selectedPlayer.route = null; scheduleAutoSave(false); render();
+    };
+    document.querySelectorAll('.quick-route-chip').forEach(btn => btn.onclick = () => applyQuickRoutePreset(btn.dataset.quick));
+
+    // Arm Band Controls
+    document.getElementById('qbCardSelector').onchange = setupArmBandEditor;
+    document.getElementById('qbFormationFilterSelect').onchange = setupArmBandEditor;
+    document.getElementById('clearArmBandBtn').onclick = () => {
+      const idx = parseInt(document.getElementById('qbCardSelector').value, 10) || 0;
+      const srcIdx = [2, 3, 6, 7].includes(idx) ? 2 : 0;
+      const ab = loadArmBandSlots();
+      ab[srcIdx] = Array(12).fill(null);
+      syncArmBandCards(ab); saveArmBandSlots(ab); setupArmBandEditor(); pushPlaybookToCloud(true);
+      showToast('Cleared card set');
+    };
+    document.getElementById('autoFillArmBandBtn').onclick = () => {
+      const idx = parseInt(document.getElementById('qbCardSelector').value, 10) || 0;
+      const srcIdx = [2, 3, 6, 7].includes(idx) ? 2 : 0;
+      const formFilter = document.getElementById('qbFormationFilterSelect').value || 'ALL';
+      const all = loadSavedPlays();
+      const pool = formFilter === 'ALL' ? all : all.filter(p => p.formationKey === formFilter);
+      const ab = loadArmBandSlots();
+      ab[srcIdx] = Array(12).fill(null).map((_, i) => pool[i] ? { playId: pool[i].id, name: pool[i].name, formation: resolvePlayFormationName(pool[i]), type: pool[i].type } : null);
+      syncArmBandCards(ab); saveArmBandSlots(ab); setupArmBandEditor(); pushPlaybookToCloud(true);
+      showToast('Filled card set');
+    };
+    document.getElementById('distributeArmBandBtn').onclick = () => {
+      const formFilter = document.getElementById('qbFormationFilterSelect').value || 'ALL';
+      const all = loadSavedPlays();
+      const pool = formFilter === 'ALL' ? all : all.filter(p => p.formationKey === formFilter);
+      const ab = loadArmBandSlots();
+      const toSlot = (p) => p ? { playId: p.id, name: p.name, formation: resolvePlayFormationName(p), type: p.type } : null;
+      ab[0] = Array(12).fill(null).map((_, i) => toSlot(pool[i]));
+      ab[2] = Array(12).fill(null).map((_, i) => toSlot(pool[i + 12]));
+      syncArmBandCards(ab); saveArmBandSlots(ab); setupArmBandEditor(); pushPlaybookToCloud(true);
+      showToast('Auto-distributed plays 1–24');
+    };
+
+    // Mobile Menu Actions
+    const closeMobMenu = () => document.getElementById('mobileMenuModal').classList.add('hidden');
+    document.getElementById('mobileMenuBtn').onclick = () => document.getElementById('mobileMenuModal').classList.remove('hidden');
+    document.getElementById('closeMobileMenuBtn').onclick = closeMobMenu;
+    document.getElementById('mobActionRename').onclick = () => { closeMobMenu(); openRenamePlayModal(currentPlayId); };
+    document.getElementById('mobActionNewPlay').onclick = () => { closeMobMenu(); openNewPlayModal(); };
+    document.getElementById('mobActionSaveAs').onclick = () => { closeMobMenu(); openSaveAsModal(); };
+    document.getElementById('mobActionFlip').onclick = () => { closeMobMenu(); document.getElementById('flipPlayBtn').click(); };
+    document.getElementById('mobActionPrint').onclick = () => { closeMobMenu(); openPrintModal('formation'); };
+    document.getElementById('mobActionArmBand').onclick = () => { closeMobMenu(); switchMainTab('armband'); };
+    document.getElementById('mobActionBackup').onclick = () => { closeMobMenu(); downloadJsonBackup(); };
+
+    // Init
     window.addEventListener('load', () => {
       populateFormationDropdowns();
+      renderCustomFormations();
       resizeCanvas();
       const plays = loadSavedPlays();
       if (plays.length) loadPlayIntoEditor(plays[0], true);
       setupArmBandEditor();
+      setActiveTool('select');
+      setFieldTheme('turf');
       initSquadOpExFirebase();
     });
   </script>
