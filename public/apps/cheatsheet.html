@@ -20,7 +20,6 @@
     .toolbar-left, .toolbar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .btn { border: none; padding: 6px 10px; border-radius: 6px; font-weight: 700; font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
     .btn-pm { background: #10b981; color: #052e16; }
-    .btn-ai { background: #a855f7; color: #fff; }
     .btn-backup { background: #0ea5e9; color: #fff; }
     .btn-print { background: #22c55e; color: #052e16; font-weight: 800; }
     .btn-subtle { background: rgba(255,255,255,0.15); color: #f1f5f9; }
@@ -77,7 +76,6 @@
     </div>
   </div>
 
-  <!-- Formation & Ready/Taught Play Selector Modal -->
   <div id="playmakerModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-header">
@@ -120,8 +118,10 @@
     const activeOrgId = params.get("orgId") || null;
     const activeTeamId = params.get("teamId") || null;
     const SCOPE_KEY = `${activeOrgId || "local"}_${activeTeamId || "org"}`;
+    const STORAGE_KEY = `squadopex_cs_${SCOPE_KEY}`;
+    const clientSessionId = "cs_" + Math.random().toString(36).slice(2);
 
-    let currentUser = null, canSaveToCloud = false, unsubCs = null, unsubPm = null;
+    let currentUser = null, canSaveToCloud = false, unsubCs = null, unsubPm = null, activeListenerScope = "";
     let playmakerPlays = [], armbandMap = {};
     let sheetData = {
       headerTitle: "Game-Day Call Sheet",
@@ -138,11 +138,10 @@
     const fam = (t) => t === "pass" ? "t-ps" : t === "rpo" || t === "screen" ? "t-dr" : "t-in";
 
     function loadLocalCache() {
-      try { const r = localStorage.getItem(`squadopex_cs_${SCOPE_KEY}`); if (r) sheetData = { ...sheetData, ...JSON.parse(r) }; } catch (e) {}
+      sheetData = { ...sheetData, readyPlayIds: [], masterPlays: [] };
+      try { const r = localStorage.getItem(STORAGE_KEY); if (r) sheetData = { ...sheetData, ...JSON.parse(r) }; } catch (e) {}
     }
-    function saveLocalCache() {
-      try { localStorage.setItem(`squadopex_cs_${SCOPE_KEY}`, JSON.stringify(sheetData)); } catch (e) {}
-    }
+    function saveLocalCache() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(sheetData)); } catch (e) {} }
 
     function ingestPlaymaker(raw) {
       const d = raw?.data || raw || {};
@@ -167,13 +166,13 @@
       sel.value = forms.includes(prev) ? prev : "ALL";
     }
 
-    function toggleReadyPlay(playId, checked) {
+    window.toggleReadyPlay = (playId, checked) => {
       const set = new Set(sheetData.readyPlayIds || []);
       if (checked) set.add(playId); else set.delete(playId);
       sheetData.readyPlayIds = [...set];
       saveLocalCache();
       pushCallSheet();
-    }
+    };
 
     function rebuildFromReady(silent = false) {
       const readySet = new Set(sheetData.readyPlayIds || []);
@@ -231,7 +230,7 @@
 
     async function pushCallSheet() {
       if (!canSaveToCloud || !currentUser || !activeOrgId) return;
-      await getScopeRef().collection("apps").doc(APP_KEY).set({ data: sheetData, updatedBy: currentUser.uid, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      await getScopeRef().collection("apps").doc(APP_KEY).set({ data: sheetData, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
     }
 
     function openPmModal() { populateFormationSelect(); renderPmModalList(); document.getElementById("playmakerModal").classList.add("open"); }
@@ -253,19 +252,23 @@
 
     auth.onAuthStateChanged(async (user) => {
       currentUser = user;
-      if (unsubCs) unsubCs(); if (unsubPm) unsubPm();
+      if (unsubCs) { unsubCs(); unsubCs = null; }
+      if (unsubPm) { unsubPm(); unsubPm = null; }
       if (!user || !activeOrgId) { document.getElementById("statusDot").className = "status-dot readonly"; document.getElementById("statusText").textContent = "View Only"; return; }
       const org = await db.collection("organizations").doc(activeOrgId).get();
       const tier = (org.data()?.tier || "free").toLowerCase();
       canSaveToCloud = tier === "single_team" || tier === "organization";
+      activeListenerScope = SCOPE_KEY;
       document.getElementById("statusDot").className = canSaveToCloud ? "status-dot connected" : "status-dot readonly";
       document.getElementById("statusText").textContent = canSaveToCloud ? "Team Synced" : "Free Tier (No Save)";
 
       const scope = getScopeRef();
-      unsubPm = scope.collection("apps").doc(PLAYMAKER_KEY).onSnapshot((s) => { if (s.exists) ingestPlaymaker(s.data()); });
+      unsubPm = scope.collection("apps").doc(PLAYMAKER_KEY).onSnapshot((s) => { if (activeListenerScope === SCOPE_KEY && s.exists) ingestPlaymaker(s.data()); });
       unsubCs = scope.collection("apps").doc(APP_KEY).onSnapshot((s) => {
-        if (!s.exists) return;
-        sheetData = { ...sheetData, ...(s.data().data || {}) };
+        if (activeListenerScope !== SCOPE_KEY || !s.exists) return;
+        const wrap = s.data();
+        if (wrap.updatedBySession === clientSessionId) return;
+        sheetData = { ...sheetData, ...(wrap.data || {}) };
         saveLocalCache();
         renderSheet();
       });
