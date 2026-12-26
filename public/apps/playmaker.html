@@ -19,7 +19,7 @@
 <body class="bg-slate-950 text-slate-100 h-screen w-screen overflow-hidden flex flex-col">
   <header class="min-h-14 bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30">
     <div class="flex items-center gap-2 min-w-0">
-      <button id="toggleSidebarBtn" class="lg:hidden w-8 h-8 rounded-lg bg-slate-800 text-slate-200"><i class="fa-solid fa-bars"></i></button>
+      <button id="toggleSidebarBtn" type="button" class="lg:hidden w-8 h-8 rounded-lg bg-slate-800 text-slate-200"><i class="fa-solid fa-bars"></i></button>
       <div class="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white shrink-0"><i class="fa-solid fa-football"></i></div>
       <div class="min-w-0">
         <div class="flex items-center gap-2">
@@ -31,19 +31,19 @@
     </div>
 
     <div class="flex items-center gap-1.5 flex-wrap">
-      <button id="openAiBuildBtn" class="px-2.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-wand-magic-sparkles"></i><span>AI Build Play</span></button>
-      <button id="newPlayBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold">+ New</button>
-      <button id="savePlayBtn" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Save</button>
-      <button id="flipPlayBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold">Flip</button>
-      <button id="backupBtn" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">☁ Backup</button>
+      <button id="openAiBuildBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-1.5"><i class="fa-solid fa-wand-magic-sparkles"></i><span>AI Build Play</span></button>
+      <button id="newPlayBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold">+ New</button>
+      <button id="savePlayBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Save</button>
+      <button id="flipPlayBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold">Flip</button>
+      <button id="backupBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">☁ Backup</button>
     </div>
   </header>
 
   <div class="flex-1 flex overflow-hidden relative">
     <aside id="sidebar" class="w-72 bg-slate-900 border-r border-slate-800 p-3 space-y-4 overflow-y-auto shrink-0 absolute lg:static inset-y-0 left-0 z-40 -translate-x-full lg:translate-x-0 transition-transform">
       <div>
-        <label class="text-[10px] font-bold uppercase text-slate-400">Formation</label>
-        <select id="formationSelect" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+        <label class="text-[10px] font-bold uppercase text-slate-400">Formation Filter</label>
+        <select id="formationFilterSelect" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
       </div>
       <div>
         <div class="text-[10px] font-bold uppercase text-slate-400 mb-1.5">Team Plays</div>
@@ -58,16 +58,16 @@
     <main class="flex-1 flex flex-col bg-slate-950 relative overflow-hidden">
       <div class="h-11 bg-slate-900/90 border-b border-slate-800 px-3 flex items-center justify-between gap-2 overflow-x-auto text-xs">
         <div class="flex items-center gap-1">
-          <button data-tool="select" class="tool-btn px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">Move</button>
-          <button data-tool="route" class="tool-btn px-2.5 py-1 rounded bg-slate-800 text-amber-300 font-bold">Route</button>
-          <button data-tool="block" class="tool-btn px-2.5 py-1 rounded bg-slate-800 text-sky-300 font-bold">Block</button>
-          <button data-tool="carrier" class="tool-btn px-2.5 py-1 rounded bg-slate-800 text-yellow-300 font-bold">Carrier</button>
-          <button data-tool="motion_route" class="tool-btn px-2.5 py-1 rounded bg-slate-800 text-fuchsia-300 font-bold">Mot Route</button>
-          <button data-tool="erase" class="tool-btn px-2.5 py-1 rounded bg-slate-800 text-red-300 font-bold">Erase</button>
+          <button type="button" data-tool="select" class="tool-btn px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">Move</button>
+          <button type="button" data-tool="route" class="tool-btn px-2.5 py-1 rounded bg-slate-800 text-amber-300 font-bold">Route</button>
+          <button type="button" data-tool="block" class="tool-btn px-2.5 py-1 rounded bg-slate-800 text-sky-300 font-bold">Block</button>
+          <button type="button" data-tool="carrier" class="tool-btn px-2.5 py-1 rounded bg-slate-800 text-yellow-300 font-bold">Carrier</button>
+          <button type="button" data-tool="motion_route" class="tool-btn px-2.5 py-1 rounded bg-slate-800 text-fuchsia-300 font-bold">Mot Route</button>
+          <button type="button" data-tool="erase" class="tool-btn px-2.5 py-1 rounded bg-slate-800 text-red-300 font-bold">Erase</button>
         </div>
         <div class="flex items-center gap-1.5">
-          <button id="runSimBtn" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">▶ Run</button>
-          <button id="resetSimBtn" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300 font-bold">Reset</button>
+          <button id="runSimBtn" type="button" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">▶ Run</button>
+          <button id="resetSimBtn" type="button" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300 font-bold">Reset</button>
         </div>
       </div>
       <div class="flex-1 relative">
@@ -81,10 +81,10 @@
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 space-y-3.5">
       <div class="flex items-center justify-between border-b border-slate-800 pb-2">
         <h3 class="font-chalk text-base font-bold text-white">AI PLAY BUILDER — DESCRIBE, REVIEW &amp; SAVE</h3>
-        <button id="closeAiBuildBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        <button id="closeAiBuildBtn" type="button" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">What is this play?</label>
+        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Play Description / Comments</label>
         <textarea id="aiDescInput" rows="3" placeholder="e.g. Trips Right, WR1 runs a 12-yd dig, TE runs a corner, RB blocks edge..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs text-white"></textarea>
       </div>
       <div>
@@ -103,8 +103,8 @@
       </div>
       <div id="aiStatusText" class="text-xs text-amber-300 min-h-[1rem]"></div>
       <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-800">
-        <button id="aiGenerateBtn" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold">1. Populate &amp; Review on Canvas</button>
-        <button id="aiSaveBtn" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">2. Save to Playbook</button>
+        <button id="aiGenerateBtn" type="button" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold">1. Populate &amp; Review on Canvas</button>
+        <button id="aiSaveBtn" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">2. Save to Playbook</button>
       </div>
     </div>
   </div>
@@ -128,7 +128,6 @@
     const activeTeamId = params.get("teamId") || null;
     const SCOPE_KEY = `${activeOrgId || "local"}_${activeTeamId || "org"}`;
     const STORAGE_KEY = `squadopex_pm_${SCOPE_KEY}`;
-
     document.getElementById("scopeBadge").textContent = activeTeamId ? `Team: ${activeTeamId.slice(0, 6)}` : "Org Scope";
 
     const FORMATIONS = {
@@ -137,23 +136,25 @@
       spread_2x2: { name: "Spread 2x2", coords: [[0,15,"C"],[-44,15,"LG"],[44,15,"RG"],[-88,15,"LT"],[88,15,"RT"],[-230,15,"X"],[-155,28,"H"],[155,28,"Y"],[230,15,"Z"],[0,68,"QB"],[48,68,"RB"]] }
     };
 
-    let currentUser = null, canSaveToCloud = false, unsubDoc = null;
+    let currentUser = null, canSaveToCloud = false, unsubDoc = null, activeListenerScope = "";
     let currentFormKey = "single_wing_beast", currentPlayId = "play_1", activeTool = "select";
     let players = [], plays = [], armbandCards = Array(8).fill(null).map(() => ({ slots: Array(12).fill(null) }));
     let selectedPlayer = null, isDragging = false, isDrawing = false, drawPts = [], simT = 0, simRaf = null;
+    const clientSessionId = "pm_" + Math.random().toString(36).slice(2);
 
     const canvas = document.getElementById("fieldCanvas"), ctx = canvas.getContext("2d");
-    const getScopeRef = () => activeOrgId ? (activeTeamId ? db.collection("organizations").doc(activeOrgId).collection("teams").doc(activeTeamId) : db.collection("organizations").doc(activeOrgId)) : null;
+    const getScopeRef = () => activeOrgId
+      ? (activeTeamId ? db.collection("organizations").doc(activeOrgId).collection("teams").doc(activeTeamId) : db.collection("organizations").doc(activeOrgId))
+      : null;
 
     function buildPlayersFromForm(key, existing = null) {
       const f = FORMATIONS[key] || FORMATIONS.single_wing_beast;
-      return f.coords.map(([x, y, label], idx) => {
-        const prev = existing?.[idx];
-        return { id: prev?.id || `p_${idx}`, label, x, y, route: prev?.route || null };
-      });
+      return f.coords.map(([x, y, label], idx) => ({ id: existing?.[idx]?.id || `p_${idx}`, label, x, y, route: existing?.[idx]?.route || null }));
     }
 
     function loadLocal() {
+      plays = [];
+      armbandCards = Array(8).fill(null).map(() => ({ slots: Array(12).fill(null) }));
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
@@ -162,18 +163,16 @@
           if (Array.isArray(d.armbandCards)) armbandCards = d.armbandCards;
         }
       } catch (e) {}
-      if (!plays.length) plays = [{ id: "play_1", name: "Beast - Tank Wedge Right", formationKey: "single_wing_beast", type: "run", players: buildPlayersFromForm("single_wing_beast") }];
+      if (!plays.length) plays = [{ id: "play_1", name: "Beast - Tank Wedge Right", formationKey: "single_wing_beast", formationName: FORMATIONS.single_wing_beast.name, type: "run", players: buildPlayersFromForm("single_wing_beast") }];
       loadPlay(plays[0]);
     }
 
-    function saveLocal() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ plays, armbandCards })); } catch (e) {}
-    }
+    function saveLocal() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ plays, armbandCards })); } catch (e) {} }
 
     function loadPlay(p) {
       currentPlayId = p.id;
       currentFormKey = p.formationKey || "single_wing_beast";
-      document.getElementById("formationSelect").value = currentFormKey;
+      document.getElementById("formationFilterSelect").value = currentFormKey;
       document.getElementById("activePlayNameInput").value = p.name;
       players = (p.players || []).map((x) => ({ ...x, route: x.route ? { ...x.route, points: x.route.points.map((pt) => ({ ...pt })) } : null }));
       renderLists();
@@ -197,16 +196,20 @@
       await getScopeRef().collection("apps").doc(APP_KEY).set({
         data: { plays, armbandCards, updatedAt: Date.now() },
         updatedBy: currentUser.uid,
+        updatedBySession: clientSessionId,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
     }
 
     function renderLists() {
-      const fSel = document.getElementById("formationSelect");
+      const fSel = document.getElementById("formationFilterSelect");
+      const prevForm = fSel.value || currentFormKey;
       fSel.innerHTML = Object.entries(FORMATIONS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("");
-      fSel.value = currentFormKey;
+      fSel.value = FORMATIONS[prevForm] ? prevForm : currentFormKey;
 
-      document.getElementById("playsList").innerHTML = plays.map((p) => `<button onclick="loadPlayById('${p.id}')" class="w-full text-left px-2.5 py-2 rounded-lg text-xs font-bold ${p.id === currentPlayId ? "bg-emerald-950 border border-emerald-500 text-emerald-300" : "bg-slate-800 text-slate-200"}">${p.name}</button>`).join("");
+      const filteredPlays = plays.filter((p) => (p.formationKey || "single_wing_beast") === fSel.value);
+      const listToShow = filteredPlays.length ? filteredPlays : plays;
+      document.getElementById("playsList").innerHTML = listToShow.map((p) => `<button type="button" onclick="loadPlayById('${p.id}')" class="w-full text-left px-2.5 py-2 rounded-lg text-xs font-bold ${p.id === currentPlayId ? "bg-emerald-950 border border-emerald-500 text-emerald-300" : "bg-slate-800 text-slate-200"}">${p.name}</button>`).join("");
 
       const slots = armbandCards[0]?.slots || Array(12).fill(null);
       document.getElementById("armbandList").innerHTML = slots.map((s, i) => `<div class="flex items-center gap-1 text-[10px]"><span class="w-4 text-amber-400 font-bold">${i + 1}</span><select onchange="assignArmband(${i},this.value)" class="flex-1 bg-slate-950 border border-slate-700 rounded px-1 py-0.5 text-white"><option value="">--</option>${plays.map((p) => `<option value="${p.id}" ${s?.playId === p.id ? "selected" : ""}>${p.name}</option>`).join("")}</select></div>`).join("");
@@ -217,7 +220,6 @@
 
     function resize() { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight; render(); }
     window.addEventListener("resize", resize);
-
     function toWorld(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) - canvas.width / 2, y: (e.clientY - r.top) - canvas.height * 0.62 }; }
 
     function render() {
@@ -255,7 +257,7 @@
     window.addEventListener("mouseup", () => { isDragging = false; isDrawing = false; });
 
     document.querySelectorAll(".tool-btn").forEach((b) => b.onclick = () => { activeTool = b.dataset.tool; document.querySelectorAll(".tool-btn").forEach((x) => x.className = "tool-btn px-2.5 py-1 rounded bg-slate-800 text-slate-300 font-bold"); b.className = "tool-btn px-2.5 py-1 rounded bg-emerald-600 text-white font-bold"; });
-    document.getElementById("formationSelect").onchange = (e) => { currentFormKey = e.target.value; players = buildPlayersFromForm(currentFormKey); render(); };
+    document.getElementById("formationFilterSelect").onchange = (e) => { currentFormKey = e.target.value; players = buildPlayersFromForm(currentFormKey); renderLists(); render(); };
     document.getElementById("newPlayBtn").onclick = () => { currentPlayId = "play_" + Date.now(); document.getElementById("activePlayNameInput").value = "New Play"; players = buildPlayersFromForm(currentFormKey); snapshotCurrentPlay(false); };
     document.getElementById("savePlayBtn").onclick = () => snapshotCurrentPlay(false);
     document.getElementById("flipPlayBtn").onclick = () => { players.forEach((p) => { p.x = -p.x; p.route?.points?.forEach((pt) => pt.x = -pt.x); }); render(); };
@@ -264,7 +266,6 @@
     document.getElementById("runSimBtn").onclick = () => { simT = 0; const step = () => { simT += 0.03; render(); if (simT < 1) simRaf = requestAnimationFrame(step); }; step(); };
     document.getElementById("resetSimBtn").onclick = () => { cancelAnimationFrame(simRaf); simT = 0; render(); };
 
-    // AI Build Play Pop-Out
     document.getElementById("openAiBuildBtn").onclick = () => {
       const sel = document.getElementById("aiFormSelect");
       sel.innerHTML = Object.entries(FORMATIONS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("");
@@ -279,8 +280,50 @@
       st.textContent = "Building play with Gemini...";
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: `Return ONLY JSON {"name":"...","type":"run|pass|rpo|screen","players":[{"id":"p0","label":"C","x":0,"y":15,"route":{"type":"block","points":[{"x":0,"y":15},{"x":0,"y":-15}]}}]}} for: ${desc}` }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } })
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: `Build a football play JSON for: ${desc}` }] }],
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: "OBJECT",
+                properties: {
+                  name: { type: "STRING" },
+                  type: { type: "STRING" },
+                  players: {
+                    type: "ARRAY",
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        id: { type: "STRING" },
+                        label: { type: "STRING" },
+                        x: { type: "NUMBER" },
+                        y: { type: "NUMBER" },
+                        route: {
+                          type: "OBJECT",
+                          properties: {
+                            type: { type: "STRING" },
+                            points: {
+                              type: "ARRAY",
+                              items: {
+                                type: "OBJECT",
+                                properties: { x: { type: "NUMBER" }, y: { type: "NUMBER" } },
+                                required: ["x", "y"]
+                              }
+                            }
+                          }
+                        }
+                      },
+                      required: ["id", "label", "x", "y"]
+                    }
+                  }
+                },
+                required: ["name", "players"]
+              }
+            }
+          })
         });
         const data = JSON.parse((await res.json()).candidates[0].content.parts[0].text);
         currentFormKey = document.getElementById("aiFormSelect").value;
@@ -303,15 +346,25 @@
 
     auth.onAuthStateChanged(async (user) => {
       currentUser = user;
-      if (unsubDoc) unsubDoc();
+      if (unsubDoc) { unsubDoc(); unsubDoc = null; }
       if (!user || !activeOrgId) return;
       const org = await db.collection("organizations").doc(activeOrgId).get();
       const tier = (org.data()?.tier || "free").toLowerCase();
       canSaveToCloud = tier === "single_team" || tier === "organization";
+      activeListenerScope = SCOPE_KEY;
+
       unsubDoc = getScopeRef().collection("apps").doc(APP_KEY).onSnapshot((snap) => {
-        if (!snap.exists || isDragging || isDrawing) return;
-        const d = snap.data().data;
-        if (Array.isArray(d?.plays) && d.plays.length) { plays = d.plays; armbandCards = d.armbandCards || armbandCards; saveLocal(); renderLists(); }
+        if (activeListenerScope !== SCOPE_KEY || isDragging || isDrawing) return;
+        if (!snap.exists) return;
+        const wrap = snap.data();
+        if (wrap.updatedBySession === clientSessionId) return;
+        const d = wrap.data || {};
+        if (Array.isArray(d.plays) && d.plays.length) {
+          plays = d.plays;
+          armbandCards = d.armbandCards || armbandCards;
+          saveLocal();
+          loadPlay(plays.find((x) => x.id === currentPlayId) || plays[0]);
+        }
       });
     });
   </script>
