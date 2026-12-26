@@ -31,8 +31,7 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
-      allow write: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow read, write: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
     }
 
     match /organizations/{orgId} {
@@ -46,7 +45,7 @@ service cloud.firestore {
       allow delete: if isAdmin() || isOrgOwner(orgId);
 
       match /members/{uid} {
-        allow read: if isAdmin() || isMember(orgId);
+        allow read: if isAdmin() || isMember(orgId) || (isSignedIn() && request.auth.uid == uid);
         allow create, update: if isAdmin() || isOrgOwner(orgId)
           || (isSignedIn() && request.auth.uid == uid && request.resource.data.role != "owner");
         allow delete: if isAdmin() || isOrgOwner(orgId);
