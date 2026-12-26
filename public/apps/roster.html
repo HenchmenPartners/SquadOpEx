@@ -1,327 +1,70 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Roster &amp; Depth Chart — SquadOpEx</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-    @media print {
-      body { background: #ffffff !important; color: #000000 !important; margin: 0 !important; padding: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .no-print { display: none !important; }
-      main, section { padding: 0 !important; margin: 0 !important; display: block !important; width: 100% !important; }
-      .print-wrapper { padding: 0 !important; margin: 0 !important; box-shadow: none !important; background: transparent !important; }
-      .clipboard-card { border: none !important; box-shadow: none !important; margin: 0 auto !important; page-break-inside: avoid; }
-      .print-half-page { page-break-inside: avoid !important; break-inside: avoid !important; }
-      .print-page-break { page-break-after: always !important; break-after: page !important; }
-      #printTargetArea { display: none; }
-    }
-    #printTargetArea { display: none; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+    body { font-family: 'Inter', system-ui, sans-serif; }
     .roster-table th, .roster-table td { border: 1px solid #111827; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .field-grid-bg {
-      background-color: #15803d;
-      background-image: linear-gradient(rgba(255,255,255,0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.18) 1px, transparent 1px);
-      background-size: 24px 24px;
-    }
+    @media print { .no-print { display: none !important; } }
   </style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col">
-
-  <!-- TOP APP HEADER -->
-  <header class="no-print bg-slate-950 border-b border-slate-800 sticky top-0 z-30 shadow-xl">
-    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center space-x-3">
-        <div class="bg-gradient-to-tr from-blue-700 to-indigo-600 text-white p-2 rounded-xl font-black text-xl shadow-lg ring-1 ring-blue-400/30">🏈</div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-sm md:text-base font-extrabold tracking-tight text-white">SquadOpEx Roster</h1>
-            <span id="saveStatusBadge" class="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-medium">● Connecting...</span>
-          </div>
-          <p class="text-[11px] text-slate-400 hidden sm:block">Roster, Depth Charts, Drill Studio &amp; Practice Planner</p>
+  <header class="no-print bg-slate-950 border-b border-slate-800 sticky top-0 z-30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="bg-blue-600 text-white p-2 rounded-xl font-black text-base">🏈</div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-extrabold text-white">SquadOpEx Roster</h1>
+          <span id="saveStatusBadge" class="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-semibold">● Connecting...</span>
         </div>
-      </div>
-
-      <div class="flex items-center space-x-1.5 flex-wrap gap-y-1.5">
-        <div class="flex items-center bg-slate-800/80 rounded-lg p-0.5 border border-slate-700">
-          <button onclick="saveCloudBackup()" title="Save Cloud Backup Snapshot" class="hover:bg-slate-700 text-sky-300 px-2.5 py-1.5 rounded-md text-xs font-semibold transition">☁ Cloud Backup</button>
-          <button onclick="exportJSONData()" title="Download JSON backup" class="hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-md text-xs font-semibold transition">💾 Backup</button>
-          <label title="Load JSON file" class="hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer">
-            <span>📂 Load</span>
-            <input type="file" accept=".json" onchange="importJSONData(this.files[0])" class="hidden">
-          </label>
-          <button onclick="togglePasteImportModal()" class="hover:bg-slate-700 text-cyan-300 px-2.5 py-1.5 rounded-md text-xs font-semibold transition">📋 Bulk Paste</button>
-        </div>
-
-        <div class="flex items-center gap-1">
-          <button onclick="openPracticePrintModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-md transition">⏱️ Print Practice</button>
-          <button onclick="printRosterOverviewLetter()" class="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-md transition">📊 Roster</button>
-          <button onclick="printMasterChart1Page()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-md transition">📋 Master 2/Pg</button>
-          <button onclick="printAllPlayerCardsLetter()" class="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-md transition">🎴 Cards</button>
-          <button onclick="generateAndShowImage()" class="bg-teal-600 hover:bg-teal-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-md transition ml-1">📷 300 DPI</button>
-          <button onclick="triggerPrint()" class="bg-slate-100 hover:bg-white text-slate-900 px-3 py-1.5 rounded-lg text-xs font-black shadow-md transition">🖨️ Print</button>
-        </div>
+        <p id="scopeLabel" class="text-[11px] text-slate-400">Team Scope</p>
       </div>
     </div>
-
-    <div class="max-w-7xl mx-auto px-4 flex space-x-1 border-t border-slate-800 pt-1.5 overflow-x-auto text-xs font-medium no-scrollbar">
-      <button id="tab-drills" onclick="switchTab('drills')" class="py-2 px-3.5 rounded-t-lg transition-colors bg-emerald-600 text-white font-extrabold whitespace-nowrap">🎨 Drill Studio</button>
-      <button id="tab-practice" onclick="switchTab('practice')" class="py-2 px-3.5 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap">⏱️ Practice Plans</button>
-      <button id="tab-preferences" onclick="switchTab('preferences')" class="py-2 px-3 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap">📊 Roster Overview</button>
-      <button id="tab-rostersheet" onclick="switchTab('rostersheet')" class="py-2 px-3 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap">📑 Game Participation</button>
-      <button id="tab-master" onclick="switchTab('master')" class="py-2 px-3 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap">📋 Master 4-in-1</button>
-      <button id="tab-offense" onclick="switchTab('offense')" class="py-2 px-3 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap">🏈 Offense Depth</button>
-      <button id="tab-defense" onclick="switchTab('defense')" class="py-2 px-3 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap">🛡️ Defense Depth</button>
-      <button id="tab-kickoff" onclick="switchTab('kickoff')" class="py-2 px-3 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap">🚀 Kickoff</button>
-      <button id="tab-kickreturn" onclick="switchTab('kickreturn')" class="py-2 px-3 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap">⚡ Kick Return</button>
-      <button id="tab-puntreturn" onclick="switchTab('puntreturn')" class="py-2 px-3 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap">🎯 Punt Return</button>
-      <button id="tab-punt" onclick="switchTab('punt')" class="py-2 px-3 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap">👟 Punt Team</button>
-      <button id="tab-playercards" onclick="switchTab('playercards')" class="py-2 px-3 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap">🎴 Player Cards</button>
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button onclick="sortRosterByNumber()" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700">🔢 Sort #</button>
+      <button onclick="toggleRosterEditor()" class="bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-lg text-xs font-bold">✏️ Edit Roster</button>
+      <button onclick="saveCloudBackup()" class="bg-sky-600 hover:bg-sky-500 px-2.5 py-1.5 rounded-lg text-xs font-bold">☁ Backup</button>
+      <button onclick="exportJSONData()" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700">💾 JSON</button>
+      <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-lg text-xs font-black">🖨️ Print</button>
     </div>
   </header>
 
-  <!-- DRILL STUDIO CONTAINER -->
-  <div id="drillStudioContainer" class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
-    <aside class="no-print lg:col-span-4 bg-slate-800/90 border border-slate-700 rounded-2xl p-4 shadow-xl flex flex-col h-[780px]">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-700">
-        <div>
-          <h2 class="text-sm font-black uppercase tracking-wider text-emerald-400">📚 Drill Directory</h2>
-          <span class="text-[11px] text-slate-400">Click drill to view &amp; sketch</span>
-        </div>
-        <button onclick="createNewDrill()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg shadow">+ New Drill</button>
-      </div>
-      <div class="pt-3 pb-2 space-y-2">
-        <input type="text" id="drillSearchInput" oninput="filterDrillList()" placeholder="🔍 Search drill name, group..." class="w-full bg-slate-900 border border-slate-700 text-xs rounded-lg p-2 text-white outline-none">
-        <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1 text-[10px]">
-          <button onclick="setDrillFilter('ALL')" class="drill-cat-filter px-2 py-0.5 rounded-full bg-emerald-600 text-white font-bold whitespace-nowrap" data-cat="ALL">All</button>
-          <button onclick="setDrillFilter('Tackling')" class="drill-cat-filter px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-bold whitespace-nowrap" data-cat="Tackling">Tackling</button>
-          <button onclick="setDrillFilter('RB Circuit')" class="drill-cat-filter px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-bold whitespace-nowrap" data-cat="RB Circuit">RB Circuit</button>
-          <button onclick="setDrillFilter('Indy')" class="drill-cat-filter px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-bold whitespace-nowrap" data-cat="Indy">Indy</button>
-          <button onclick="setDrillFilter('Turnover')" class="drill-cat-filter px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-bold whitespace-nowrap" data-cat="Turnover">Turnover</button>
-          <button onclick="setDrillFilter('Team')" class="drill-cat-filter px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-bold whitespace-nowrap" data-cat="Team">Team</button>
-        </div>
-      </div>
-      <div class="flex-1 overflow-y-auto pr-1 space-y-1.5" id="drillDirectoryList"></div>
-      <div class="pt-2 border-t border-slate-700 text-[11px] text-slate-400 flex justify-between items-center">
-        <span>Total Library: <strong class="text-white" id="drillCountLabel">0</strong></span>
-        <span class="text-emerald-400 text-[10px]">Syncs to Practice Plans</span>
-      </div>
-    </aside>
-
-    <main class="no-print lg:col-span-8 bg-slate-800/90 border border-slate-700 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col h-[780px] overflow-y-auto">
-      <div class="space-y-3 pb-3 border-b border-slate-700">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 flex-1 min-w-[240px]">
-            <input type="text" id="drillCategoryInput" oninput="saveCurrentDrillMeta()" placeholder="Category" class="w-48 bg-slate-900 border border-slate-700 text-xs font-black text-emerald-400 rounded-lg p-2 outline-none uppercase">
-            <input type="text" id="drillTitleInput" oninput="saveCurrentDrillMeta()" placeholder="Drill Title" class="flex-1 bg-slate-900 border border-slate-700 text-sm font-extrabold text-white rounded-lg p-2 outline-none">
-          </div>
-          <div class="flex items-center gap-2">
-            <button onclick="deleteCurrentDrill()" class="text-red-400 hover:text-red-300 text-xs font-semibold px-2.5 py-1 rounded border border-red-500/30">🗑️ Delete</button>
-            <button onclick="saveCurrentDrillMeta(true)" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow">💾 Save Drill</button>
-          </div>
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-300 uppercase mb-1">Participants / Groups Involved:</label>
-          <div class="flex flex-wrap gap-1.5" id="participantTagGroup"></div>
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-300 uppercase mb-1">Coaching Points &amp; Instructions:</label>
-          <textarea id="drillNotesInput" oninput="saveCurrentDrillMeta()" rows="2" class="w-full bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg p-2 outline-none"></textarea>
-        </div>
-      </div>
-
-      <div class="flex-1 flex flex-col pt-3 min-h-[380px]">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <span class="text-xs font-black uppercase text-emerald-400">✏️ Drill Diagram Canvas</span>
-          <div class="flex items-center gap-1 bg-slate-900 border border-slate-700 rounded-lg p-1 text-xs">
-            <button id="tool-draw" onclick="setCanvasTool('draw')" class="px-2 py-1 rounded font-bold bg-emerald-600 text-white">✏️ Line</button>
-            <button id="tool-arrow" onclick="setCanvasTool('arrow')" class="px-2 py-1 rounded font-bold hover:bg-slate-800 text-slate-300">➔ Arrow</button>
-            <button id="tool-cone" onclick="setCanvasTool('cone')" class="px-2 py-1 rounded font-bold hover:bg-slate-800 text-amber-400">▲ Cone</button>
-            <button id="tool-offense" onclick="setCanvasTool('offense')" class="px-2 py-1 rounded font-bold hover:bg-slate-800 text-blue-400">⭕ O</button>
-            <button id="tool-defense" onclick="setCanvasTool('defense')" class="px-2 py-1 rounded font-bold hover:bg-slate-800 text-red-400">✖️ X</button>
-            <button id="tool-ball" onclick="setCanvasTool('ball')" class="px-2 py-1 rounded font-bold hover:bg-slate-800 text-yellow-500">🏈 Ball</button>
-            <button id="tool-eraser" onclick="setCanvasTool('eraser')" class="px-2 py-1 rounded font-bold hover:bg-slate-800 text-slate-400">🧹 Eraser</button>
-            <button onclick="clearCanvas()" class="px-2 py-1 rounded font-bold hover:bg-red-500/20 text-red-400">Reset</button>
-          </div>
-        </div>
-        <div class="flex-1 w-full bg-slate-950 rounded-xl border-2 border-slate-700 overflow-hidden flex items-center justify-center">
-          <canvas id="drillCanvas" width="700" height="340" class="field-grid-bg cursor-crosshair rounded-lg max-w-full max-h-full"></canvas>
-        </div>
-      </div>
-    </main>
+  <div class="no-print bg-slate-950 border-b border-slate-800 px-4 flex gap-1 overflow-x-auto text-xs">
+    <button id="tab-overview" onclick="switchTab('overview')" class="py-2 px-3 rounded-t-lg bg-emerald-600 text-white font-extrabold whitespace-nowrap">📊 Roster Overview</button>
+    <button id="tab-offense" onclick="switchTab('offense')" class="py-2 px-3 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">🏈 Offense</button>
+    <button id="tab-defense" onclick="switchTab('defense')" class="py-2 px-3 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">🛡️ Defense</button>
+    <button id="tab-special" onclick="switchTab('special')" class="py-2 px-3 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">🚀 Special Teams</button>
   </div>
 
-  <!-- STANDARD APP CONTAINER -->
-  <div id="standardAppContainer" class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 hidden">
-    <aside class="no-print lg:col-span-4 space-y-4">
-      <div id="practiceControlsCard" class="bg-slate-800/90 text-slate-100 p-4 rounded-xl border border-slate-700 shadow-md space-y-3.5 hidden">
-        <div class="flex items-center justify-between border-b border-slate-700 pb-2">
-          <h2 class="text-xs font-bold uppercase text-emerald-400">⏱️ Weekly Practice Plan</h2>
-          <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded">Half-Page / Day</span>
-        </div>
-        <input type="text" id="practiceWeekInput" value="WEEK 5 PREPARATION" oninput="updatePracticeSettings()" class="w-full bg-slate-900 border border-slate-700 text-white text-xs rounded-lg p-2 font-bold">
-        <div class="space-y-2 text-xs" id="practiceDaysSetupList"></div>
-      </div>
-
-      <div id="generalDisplaySettingsCard" class="bg-slate-800/90 text-slate-100 p-4 rounded-xl border border-slate-700 shadow-md space-y-3.5">
-        <h2 class="text-xs font-bold uppercase text-slate-400 border-b border-slate-700 pb-2">Sheet Options</h2>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btnPortrait" onclick="setOrientation('portrait')" class="py-2 px-3 border rounded-lg text-xs font-bold bg-blue-600/30 border-blue-500 text-white">📱 Portrait</button>
-          <button id="btnLandscape" onclick="setOrientation('landscape')" class="py-2 px-3 border rounded-lg text-xs font-bold bg-slate-800 border-slate-600 text-slate-400">🖥️ Landscape</button>
-        </div>
-        <input type="text" id="sheetTitleInput" value="PLAYER POSITION PREFERENCES" oninput="updateSettings()" class="w-full bg-slate-900 border border-slate-700 text-white text-xs rounded-lg p-2 font-bold">
-        <div>
-          <div class="flex justify-between text-xs mb-1"><span>Row Spacing</span><span id="densityVal" class="font-mono text-blue-400">Compact</span></div>
-          <input type="range" id="densitySlider" min="1" max="3" value="1" oninput="updateSettings()" class="w-full h-2 bg-slate-700 rounded-lg cursor-pointer">
-        </div>
-      </div>
-
-      <div id="depthChartAssignBox" class="bg-slate-800/90 text-slate-100 p-4 rounded-xl border border-slate-700 shadow-md space-y-3 hidden">
-        <h3 id="depthAssignTitle" class="text-xs font-bold text-slate-200 uppercase border-b border-slate-700 pb-1.5">Assign Positions</h3>
-        <div id="depthAssignControls" class="space-y-2.5 text-xs max-h-[380px] overflow-y-auto pr-1"></div>
-      </div>
-
-      <div id="cardPageControlsBox" class="bg-slate-800/90 text-slate-100 p-4 rounded-xl border border-slate-700 shadow-md space-y-2.5 hidden">
-        <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">
-          <h3 class="text-xs font-bold text-slate-300 uppercase">Card Pages</h3>
-          <span id="cardPageIndicator" class="text-xs font-bold text-blue-400 font-mono">Sheet 1</span>
-        </div>
-        <div class="flex items-center space-x-2">
-          <button onclick="changeCardPage(-1)" class="flex-1 bg-slate-900 hover:bg-slate-700 py-2 rounded-lg text-xs font-semibold border border-slate-700">⬅️ Prev</button>
-          <button onclick="changeCardPage(1)" class="flex-1 bg-blue-600 hover:bg-blue-500 py-2 rounded-lg text-xs font-bold">Next ➡️</button>
-        </div>
-      </div>
-
-      <div class="bg-slate-800/90 text-slate-100 p-4 rounded-xl border border-slate-700 shadow-md flex items-center justify-between">
-        <div>
-          <h3 class="text-xs font-bold uppercase">Roster (<span id="playerCount">0</span>)</h3>
-          <p class="text-[11px] text-slate-400">Manage names &amp; #s</p>
-        </div>
-        <div class="flex items-center space-x-1.5">
-          <button onclick="sortRosterByNumber()" class="bg-slate-900 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700">🔢 #</button>
-          <button onclick="toggleRosterEditor()" class="bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-lg text-xs font-bold">✏️ Edit</button>
-        </div>
-      </div>
-
-      <div class="bg-slate-800/50 p-3 rounded-xl border border-slate-700/60 text-[11px] text-slate-400 flex justify-between">
-        <span>Active Players: <strong class="text-white" id="statRosterTotal">0</strong></span>
-        <span>Drills: <strong class="text-emerald-400" id="statDrillTotal">0</strong></span>
-      </div>
-    </aside>
-
-    <section class="lg:col-span-8 flex flex-col items-center">
-      <div class="no-print w-full flex items-center justify-between mb-2 text-slate-400 text-xs px-1">
-        <span id="previewTabLabel" class="font-bold text-slate-200">Preview</span>
-        <span id="activeUnitBadge" class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[10px] font-mono border border-slate-700">Letter</span>
-      </div>
-      <div class="print-wrapper w-full flex justify-center items-center overflow-auto p-4 bg-slate-950 rounded-2xl border border-slate-800 min-h-[560px]">
-        <div id="clipboardCard" class="clipboard-card bg-white text-black rounded shadow-2xl relative box-border overflow-hidden" style="width: 11.0in; height: 8.5in; padding: 0.25in;">
-          <div class="w-full h-full flex flex-col justify-between">
-            <div class="text-center border-b-2 border-black pb-1 mb-1">
-              <h2 id="cardTitle" class="font-extrabold tracking-tight text-[10pt] uppercase leading-none text-slate-950">ROSTER</h2>
-            </div>
-            <div id="tableContainer" class="flex-1 w-full flex gap-2 overflow-hidden"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- MODALS -->
-  <div id="practicePrintModal" class="no-print fixed inset-0 bg-slate-950/80 z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-slate-900 border border-slate-700 text-white rounded-2xl max-w-xl w-full p-5 shadow-2xl flex flex-col max-h-[88vh]">
-      <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-3">
-        <h3 class="font-extrabold text-sm text-emerald-400 uppercase">🖨️ Print Practice Plan &amp; Drills</h3>
-        <button onclick="closePracticePrintModal()" class="text-slate-400 text-2xl font-bold">&times;</button>
-      </div>
-      <div class="space-y-3 flex-1 overflow-y-auto pr-1">
-        <label class="flex items-center gap-2 font-bold text-xs"><input type="checkbox" id="printOptSchedule" checked class="w-4 h-4"> Include 4-Day Practice Schedule (1 Sheet)</label>
-        <label class="flex items-center gap-2 font-bold text-xs text-emerald-300"><input type="checkbox" id="printOptDrills" checked onchange="toggleDrillsPrintSection(this.checked)" class="w-4 h-4"> Attach Drill Detail Sheets</label>
-        <div id="drillSelectionWrapper" class="space-y-2 pt-1 border-t border-slate-700">
-          <div class="flex gap-1.5">
-            <button type="button" onclick="selectWeekScheduledDrills()" class="text-[10px] bg-emerald-600/30 text-emerald-300 px-2 py-0.5 rounded font-bold">Scheduled</button>
-            <button type="button" onclick="selectAllDrillsForPrint(true)" class="text-[10px] bg-slate-700 px-2 py-0.5 rounded">All</button>
-            <button type="button" onclick="selectAllDrillsForPrint(false)" class="text-[10px] bg-slate-700 px-2 py-0.5 rounded">None</button>
-          </div>
-          <div class="max-h-48 overflow-y-auto space-y-1 bg-slate-900/70 p-2 rounded-lg border border-slate-700" id="drillPrintChecklist"></div>
-        </div>
-      </div>
-      <div class="border-t border-slate-800 pt-3 mt-3 flex justify-between">
-        <button onclick="closePracticePrintModal()" class="bg-slate-800 px-3.5 py-1.5 rounded-lg text-xs font-semibold">Cancel</button>
-        <button onclick="executePracticeAndDrillsPrint()" class="bg-emerald-600 px-5 py-2 rounded-lg text-xs font-bold">🖨️ Print Selected Packet</button>
-      </div>
+  <main class="flex-1 max-w-6xl w-full mx-auto p-4 space-y-4">
+    <div id="depthEditorBar" class="no-print hidden bg-slate-800 border border-slate-700 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs"></div>
+    <div class="bg-white text-slate-950 rounded-xl p-4 shadow-xl overflow-x-auto">
+      <div id="sheetBody"></div>
     </div>
-  </div>
+  </main>
 
-  <div id="multiDrillModal" class="no-print fixed inset-0 bg-slate-950/80 z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-slate-900 border border-slate-700 text-white rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col max-h-[85vh]">
-      <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-3">
-        <div><h3 class="font-extrabold text-sm text-emerald-400 uppercase">Assign Drill(s)</h3><p class="text-xs text-slate-400" id="multiDrillModalSub"></p></div>
-        <button onclick="closeMultiDrillModal()" class="text-slate-400 text-2xl font-bold">&times;</button>
-      </div>
-      <div class="flex-1 overflow-y-auto space-y-2 pr-1" id="multiDrillModalList"></div>
-      <div class="border-t border-slate-800 pt-3 mt-3 flex justify-between">
-        <button onclick="applyDrillSelection([])" class="bg-slate-800 px-3 py-1.5 rounded-lg text-xs font-semibold">Clear Slot</button>
-        <button onclick="saveMultiDrillSelection()" class="bg-emerald-600 px-4 py-2 rounded-lg text-xs font-bold">Apply Selection</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="rosterModal" class="no-print fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white text-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl flex flex-col max-h-[85vh]">
-      <div class="flex justify-between items-center border-b pb-3 mb-4">
-        <h3 class="font-bold text-lg text-slate-800">Edit Roster Names &amp; Jersey Numbers</h3>
-        <button onclick="toggleRosterEditor()" class="text-slate-400 text-2xl font-bold">&times;</button>
-      </div>
-      <div class="flex-1 overflow-y-auto space-y-2 pr-1" id="modalRosterList"></div>
-      <div class="border-t pt-4 mt-4 flex justify-between">
-        <button onclick="addNewPlayer()" class="bg-slate-100 text-slate-800 border border-slate-300 px-3 py-1.5 rounded-lg text-xs font-bold">+ Add Player</button>
-        <button onclick="toggleRosterEditor()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-bold">Save &amp; Done</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="bulkPasteModal" class="no-print fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white text-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl flex flex-col">
+  <div id="rosterModal" class="no-print fixed inset-0 bg-slate-950/80 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white text-slate-900 rounded-2xl max-w-xl w-full p-5 shadow-2xl flex flex-col max-h-[85vh]">
       <div class="flex justify-between items-center border-b pb-3 mb-3">
-        <h3 class="font-bold text-lg text-slate-800">Bulk Paste Roster</h3>
-        <button onclick="togglePasteImportModal()" class="text-slate-400 text-2xl font-bold">&times;</button>
+        <h3 class="font-bold text-base">Edit Team Roster</h3>
+        <button onclick="toggleRosterEditor()" class="text-slate-500 text-2xl font-bold">&times;</button>
       </div>
-      <textarea id="bulkPasteInput" rows="10" placeholder="28&#9;Hudson&#9;Ahn" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs font-mono text-slate-900"></textarea>
-      <div class="border-t pt-3 mt-3 flex justify-end">
-        <button onclick="processBulkPaste()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-bold">Import Roster</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="imageDownloadModal" class="no-print fixed inset-0 bg-slate-950/80 z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white text-slate-900 rounded-2xl max-w-2xl w-full p-6 shadow-2xl flex flex-col items-center space-y-4">
-      <div class="w-full flex justify-between items-center border-b pb-3">
-        <h3 class="font-bold text-base">300 DPI Image Ready</h3>
-        <button onclick="closeImageModal()" class="text-slate-400 text-2xl font-bold">&times;</button>
-      </div>
-      <img id="generatedImagePreview" class="max-w-full max-h-[55vh] shadow-md rounded border border-slate-200" alt="Preview">
-      <div class="w-full flex justify-end space-x-2 pt-2 border-t">
-        <button onclick="closeImageModal()" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold">Close</button>
-        <a id="modalDownloadBtn" download="SquadOpEx_roster_card.png" href="#" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold">💾 Save Image</a>
+      <div id="modalRosterList" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+      <div class="border-t pt-3 mt-3 flex justify-between">
+        <button onclick="addNewPlayer()" class="bg-slate-100 border px-3 py-1.5 rounded-lg text-xs font-bold">+ Add Player</button>
+        <button onclick="toggleRosterEditor()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-bold">Done</button>
       </div>
     </div>
   </div>
-
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
-  <div id="printTargetArea"></div>
 
   <script>
-    // =========================================================================
-    // SQUADOPEX SHARED FIREBASE CONFIG (Project: squadopex-5c5f4)
-    // =========================================================================
     const SQUADOPEX_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
       authDomain: "squadopex-5c5f4.firebaseapp.com",
@@ -332,379 +75,173 @@
       measurementId: "G-ZF8JKF26R1"
     };
     const APP_KEY = "roster";
-    const LOCAL_STORAGE_KEY = "squadopex_roster_v1";
-
     if (!firebase.apps.length) firebase.initializeApp(SQUADOPEX_CONFIG);
-    const auth = firebase.auth();
-    const db = firebase.firestore();
+    const auth = firebase.auth(), db = firebase.firestore();
 
     const params = new URLSearchParams(window.location.search);
-    let activeOrgId = params.get("orgId") || null;
-    let activeTeamId = params.get("teamId") || null;
-    let currentUser = null;
-    let canSaveToCloud = false;
-    let unsubDoc = null;
-    let cloudSaveTimer = null;
+    const activeOrgId = params.get("orgId") || null;
+    const activeTeamId = params.get("teamId") || null;
+    const SCOPE_KEY = `${activeOrgId || "local"}_${activeTeamId || "org"}`;
+    const STORAGE_KEY = `squadopex_roster_${SCOPE_KEY}`;
+    document.getElementById("scopeLabel").textContent = activeTeamId ? `Team ID: ${activeTeamId}` : "Organization Scope";
 
-    function getScopeRef() {
-      if (!activeOrgId) return null;
-      const orgRef = db.collection("organizations").doc(activeOrgId);
-      return activeTeamId ? orgRef.collection("teams").doc(activeTeamId) : orgRef;
-    }
+    const POSITIONS = {
+      offense: ["QB", "RB", "FB", "WR1", "WR2", "TE", "LT", "LG", "C", "RG", "RT"],
+      defense: ["LE", "LT", "NG", "RT", "RE", "LLB", "MLB", "RLB", "LCB", "RCB", "FS"],
+      special: ["K", "P", "LS", "KR1", "KR2", "PR1", "PR2", "GUN1", "GUN2"]
+    };
 
-    function setBadge(text, mode = "ok") {
-      const b = document.getElementById("saveStatusBadge");
-      if (!b) return;
-      b.textContent = "● " + text;
-      b.className = mode === "ok"
-        ? "text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-medium"
-        : "text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-medium";
-    }
-
-    // Initial Data
     let players = [
-      { num: "28", firstName: "Hudson", lastName: "Ahn" }, { num: "26", firstName: "Ascher", lastName: "Apfel" },
-      { num: "5",  firstName: "Conor", lastName: "Beauchamp" }, { num: "99", firstName: "Jonah", lastName: "Ghattas" },
-      { num: "22", firstName: "Austin", lastName: "Goward" }, { num: "11", firstName: "William", lastName: "Jia" },
-      { num: "7",  firstName: "Alexander", lastName: "Majjhoo" }, { num: "10", firstName: "Jaxon", lastName: "Miller" },
-      { num: "12", firstName: "Bethany", lastName: "Nasr" }, { num: "16", firstName: "Zachariah", lastName: "Orow" },
-      { num: "21", firstName: "Gianni", lastName: "Perod" }, { num: "19", firstName: "Noah", lastName: "Persha" },
-      { num: "35", firstName: "Matthew", lastName: "Persha" }, { num: "0",  firstName: "Gabriel", lastName: "Petrous" },
-      { num: "15", firstName: "Iver", lastName: "Pollack" }, { num: "17", firstName: "Everett", lastName: "Pulcini" },
-      { num: "87", firstName: "Junyu", lastName: "Qian" }, { num: "81", firstName: "Maximo", lastName: "Robledo" },
-      { num: "23", firstName: "James", lastName: "Shelson" }, { num: "1",  firstName: "Benjamin", lastName: "Smagala" },
-      { num: "2",  firstName: "Jackson", lastName: "Sullivan" }, { num: "24", firstName: "Landon", lastName: "Todd" },
-      { num: "8",  firstName: "Emmett", lastName: "Ward" }, { num: "27", firstName: "Leonardo", lastName: "Wilson" },
-      { num: "14", firstName: "Jacob", lastName: "Zwiren" }
+      { num: "1", firstName: "Starter", lastName: "One" },
+      { num: "2", firstName: "Starter", lastName: "Two" }
     ];
+    let depthAssignments = { offense: {}, defense: {}, special: {} };
+    let activeTab = "overview", currentUser = null, canSaveToCloud = false, unsubDoc = null, saveTimer = null;
+    const clientSessionId = "ros_" + Math.random().toString(36).slice(2);
 
-    const AVAILABLE_GROUPS = ["Team", "O-Backs", "D-Backs", "Line", "QBs/WRs", "LBs", "Special Teams"];
+    const getScopeRef = () => activeOrgId
+      ? (activeTeamId ? db.collection("organizations").doc(activeOrgId).collection("teams").doc(activeTeamId) : db.collection("organizations").doc(activeOrgId))
+      : null;
 
-    let drillLibrary = [
-      { id: "d1", category: "Tackling", name: "Profile Tackle & Roll Circuit", groups: ["Team", "D-Backs", "LBs"], notes: "Strike with near shoulder, wrap upper thigh, clamp and roll through contact.", drawingData: null },
-      { id: "d2", category: "RB Circuit", name: "Gauntlet & High-Tight Security", groups: ["O-Backs"], notes: "Four points of pressure on ball.", drawingData: null },
-      { id: "d3", category: "Warmup", name: "Dynamic Warmup & Agility Ladders", groups: ["Team"], notes: "High knees, hip openers, lateral shuffle.", drawingData: null },
-      { id: "d4", category: "Indy", name: "O-Line Combo Blocks & Chute Drives", groups: ["Line"], notes: "6-inch punch, stay under chute bar.", drawingData: null },
-      { id: "d5", category: "Indy", name: "D-Line Shed & Bag Rip / Swim", groups: ["Line"], notes: "Violent hands, thumbs up, hip flip.", drawingData: null },
-      { id: "d6", category: "Turnover", name: "Strip, Scoop & Score Circuit", groups: ["Team", "D-Backs"], notes: "Tomahawk strip, recover loose ball.", drawingData: null },
-      { id: "d7", category: "Special Teams", name: "Punt Coverage Lane Discipline", groups: ["Special Teams"], notes: "Gunners avoid jam, contain outside.", drawingData: null },
-      { id: "d8", category: "Team", name: "Skelly 7-on-7 Passing Game", groups: ["O-Backs", "D-Backs", "QBs/WRs"], notes: "QB timing & DB pattern match.", drawingData: null },
-      { id: "d9", category: "Team", name: "Inside Run (Trench 9-on-7)", groups: ["Line", "O-Backs", "LBs"], notes: "Full run fit, A/B gap integrity.", drawingData: null },
-      { id: "d10", category: "Team", name: "Team 11-on-11 Scrimmage Script", groups: ["Team"], notes: "1st & 10 series, 3rd down, red zone.", drawingData: null }
-    ];
-
-    let currentActiveDrillId = "d1";
-    let activeDrillFilter = "ALL";
-
-    let practiceWeek = {
-      title: "WEEK 5 PREPARATION",
-      days: [
-        { id: "day0", name: "Monday (Day 1)", gear: "Helmets & Shoulder Pads", notes: "Fundamentals & base install", slots: [{ time: "0:00 - 0:15", duration: "15m", drills: ["Dynamic Warmup & Agility Ladders"] }, { time: "0:15 - 0:30", duration: "15m", drills: ["Profile Tackle & Roll Circuit"] }, { time: "0:30 - 1:00", duration: "30m", drills: ["O-Line Combo Blocks & Chute Drives"] }, { time: "1:00 - 1:30", duration: "30m", drills: ["Team 11-on-11 Scrimmage Script"] }] },
-        { id: "day1", name: "Tuesday (Day 2)", gear: "Full Pads", notes: "Full contact & red zone", slots: [{ time: "0:00 - 0:15", duration: "15m", drills: ["Dynamic Warmup & Agility Ladders"] }, { time: "0:15 - 0:30", duration: "15m", drills: ["Strip, Scoop & Score Circuit"] }, { time: "0:30 - 1:00", duration: "30m", drills: ["Inside Run (Trench 9-on-7)"] }, { time: "1:00 - 1:30", duration: "30m", drills: ["Team 11-on-11 Scrimmage Script"] }] },
-        { id: "day2", name: "Wednesday (Day 3)", gear: "Full Pads", notes: "Blitz pickup & 3rd down", slots: [{ time: "0:00 - 0:15", duration: "15m", drills: ["Dynamic Warmup & Agility Ladders"] }, { time: "0:15 - 0:45", duration: "30m", drills: ["Skelly 7-on-7 Passing Game"] }, { time: "0:45 - 1:30", duration: "45m", drills: ["Team 11-on-11 Scrimmage Script"] }] },
-        { id: "day3", name: "Thursday (Day 4)", gear: "Helmets Only", notes: "Walkthrough & 2-minute drill", slots: [{ time: "0:00 - 0:15", duration: "15m", drills: ["Dynamic Warmup & Agility Ladders"] }, { time: "0:15 - 0:45", duration: "30m", drills: ["Punt Coverage Lane Discipline"] }, { time: "0:45 - 1:30", duration: "45m", drills: ["Team 11-on-11 Scrimmage Script"] }] }
-      ]
-    };
-
-    let depthFormations = {
-      offense: [{ code: "QB", label: "Quarterback" }, { code: "RB", label: "Running Back" }, { code: "FB", label: "Fullback" }, { code: "WR1", label: "Wide Receiver 1" }, { code: "WR2", label: "Wide Receiver 2" }, { code: "TE", label: "Tight End" }, { code: "LT", label: "Left Tackle" }, { code: "LG", label: "Left Guard" }, { code: "C", label: "Center" }, { code: "RG", label: "Right Guard" }, { code: "RT", label: "Right Tackle" }],
-      defense: [{ code: "LE", label: "Left End" }, { code: "LT", label: "Left Tackle" }, { code: "NG", label: "Nose Guard" }, { code: "RT", label: "Right Tackle" }, { code: "RE", label: "Right End" }, { code: "LLB", label: "Left Linebacker" }, { code: "MLB", label: "Middle Linebacker" }, { code: "RLB", label: "Right Linebacker" }, { code: "LCB", label: "Left Cornerback" }, { code: "RCB", label: "Right Cornerback" }, { code: "FS", label: "Free Safety" }],
-      kickoff: [{ code: "K", label: "Kicker" }, { code: "L1", label: "Left 1" }, { code: "L2", label: "Left 2" }, { code: "L3", label: "Left 3" }, { code: "L4", label: "Left 4" }, { code: "L5", label: "Left 5" }, { code: "R1", label: "Right 1" }, { code: "R2", label: "Right 2" }, { code: "R3", label: "Right 3" }, { code: "R4", label: "Right 4" }, { code: "R5", label: "Right 5" }],
-      kickreturn: [{ code: "KR1", label: "Returner 1" }, { code: "KR2", label: "Returner 2" }, { code: "F1", label: "Front 1" }, { code: "F2", label: "Front 2" }, { code: "F3", label: "Front 3" }, { code: "F4", label: "Front 4" }, { code: "M1", label: "Middle 1" }, { code: "M2", label: "Middle 2" }, { code: "M3", label: "Middle 3" }, { code: "UP1", label: "Upback 1" }, { code: "UP2", label: "Upback 2" }],
-      puntreturn: [{ code: "PR1", label: "Punt Returner 1" }, { code: "PR2", label: "Punt Returner 2" }, { code: "JAM1", label: "Jammer 1" }, { code: "JAM2", label: "Jammer 2" }, { code: "FB1", label: "Front Block 1" }, { code: "FB2", label: "Front Block 2" }, { code: "FB3", label: "Front Block 3" }, { code: "FB4", label: "Front Block 4" }, { code: "MB1", label: "Middle Block 1" }, { code: "MB2", label: "Middle Block 2" }, { code: "UP", label: "Upback Guard" }],
-      punt: [{ code: "P", label: "Punter" }, { code: "LS", label: "Long Snapper" }, { code: "UP", label: "Personal Protector" }, { code: "G1", label: "Guard 1" }, { code: "G2", label: "Guard 2" }, { code: "T1", label: "Tackle 1" }, { code: "T2", label: "Tackle 2" }, { code: "W1", label: "Wing 1" }, { code: "W2", label: "Wing 2" }, { code: "GUN1", label: "Gunner 1" }, { code: "GUN2", label: "Gunner 2" }]
-    };
-
-    let depthAssignments = { offense: {}, defense: {}, kickoff: {}, kickreturn: {}, puntreturn: {}, punt: {} };
-    let state = { activeTab: "drills", orientation: "portrait", density: 1, cardPage: 0, title: "WEEKLY PRACTICE PLAN", tabTitles: { drills: "DRILL STUDIO", practice: "WEEKLY PRACTICE SCHEDULE", preferences: "PLAYER POSITION PREFERENCES", rostersheet: "GAME DAY PARTICIPATION SHEET", master: "MASTER DEPTH CHART", offense: "OFFENSE DEPTH CHART", defense: "DEFENSE DEPTH CHART", kickoff: "KICKOFF DEPTH CHART", kickreturn: "KICK RETURN DEPTH CHART", puntreturn: "PUNT RETURN DEPTH CHART", punt: "PUNT TEAM DEPTH CHART", playercards: 'PLAYER CARDS (3" × 2")' } };
-
-    let canvasTool = "draw", isDrawing = false, canvasStartX = 0, canvasStartY = 0, canvasSnapshot = null;
-    let activeSlotEdit = { dayIndex: 0, slotIndex: 0 };
-
-    function showToast(msg, type = "info") {
-      const c = document.getElementById("toastContainer"); if (!c) return;
-      const el = document.createElement("div");
-      el.className = `${type === "error" ? "bg-red-600" : type === "success" ? "bg-emerald-600" : "bg-slate-800"} text-white px-3.5 py-2 rounded-lg text-xs font-bold shadow-xl pointer-events-auto`;
-      el.textContent = msg; c.appendChild(el); setTimeout(() => el.remove(), 2500);
+    function setBadge(text, ok = true) {
+      const b = document.getElementById("saveStatusBadge");
+      b.textContent = "● " + text;
+      b.className = ok
+        ? "text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-semibold"
+        : "text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-semibold";
     }
 
-    function getPayload() {
-      return { players, depthAssignments, depthFormations, state, practiceWeek, drillLibrary, currentActiveDrillId };
-    }
+    function getPayload() { return { players, depthAssignments, updatedAt: Date.now() }; }
 
-    function saveLocalData() {
-      try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(getPayload())); updateStats(); } catch (e) {}
+    function saveLocal() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getPayload())); } catch (e) {}
       scheduleCloudSave();
     }
 
-    function loadLocalData() {
+    function loadLocal() {
       try {
-        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const p = JSON.parse(raw);
         if (Array.isArray(p.players)) players = p.players;
         if (p.depthAssignments) depthAssignments = { ...depthAssignments, ...p.depthAssignments };
-        if (p.depthFormations) depthFormations = { ...depthFormations, ...p.depthFormations };
-        if (p.state) state = { ...state, ...p.state };
-        if (p.practiceWeek) practiceWeek = p.practiceWeek;
-        if (Array.isArray(p.drillLibrary)) drillLibrary = p.drillLibrary;
-        if (p.currentActiveDrillId) currentActiveDrillId = p.currentActiveDrillId;
       } catch (e) {}
     }
 
     function scheduleCloudSave() {
-      if (!canSaveToCloud || !currentUser || !activeOrgId) {
-        setBadge(currentUser ? "Free Tier (No Save)" : "View Only", "warn");
-        return;
-      }
-      setBadge("Saving...", "warn");
-      clearTimeout(cloudSaveTimer);
-      cloudSaveTimer = setTimeout(async () => {
+      if (!canSaveToCloud || !currentUser || !activeOrgId) { setBadge(currentUser ? "Free Tier (No Save)" : "View Only", false); return; }
+      setBadge("Saving...", false);
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
         try {
           await getScopeRef().collection("apps").doc(APP_KEY).set({
             data: getPayload(),
             updatedBy: currentUser.uid,
+            updatedBySession: clientSessionId,
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           }, { merge: true });
-          setBadge("Cloud Synced", "ok");
-        } catch (err) {
-          console.error(err);
-          setBadge("Save Failed", "warn");
-        }
-      }, 600);
+          setBadge("Team Synced", true);
+        } catch (e) { setBadge("Save Error", false); }
+      }, 500);
     }
 
     async function saveCloudBackup() {
-      if (!canSaveToCloud || !currentUser || !activeOrgId) {
-        showToast("Cloud backups require Single Team or Organization tier", "error");
-        return;
-      }
-      try {
-        await getScopeRef().collection("backups").add({
-          appKey: APP_KEY,
-          snapshot: getPayload(),
-          createdBy: currentUser.uid,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-        showToast("Cloud backup saved", "success");
-      } catch (e) {
-        showToast("Cloud backup failed", "error");
-      }
+      if (!canSaveToCloud || !currentUser || !activeOrgId) { alert("Upgrade to Single Team or Organization for cloud backups."); return; }
+      await getScopeRef().collection("backups").add({ appKey: APP_KEY, snapshot: getPayload(), createdBy: currentUser.uid, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      alert("Roster backup saved.");
     }
 
-    function updateStats() {
-      document.getElementById("statRosterTotal").innerText = players.length;
-      document.getElementById("playerCount").innerText = players.length;
-      document.getElementById("statDrillTotal").innerText = drillLibrary.length;
-      document.getElementById("drillCountLabel").innerText = drillLibrary.length;
+    function exportJSONData() {
+      const a = document.createElement("a");
+      a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(getPayload(), null, 2));
+      a.download = `SquadOpEx_roster_${SCOPE_KEY}.json`;
+      a.click();
     }
 
-    const formatName = (p) => p ? `${p.firstName} ${p.lastName}`.trim() : "";
-    const formatPlayerShort = (num) => { if (!num) return "--"; const pl = players.find((p) => String(p.num) === String(num)); return pl ? `#${pl.num} ${pl.firstName}` : `#${num}`; };
+    function sortRosterByNumber() { players.sort((a, b) => (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999)); saveLocal(); render(); }
 
-    function switchTab(tabKey) {
-      state.activeTab = tabKey;
-      ["drills", "practice", "preferences", "rostersheet", "master", "offense", "defense", "kickoff", "kickreturn", "puntreturn", "punt", "playercards"].forEach((t) => {
-        const btn = document.getElementById(`tab-${t}`);
-        if (btn) btn.className = t === tabKey ? "py-2 px-3.5 rounded-t-lg transition-colors bg-emerald-600 text-white font-extrabold whitespace-nowrap" : "py-2 px-3 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap";
+    function switchTab(tab) {
+      activeTab = tab;
+      ["overview", "offense", "defense", "special"].forEach((t) => {
+        const el = document.getElementById(`tab-${t}`);
+        el.className = t === tab ? "py-2 px-3 rounded-t-lg bg-emerald-600 text-white font-extrabold whitespace-nowrap" : "py-2 px-3 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap";
       });
-      document.getElementById("drillStudioContainer").classList.toggle("hidden", tabKey !== "drills");
-      document.getElementById("standardAppContainer").classList.toggle("hidden", tabKey === "drills");
-      if (tabKey === "drills") { renderDrillDirectory(); loadDrillIntoStudio(currentActiveDrillId); return; }
-      document.getElementById("practiceControlsCard").classList.toggle("hidden", tabKey !== "practice");
-      document.getElementById("depthChartAssignBox").classList.toggle("hidden", !["offense", "defense", "kickoff", "kickreturn", "puntreturn", "punt"].includes(tabKey));
-      document.getElementById("cardPageControlsBox").classList.toggle("hidden", tabKey !== "playercards");
-      if (state.tabTitles[tabKey]) state.title = state.tabTitles[tabKey];
-      document.getElementById("sheetTitleInput").value = state.title;
-      if (tabKey === "practice") renderPracticeDaysSetupControls();
-      if (["offense", "defense", "kickoff", "kickreturn", "puntreturn", "punt"].includes(tabKey)) renderAssignControls();
-      renderCard();
+      render();
     }
 
-    function initCanvas() {
-      const canvas = document.getElementById("drillCanvas"); if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      const getPos = (e) => { const r = canvas.getBoundingClientRect(), cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY; return { x: (cx - r.left) * (canvas.width / r.width), y: (cy - r.top) * (canvas.height / r.height) }; };
-      const startDraw = (e) => {
-        e.preventDefault(); const pos = getPos(e); isDrawing = true; canvasStartX = pos.x; canvasStartY = pos.y; canvasSnapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        if (canvasTool === "draw" || canvasTool === "eraser") { ctx.beginPath(); ctx.moveTo(pos.x, pos.y); }
-        else if (canvasTool === "cone") { drawCone(ctx, pos.x, pos.y); saveCanvasToActiveDrill(); isDrawing = false; }
-        else if (canvasTool === "offense") { drawOffenseIcon(ctx, pos.x, pos.y); saveCanvasToActiveDrill(); isDrawing = false; }
-        else if (canvasTool === "defense") { drawDefenseIcon(ctx, pos.x, pos.y); saveCanvasToActiveDrill(); isDrawing = false; }
-        else if (canvasTool === "ball") { drawBallIcon(ctx, pos.x, pos.y); saveCanvasToActiveDrill(); isDrawing = false; }
-      };
-      const moveDraw = (e) => {
-        if (!isDrawing) return; e.preventDefault(); const pos = getPos(e);
-        if (canvasTool === "draw") { ctx.strokeStyle = "#fff"; ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.lineTo(pos.x, pos.y); ctx.stroke(); }
-        else if (canvasTool === "eraser") { ctx.strokeStyle = "#15803d"; ctx.lineWidth = 20; ctx.lineCap = "round"; ctx.lineTo(pos.x, pos.y); ctx.stroke(); }
-        else if (canvasTool === "arrow" && canvasSnapshot) { ctx.putImageData(canvasSnapshot, 0, 0); drawArrow(ctx, canvasStartX, canvasStartY, pos.x, pos.y); }
-      };
-      const endDraw = () => { if (isDrawing) { isDrawing = false; saveCanvasToActiveDrill(); } };
-      canvas.onmousedown = startDraw; canvas.onmousemove = moveDraw; canvas.onmouseup = endDraw; canvas.onmouseleave = endDraw;
-      canvas.ontouchstart = startDraw; canvas.ontouchmove = moveDraw; canvas.ontouchend = endDraw;
-    }
-
-    function setCanvasTool(t) { canvasTool = t; ["draw", "arrow", "cone", "offense", "defense", "ball", "eraser"].forEach((k) => { const b = document.getElementById(`tool-${k}`); if (b) b.className = k === t ? "px-2 py-1 rounded font-bold bg-emerald-600 text-white" : "px-2 py-1 rounded font-bold hover:bg-slate-800 text-slate-300"; }); }
-    function clearCanvas() { const c = document.getElementById("drillCanvas"); c.getContext("2d").clearRect(0, 0, c.width, c.height); saveCanvasToActiveDrill(); }
-    function drawArrow(ctx, fx, fy, tx, ty) { const a = Math.atan2(ty - fy, tx - fx); ctx.strokeStyle = ctx.fillStyle = "#facc15"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx - 14 * Math.cos(a - Math.PI / 6), ty - 14 * Math.sin(a - Math.PI / 6)); ctx.lineTo(tx - 14 * Math.cos(a + Math.PI / 6), ty - 14 * Math.sin(a + Math.PI / 6)); ctx.closePath(); ctx.fill(); }
-    function drawCone(ctx, x, y) { ctx.fillStyle = "#f97316"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y - 11); ctx.lineTo(x - 9, y + 9); ctx.lineTo(x + 9, y + 9); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-    function drawOffenseIcon(ctx, x, y) { ctx.fillStyle = "#3b82f6"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.font = "bold 11px Inter"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("O", x, y); }
-    function drawDefenseIcon(ctx, x, y) { ctx.fillStyle = "#ef4444"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.font = "bold 11px Inter"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("X", x, y); }
-    function drawBallIcon(ctx, x, y) { ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 4); ctx.fillStyle = "#92400e"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(0, 0, 11, 6.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); }
-    function saveCanvasToActiveDrill() { const c = document.getElementById("drillCanvas"), d = drillLibrary.find((x) => x.id === currentActiveDrillId); if (d && c) { d.drawingData = c.toDataURL("image/png"); saveLocalData(); } }
-    function loadCanvasData(url) { const c = document.getElementById("drillCanvas"), ctx = c.getContext("2d"); ctx.clearRect(0, 0, c.width, c.height); if (!url) return; const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, c.width, c.height); img.src = url; }
-
-    function renderDrillDirectory() {
-      const list = document.getElementById("drillDirectoryList"), q = (document.getElementById("drillSearchInput")?.value || "").toLowerCase();
-      list.innerHTML = drillLibrary.filter((d) => (activeDrillFilter === "ALL" || d.category === activeDrillFilter) && (!q || (d.name + " " + d.category).toLowerCase().includes(q))).map((d) => `
-        <div onclick="loadDrillIntoStudio('${d.id}')" class="p-2.5 rounded-xl cursor-pointer border ${d.id === currentActiveDrillId ? "bg-emerald-950/80 border-emerald-500" : "bg-slate-900/70 border-slate-700 hover:bg-slate-800"}">
-          <div class="flex justify-between mb-1"><span class="text-[9.5px] font-black uppercase text-emerald-400">${d.category}</span>${d.drawingData ? '<span class="text-[9px] text-amber-400 font-bold">🎨</span>' : ""}</div>
-          <div class="text-xs font-bold text-white truncate">${d.name}</div>
-          <div class="text-[10px] text-slate-400 truncate mt-0.5">👥 ${(d.groups || []).join(", ") || "Team"}</div>
-        </div>`).join("");
-      updateStats();
-    }
-    function setDrillFilter(cat) { activeDrillFilter = cat; document.querySelectorAll(".drill-cat-filter").forEach((b) => { b.className = b.dataset.cat === cat ? "drill-cat-filter px-2 py-0.5 rounded-full bg-emerald-600 text-white font-bold whitespace-nowrap" : "drill-cat-filter px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-bold whitespace-nowrap"; }); renderDrillDirectory(); }
-    function filterDrillList() { renderDrillDirectory(); }
-    function loadDrillIntoStudio(id) { const d = drillLibrary.find((x) => x.id === id) || drillLibrary[0]; if (!d) return; currentActiveDrillId = d.id; document.getElementById("drillCategoryInput").value = d.category || ""; document.getElementById("drillTitleInput").value = d.name || ""; document.getElementById("drillNotesInput").value = d.notes || ""; renderParticipantTags(d.groups || []); loadCanvasData(d.drawingData); renderDrillDirectory(); }
-    function renderParticipantTags(sel) { document.getElementById("participantTagGroup").innerHTML = AVAILABLE_GROUPS.map((g) => `<button type="button" onclick="toggleParticipantGroup('${g}')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${sel.includes(g) ? "bg-emerald-600 text-white" : "bg-slate-900 border border-slate-700 text-slate-400"}">${sel.includes(g) ? "✓" : "+"} ${g}</button>`).join(""); }
-    function toggleParticipantGroup(g) { const d = drillLibrary.find((x) => x.id === currentActiveDrillId); if (!d) return; d.groups = d.groups || []; const i = d.groups.indexOf(g); if (i >= 0) d.groups.splice(i, 1); else d.groups.push(g); renderParticipantTags(d.groups); saveLocalData(); renderDrillDirectory(); }
-    function saveCurrentDrillMeta(toast = false) { const d = drillLibrary.find((x) => x.id === currentActiveDrillId); if (!d) return; d.category = document.getElementById("drillCategoryInput").value.trim() || "General"; d.name = document.getElementById("drillTitleInput").value.trim() || "Untitled"; d.notes = document.getElementById("drillNotesInput").value.trim(); saveLocalData(); renderDrillDirectory(); if (toast) showToast("Drill saved", "success"); }
-    function createNewDrill() { const id = "d" + Date.now(); drillLibrary.unshift({ id, category: "Indy", name: "New Custom Drill", groups: ["Team"], notes: "", drawingData: null }); currentActiveDrillId = id; saveLocalData(); loadDrillIntoStudio(id); }
-    function deleteCurrentDrill() { if (drillLibrary.length <= 1) return; drillLibrary = drillLibrary.filter((d) => d.id !== currentActiveDrillId); currentActiveDrillId = drillLibrary[0].id; saveLocalData(); loadDrillIntoStudio(currentActiveDrillId); }
-
-    function renderPracticeDaysSetupControls() {
-      document.getElementById("practiceWeekInput").value = practiceWeek.title || "";
-      document.getElementById("practiceDaysSetupList").innerHTML = practiceWeek.days.map((day, i) => `
-        <div class="p-2.5 bg-slate-900 border border-slate-700 rounded-lg space-y-1.5">
-          <div class="flex items-center gap-1.5">
-            <input type="text" value="${day.name}" onchange="practiceWeek.days[${i}].name=this.value;saveLocalData();renderCard()" class="flex-1 bg-slate-800 text-white font-bold text-xs rounded px-2 py-1 border border-slate-600">
-            <select onchange="practiceWeek.days[${i}].gear=this.value;saveLocalData();renderCard()" class="bg-slate-800 text-white text-[10px] font-bold rounded px-1.5 py-1 border border-slate-600">
-              <option value="Helmets & Shoulder Pads" ${day.gear === "Helmets & Shoulder Pads" ? "selected" : ""}>Shells</option>
-              <option value="Full Pads" ${day.gear === "Full Pads" ? "selected" : ""}>Full Pads</option>
-              <option value="Helmets Only" ${day.gear === "Helmets Only" ? "selected" : ""}>Helmets</option>
-            </select>
-          </div>
-          <input type="text" value="${day.notes || ""}" onchange="practiceWeek.days[${i}].notes=this.value;saveLocalData();renderCard()" class="w-full bg-slate-800/80 text-slate-300 text-[10px] rounded px-2 py-0.5 border border-slate-700">
-        </div>`).join("");
-    }
-    function updatePracticeSettings() { practiceWeek.title = document.getElementById("practiceWeekInput").value; saveLocalData(); renderCard(); }
-    function addSlotToDay(d) { practiceWeek.days[d].slots.push({ time: "15m", duration: "15m", drills: ["Dynamic Warmup & Agility Ladders"] }); saveLocalData(); renderCard(); }
-    function removeSlotFromDay(d, s) { if (practiceWeek.days[d].slots.length > 1) { practiceWeek.days[d].slots.splice(s, 1); saveLocalData(); renderCard(); } }
-    function onInlineDrillSelect(d, s, v) { if (v === "__MULTI__") { openMultiDrillPicker(d, s); return; } practiceWeek.days[d].slots[s].drills = v ? [v] : []; saveLocalData(); renderCard(); }
-    function openMultiDrillPicker(d, s) { activeSlotEdit = { dayIdx: d, slotIdx: s }; const sel = practiceWeek.days[d].slots[s].drills || []; document.getElementById("multiDrillModalList").innerHTML = drillLibrary.map((dr) => `<label class="flex items-center gap-2 p-2 rounded border border-slate-700"><input type="checkbox" value="${dr.name}" ${sel.includes(dr.name) ? "checked" : ""} class="multi-drill-cb w-4 h-4"><span class="text-xs font-bold">${dr.name}</span></label>`).join(""); document.getElementById("multiDrillModal").classList.remove("hidden"); }
-    function closeMultiDrillModal() { document.getElementById("multiDrillModal").classList.add("hidden"); }
-    function saveMultiDrillSelection() { const arr = []; document.querySelectorAll(".multi-drill-cb:checked").forEach((c) => arr.push(c.value)); applyDrillSelection(arr); }
-    function applyDrillSelection(arr) { practiceWeek.days[activeSlotEdit.dayIdx].slots[activeSlotEdit.slotIdx].drills = arr; saveLocalData(); renderCard(); closeMultiDrillModal(); }
-
-    function renderHalfPagePracticeCards() {
-      return `<div class="w-full h-full flex flex-col gap-2 overflow-y-auto pr-1"><div class="border-b-2 border-slate-900 pb-1 flex justify-between"><span class="font-black text-sm uppercase">${practiceWeek.title}</span><span class="text-[8pt] text-slate-500 font-bold">4-Day Plan</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">${practiceWeek.days.map((day, dIdx) => `
-        <div class="print-half-page border-2 border-slate-900 rounded-xl p-2.5 bg-white flex flex-col">
-          <div class="border-b-2 border-slate-900 pb-1 mb-1.5 flex justify-between"><div><h3 class="font-black text-[10pt] uppercase">${day.name}</h3><div class="text-[7pt] text-slate-600 font-bold">${day.notes || ""}</div></div><span class="bg-slate-900 text-white text-[6.5pt] px-2 py-0.5 rounded font-black uppercase">${day.gear}</span></div>
-          <table class="w-full border-collapse text-[7pt]"><tbody>${day.slots.map((slot, sIdx) => `
-            <tr class="${sIdx % 2 === 0 ? "bg-slate-50" : "bg-white"} border-b border-slate-300">
-              <td class="p-1 font-black w-8">P${sIdx + 1}</td>
-              <td class="p-1 w-10"><input type="text" value="${slot.duration}" onchange="practiceWeek.days[${dIdx}].slots[${sIdx}].duration=this.value;saveLocalData()" class="w-8 bg-transparent font-bold text-[7pt]"></td>
-              <td class="p-1"><select onchange="onInlineDrillSelect(${dIdx},${sIdx},this.value)" class="w-full bg-transparent font-extrabold text-[7pt]">${(slot.drills || []).length > 1 ? `<option value="__MULTI__" selected>Split: ${slot.drills.join(" + ")}</option>` : ""}<option value="">-- Select --</option>${drillLibrary.map((dr) => `<option value="${dr.name}" ${(slot.drills || [])[0] === dr.name ? "selected" : ""}>${dr.name}</option>`).join("")}<option value="__MULTI__">➕ Split Drills...</option></select></td>
-              <td class="p-1 text-center no-print"><button onclick="removeSlotFromDay(${dIdx},${sIdx})" class="text-red-500 font-black">&times;</button></td>
-            </tr>`).join("")}</tbody></table>
-          <div class="mt-2 flex justify-end no-print"><button onclick="addSlotToDay(${dIdx})" class="bg-emerald-600 text-white text-[6.5pt] px-2 py-0.5 rounded font-bold">+ Period</button></div>
-        </div>`).join("")}</div></div>`;
-    }
-
-    function openPracticePrintModal() {
-      document.getElementById("drillPrintChecklist").innerHTML = drillLibrary.map((d) => `<label class="flex items-center gap-2 p-1"><input type="checkbox" value="${d.id}" checked class="drill-print-item-cb w-3.5 h-3.5"><span class="text-xs font-bold">${d.name}</span></label>`).join("");
-      document.getElementById("practicePrintModal").classList.remove("hidden");
-    }
-    function closePracticePrintModal() { document.getElementById("practicePrintModal").classList.add("hidden"); }
-    function toggleDrillsPrintSection(ok) { document.getElementById("drillSelectionWrapper").classList.toggle("opacity-50", !ok); }
-    function selectAllDrillsForPrint(v) { document.querySelectorAll(".drill-print-item-cb").forEach((c) => c.checked = v); }
-    function selectWeekScheduledDrills() { const s = new Set(); practiceWeek.days.forEach((d) => d.slots.forEach((sl) => (sl.drills || []).forEach((n) => s.add(n)))); document.querySelectorAll(".drill-print-item-cb").forEach((c) => { const d = drillLibrary.find((x) => x.id === c.value); c.checked = d && s.has(d.name); }); }
-    function executePracticeAndDrillsPrint() { closePracticePrintModal(); window.print(); }
-
-    function setOrientation(o) { state.orientation = o; saveLocalData(); renderCard(); }
-    function updateSettings() { state.title = document.getElementById("sheetTitleInput").value; state.tabTitles[state.activeTab] = state.title; state.density = +document.getElementById("densitySlider").value; saveLocalData(); renderCard(); }
-    function sortRosterByNumber() { players.sort((a, b) => parseInt(a.num || 0, 10) - parseInt(b.num || 0, 10)); saveLocalData(); renderCard(); showToast("Roster sorted", "success"); }
-    function updateDepthAssignment(u, code, i, num) { if (!depthAssignments[u]) depthAssignments[u] = {}; if (!depthAssignments[u][code]) depthAssignments[u][code] = ["", "", "", ""]; depthAssignments[u][code][i] = num; saveLocalData(); renderCard(); }
-    function renderAssignControls() {
-      const k = state.activeTab, pos = depthFormations[k] || [], asg = depthAssignments[k] || {};
-      document.getElementById("depthAssignTitle").innerText = `Assign ${k.toUpperCase()}`;
-      document.getElementById("depthAssignControls").innerHTML = pos.map((p) => {
-        const arr = asg[p.code] || ["", "", "", ""];
-        return `<div class="p-2 bg-slate-900 border border-slate-700 rounded-lg space-y-1"><div class="font-bold text-blue-300 text-[11px]">${p.code} — ${p.label}</div><div class="grid grid-cols-4 gap-1">${[0, 1, 2, 3].map((s) => `<select onchange="updateDepthAssignment('${k}','${p.code}',${s},this.value)" class="bg-slate-800 border border-slate-600 text-[9px] rounded p-1"><option value="">--</option>${players.map((pl) => `<option value="${pl.num}" ${String(arr[s]) === String(pl.num) ? "selected" : ""}>#${pl.num} ${pl.firstName}</option>`).join("")}</select>`).join("")}</div></div>`;
+    function renderDepthEditor() {
+      const bar = document.getElementById("depthEditorBar");
+      if (activeTab === "overview") { bar.classList.add("hidden"); return; }
+      bar.classList.remove("hidden");
+      const codes = POSITIONS[activeTab] || [];
+      const asg = depthAssignments[activeTab] || {};
+      bar.innerHTML = codes.map((code) => {
+        const cur = asg[code] || ["", ""];
+        return `<div class="bg-slate-900 border border-slate-700 rounded-lg p-2 space-y-1">
+          <div class="font-black text-emerald-400">${code}</div>
+          ${[0, 1].map((s) => `<select onchange="setDepth('${activeTab}','${code}',${s},this.value)" class="w-full bg-slate-800 border border-slate-600 rounded px-1.5 py-1 text-white">
+            <option value="">-- ${s === 0 ? "1st" : "2nd"} --</option>
+            ${players.map((p) => `<option value="${p.num}" ${String(cur[s]) === String(p.num) ? "selected" : ""}>#${p.num} ${p.firstName} ${p.lastName}</option>`).join("")}
+          </select>`).join("")}
+        </div>`;
       }).join("");
     }
-    function changeCardPage(d) { const max = Math.max(0, Math.ceil(players.length / 4) - 1); state.cardPage = Math.max(0, Math.min(max, (state.cardPage || 0) + d)); renderCard(); }
-    function getPlayerPositionsDetailed(num) {
-      const res = { offense: [], defense: [], kickoff: [], kickreturn: [], puntreturn: [], punt: [] };
-      Object.keys(res).forEach((k) => { (depthFormations[k] || []).forEach((p) => { (depthAssignments[k]?.[p.code] || []).forEach((n, idx) => { if (String(n) === String(num)) res[k].push({ code: p.code, stringIdx: idx }); }); }); });
-      return res;
+
+    window.setDepth = (unit, code, idx, num) => {
+      if (!depthAssignments[unit]) depthAssignments[unit] = {};
+      if (!depthAssignments[unit][code]) depthAssignments[unit][code] = ["", ""];
+      depthAssignments[unit][code][idx] = num;
+      saveLocal();
+      render();
+    };
+
+    function playerLabel(num) {
+      if (!num) return "--";
+      const p = players.find((x) => String(x.num) === String(num));
+      return p ? `#${p.num} ${p.firstName} ${p.lastName}` : `#${num}`;
     }
 
-    function renderCard() {
-      const card = document.getElementById("clipboardCard"), tc = document.getElementById("tableContainer");
-      document.getElementById("cardTitle").innerText = state.title || "ROSTER";
-      if (state.activeTab === "practice") { card.style.width = "11in"; card.style.height = "8.5in"; tc.innerHTML = renderHalfPagePracticeCards(); return; }
-      if (state.activeTab === "rostersheet") {
-        card.style.width = "11in"; card.style.height = "8.5in";
-        const half = (t) => `<div class="flex-1 text-[6.5pt]"><div class="bg-slate-200 font-extrabold text-center py-0.5 border-y border-black">${t}</div><table class="w-full border-collapse"><tbody>${players.map((p) => `<tr class="border-b border-slate-300"><td class="border-r border-black px-1 font-bold">${p.num}</td><td class="border-r border-black px-1">${formatName(p)}</td><td class="border-r border-slate-300 w-6"></td><td class="border-r border-slate-300 w-6"></td><td class="border-r border-slate-300 w-6"></td><td class="w-6"></td></tr>`).join("")}</tbody></table><div class="mt-2 font-bold">${t === "1ST HALF" ? "HOME TEAM" : "OPPONENT"}</div></div>`;
-        tc.innerHTML = `<div class="w-full h-full flex gap-3 p-1">${half("1ST HALF")}<div class="w-[2px] bg-slate-800"></div>${half("2ND HALF")}</div>`; return;
+    function render() {
+      renderDepthEditor();
+      const body = document.getElementById("sheetBody");
+      if (activeTab === "overview") {
+        body.innerHTML = `<table class="roster-table w-full border-collapse text-xs"><thead><tr class="bg-slate-200"><th class="p-1.5 w-14">#</th><th class="p-1.5 text-left">Player Name</th><th class="p-1.5 text-left">Offense</th><th class="p-1.5 text-left">Defense</th><th class="p-1.5 text-left">Special Teams</th></tr></thead><tbody>${players.map((p) => {
+          const off = Object.entries(depthAssignments.offense || {}).filter(([, v]) => v?.includes(p.num)).map(([k]) => k).join(", ") || "--";
+          const def = Object.entries(depthAssignments.defense || {}).filter(([, v]) => v?.includes(p.num)).map(([k]) => k).join(", ") || "--";
+          const sp = Object.entries(depthAssignments.special || {}).filter(([, v]) => v?.includes(p.num)).map(([k]) => k).join(", ") || "--";
+          return `<tr><td class="p-1.5 text-center font-black">${p.num}</td><td class="p-1.5 font-bold">${p.firstName} ${p.lastName}</td><td class="p-1.5">${off}</td><td class="p-1.5">${def}</td><td class="p-1.5">${sp}</td></tr>`;
+        }).join("")}</tbody></table>`;
+        return;
       }
-      if (state.activeTab === "playercards") {
-        const list = players.slice((state.cardPage || 0) * 4, (state.cardPage || 0) * 4 + 4);
-        document.getElementById("cardPageIndicator").innerText = `Sheet ${(state.cardPage || 0) + 1} of ${Math.max(1, Math.ceil(players.length / 4))}`;
-        tc.innerHTML = `<div class="w-full h-full grid grid-cols-2 grid-rows-2 gap-1.5">${list.map((p) => `<div class="border-2 border-black rounded-xl p-2 flex flex-col justify-between"><div class="flex justify-between border-b-2 border-black pb-0.5"><span class="bg-black text-white font-black px-2 rounded">#${p.num}</span><span class="font-black">${formatName(p)}</span></div><div class="text-[8pt] text-slate-600">OFF/DEF/ST Assignments</div></div>`).join("")}</div>`; return;
-      }
-      if (["offense", "defense", "kickoff", "kickreturn", "puntreturn", "punt"].includes(state.activeTab)) {
-        const k = state.activeTab, pos = depthFormations[k] || [], asg = depthAssignments[k] || {};
-        tc.innerHTML = `<table class="roster-table w-full border-collapse text-[7.5pt]"><thead><tr class="bg-slate-900 text-white"><th class="p-1">Code</th><th class="p-1">Position</th><th class="p-1">1st</th><th class="p-1">2nd</th><th class="p-1">3rd</th><th class="p-1">Diamond</th></tr></thead><tbody>${pos.map((p) => { const a = asg[p.code] || ["", "", "", ""]; return `<tr><td class="p-1 font-black">${p.code}</td><td class="p-1">${p.label}</td><td class="p-1 text-center">${formatPlayerShort(a[0])}</td><td class="p-1 text-center">${formatPlayerShort(a[1])}</td><td class="p-1 text-center">${formatPlayerShort(a[2])}</td><td class="p-1 text-center">${formatPlayerShort(a[3])}</td></tr>`; }).join("")}</tbody></table>`; return;
-      }
-      tc.innerHTML = `<table class="roster-table w-full border-collapse text-[7.5pt]"><thead><tr class="bg-slate-200"><th class="p-1">#</th><th class="p-1 text-left">Player Name</th><th class="p-1">Offense</th><th class="p-1">Defense</th></tr></thead><tbody>${players.map((p) => `<tr><td class="p-1 text-center font-bold">${p.num}</td><td class="p-1 font-bold">${formatName(p)}</td><td class="p-1 text-center">${getPlayerPositionsDetailed(p.num).offense.map((x) => x.code).join(", ") || "--"}</td><td class="p-1 text-center">${getPlayerPositionsDetailed(p.num).defense.map((x) => x.code).join(", ") || "--"}</td></tr>`).join("")}</tbody></table>`;
+      const codes = POSITIONS[activeTab] || [], asg = depthAssignments[activeTab] || {};
+      body.innerHTML = `<table class="roster-table w-full border-collapse text-xs"><thead><tr class="bg-slate-900 text-white"><th class="p-1.5 w-24">Position</th><th class="p-1.5 text-left">1st String</th><th class="p-1.5 text-left">2nd String</th></tr></thead><tbody>${codes.map((c) => { const v = asg[c] || ["", ""]; return `<tr><td class="p-1.5 font-black">${c}</td><td class="p-1.5 font-bold">${playerLabel(v[0])}</td><td class="p-1.5">${playerLabel(v[1])}</td></tr>`; }).join("")}</tbody></table>`;
     }
 
-    function triggerPrint() { window.print(); }
-    function printRosterOverviewLetter() { switchTab("preferences"); setTimeout(() => window.print(), 150); }
-    function printMasterChart1Page() { switchTab("master"); setTimeout(() => window.print(), 150); }
-    function printAllPlayerCardsLetter() { switchTab("playercards"); setTimeout(() => window.print(), 150); }
+    function toggleRosterEditor() { const m = document.getElementById("rosterModal"); if (m.classList.contains("hidden")) { renderModalList(); m.classList.remove("hidden"); } else { m.classList.add("hidden"); saveLocal(); render(); } }
+    function renderModalList() { document.getElementById("modalRosterList").innerHTML = players.map((p, i) => `<div class="flex gap-2 bg-slate-50 p-2 rounded-lg border"><input value="${p.num}" onchange="players[${i}].num=this.value.trim()" class="w-14 border rounded px-2 py-1 text-xs font-bold text-center"><input value="${p.firstName}" onchange="players[${i}].firstName=this.value.trim()" class="flex-1 border rounded px-2 py-1 text-xs"><input value="${p.lastName}" onchange="players[${i}].lastName=this.value.trim()" class="flex-1 border rounded px-2 py-1 text-xs"><button onclick="players.splice(${i},1);renderModalList()" class="text-red-600 font-bold px-2">&times;</button></div>`).join(""); }
+    window.addNewPlayer = () => { players.push({ num: "00", firstName: "New", lastName: "Player" }); renderModalList(); };
 
-    function toggleRosterEditor() { const m = document.getElementById("rosterModal"); if (m.classList.contains("hidden")) { renderModalRosterList(); m.classList.remove("hidden"); } else { m.classList.add("hidden"); saveLocalData(); renderCard(); } }
-    function renderModalRosterList() { document.getElementById("modalRosterList").innerHTML = players.map((p, i) => `<div class="flex items-center space-x-2 bg-slate-50 p-2 rounded-lg border"><input type="text" value="${p.num}" onchange="players[${i}].num=this.value.trim()" class="w-12 bg-white border text-xs font-bold rounded p-1 text-center"><input type="text" value="${p.firstName}" onchange="players[${i}].firstName=this.value.trim()" class="flex-1 bg-white border text-xs rounded p-1"><input type="text" value="${p.lastName}" onchange="players[${i}].lastName=this.value.trim()" class="flex-1 bg-white border text-xs rounded p-1"><button onclick="players.splice(${i},1);renderModalRosterList();updateStats()" class="text-red-500 font-bold">&times;</button></div>`).join(""); }
-    function addNewPlayer() { players.push({ num: "00", firstName: "New", lastName: "Player" }); renderModalRosterList(); updateStats(); }
-    function togglePasteImportModal() { document.getElementById("bulkPasteModal").classList.toggle("hidden"); }
-    function processBulkPaste() { const lines = document.getElementById("bulkPasteInput").value.trim().split("\n"); const np = []; lines.forEach((l) => { const t = l.trim().split(/[\t,|]+/).map((x) => x.trim()).filter(Boolean); if (t.length >= 2) np.push({ num: t[0].replace("#", ""), firstName: t[1], lastName: t.slice(2).join(" ") || "" }); }); if (np.length) { players = np; saveLocalData(); renderCard(); togglePasteImportModal(); showToast(`Imported ${np.length} players`, "success"); } }
+    loadLocal();
+    render();
 
-    function exportJSONData() { const a = document.createElement("a"); a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(getPayload(), null, 2)); a.download = `SquadOpEx_roster_${new Date().toISOString().slice(0, 10)}.json`; a.click(); showToast("Backup downloaded", "success"); }
-    function importJSONData(file) { if (!file) return; const r = new FileReader(); r.onload = (e) => { try { const p = JSON.parse(e.target.result); if (p.players) players = p.players; if (p.depthAssignments) depthAssignments = p.depthAssignments; if (p.drillLibrary) drillLibrary = p.drillLibrary; if (p.practiceWeek) practiceWeek = p.practiceWeek; saveLocalData(); renderDrillDirectory(); renderCard(); showToast("Data restored", "success"); } catch (err) { showToast("Invalid JSON", "error"); } }; r.readAsText(file); }
+    auth.onAuthStateChanged(async (user) => {
+      currentUser = user;
+      if (unsubDoc) { unsubDoc(); unsubDoc = null; }
+      if (!user || !activeOrgId) { setBadge("View Only", false); return; }
+      const org = await db.collection("organizations").doc(activeOrgId).get();
+      const tier = (org.data()?.tier || "free").toLowerCase();
+      canSaveToCloud = tier === "single_team" || tier === "organization";
+      setBadge(canSaveToCloud ? "Team Synced" : "Free Tier (No Save)", canSaveToCloud);
 
-    function generateAndShowImage() { const c = document.getElementById("clipboardCard"); if (!c || typeof html2canvas === "undefined") return; html2canvas(c, { scale: 3, useCORS: true }).then((cv) => { const url = cv.toDataURL("image/png"); document.getElementById("generatedImagePreview").src = url; document.getElementById("modalDownloadBtn").href = url; document.getElementById("imageDownloadModal").classList.remove("hidden"); }); }
-    function closeImageModal() { document.getElementById("imageDownloadModal").classList.add("hidden"); }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      loadLocalData(); initCanvas(); renderDrillDirectory(); loadDrillIntoStudio(currentActiveDrillId);
-      renderPracticeDaysSetupControls(); renderAssignControls(); renderCard(); updateStats();
-
-      auth.onAuthStateChanged(async (user) => {
-        currentUser = user;
-        if (unsubDoc) { unsubDoc(); unsubDoc = null; }
-        if (!user) { canSaveToCloud = false; setBadge("View Only", "warn"); return; }
-        if (!activeOrgId) { const u = await db.collection("users").doc(user.uid).get(); activeOrgId = u.exists ? u.data().defaultOrgId : null; }
-        if (!activeOrgId) { canSaveToCloud = false; setBadge("No Org", "warn"); return; }
-        const org = await db.collection("organizations").doc(activeOrgId).get();
-        const tier = org.exists ? (org.data().tier || "free") : "free";
-        canSaveToCloud = (tier === "single_team" || tier === "organization");
-        setBadge(canSaveToCloud ? "Cloud Sync Active" : "Free Tier (No Save)", canSaveToCloud ? "ok" : "warn");
-
-        unsubDoc = getScopeRef().collection("apps").doc(APP_KEY).onSnapshot((snap) => {
-          if (!snap.exists) return;
-          const d = snap.data().data;
-          if (!d) return;
-          if (Array.isArray(d.players)) players = d.players;
-          if (d.depthAssignments) depthAssignments = d.depthAssignments;
-          if (d.depthFormations) depthFormations = d.depthFormations;
-          if (d.practiceWeek) practiceWeek = d.practiceWeek;
-          if (Array.isArray(d.drillLibrary)) drillLibrary = d.drillLibrary;
-          renderDrillDirectory(); renderAssignControls(); renderCard(); updateStats();
-        });
+      unsubDoc = getScopeRef().collection("apps").doc(APP_KEY).onSnapshot((snap) => {
+        if (!snap.exists) return;
+        const wrap = snap.data();
+        if (wrap.updatedBySession === clientSessionId) return;
+        const d = wrap.data || {};
+        if (Array.isArray(d.players)) players = d.players;
+        if (d.depthAssignments) depthAssignments = { ...depthAssignments, ...d.depthAssignments };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getPayload())); } catch (e) {}
+        render();
       });
     });
   </script>
