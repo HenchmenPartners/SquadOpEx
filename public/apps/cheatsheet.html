@@ -113,36 +113,35 @@
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(2px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 2000; }
     .modal-backdrop.open { display: flex; }
     .modal { background: #fff; width: 100%; max-width: 720px; max-height: 92vh; border-radius: 12px; box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28); display: flex; flex-direction: column; overflow: hidden; }
-    .modal-wide { max-width: 860px; }
+    .modal-wide { max-width: 880px; }
     .modal-header { background: var(--navy); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
     .modal-header h2 { font-size: 15px; font-weight: 800; }
     .modal-close { background: rgba(255, 255, 255, 0.16); color: #fff; border: none; border-radius: 6px; width: 28px; height: 28px; font-size: 17px; cursor: pointer; }
-    .modal-body { padding: 16px; overflow-y: auto; font-size: 13px; line-height: 1.48; color: #1e293b; display: flex; flex-direction: column; gap: 12px; }
+    .modal-body { padding: 14px 16px; overflow-y: auto; font-size: 13px; line-height: 1.45; color: #1e293b; display: flex; flex-direction: column; gap: 12px; }
     .modal-footer { padding: 10px 16px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-    .modal-tabs { display: flex; gap: 6px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
-    .modal-tab-btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 800; cursor: pointer; }
-    .modal-tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-    .tab-pane { display: none; flex-direction: column; gap: 12px; }
-    .tab-pane.active { display: flex; }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .gp-section { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .gp-section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--navy); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
     @media (max-width: 640px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
-    .form-group { display: flex; flex-direction: column; gap: 4px; }
-    .form-group label { font-weight: 700; font-size: 11.5px; color: var(--navy); }
+    .form-group { display: flex; flex-direction: column; gap: 3px; }
+    .form-group label { font-weight: 700; font-size: 11px; color: var(--navy); }
     .file-drop { border: 2px dashed #cbd5e1; border-radius: 8px; padding: 10px 12px; background: #f8fafc; }
-    .form-input, .form-select, .form-textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 10px; font-family: inherit; font-size: 12.5px; background: #fff; color: var(--text-dark); }
-    .form-textarea { min-height: 64px; resize: vertical; }
+    .form-input, .form-select, .form-textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 9px; font-family: inherit; font-size: 12px; background: #fff; color: var(--text-dark); }
+    .form-textarea { min-height: 60px; resize: vertical; }
 
-    .pm-sync-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 8px 10px; font-size: 12px; }
-    .pm-play-list { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; background: #f8fafc; }
-    .pm-play-item { display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; cursor: pointer; }
+    .pm-sync-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 7px 10px; font-size: 11.5px; }
+    .pm-play-list { display: flex; flex-direction: column; gap: 5px; max-height: 250px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px; background: #fff; }
+    .pm-play-item { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; cursor: pointer; }
     .pm-play-item.selected { border-color: #10b981; background: #ecfdf5; }
     .pm-play-item input[type="checkbox"] { margin-top: 2px; width: 15px; height: 15px; accent-color: #059669; }
     .preset-chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
-    .preset-chip { border: 1px solid #cbd5e1; background: #f1f5f9; color: var(--navy); padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer; }
-    .def-builder-list { display: flex; flex-direction: column; gap: 6px; max-height: 230px; overflow-y: auto; }
-    .def-builder-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid #e2e8f0; border-left: 4px solid #dc2626; border-radius: 6px; background: #fff; font-size: 12px; }
+    .preset-chip { border: 1px solid #cbd5e1; background: #fff; color: var(--navy); padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .preset-chip:hover { background: #dbeafe; border-color: #93c5fd; }
+    .def-builder-list { display: flex; flex-direction: column; gap: 5px; max-height: 150px; overflow-y: auto; }
+    .def-builder-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 6px 9px; border: 1px solid #e2e8f0; border-left: 4px solid #dc2626; border-radius: 6px; background: #fff; font-size: 11.5px; }
     .backup-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
     .backup-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; font-size: 12px; }
     .backup-meta strong { color: var(--navy); display: block; }
@@ -178,7 +177,6 @@
         <span id="teamScopeBadge" class="team-badge">Team</span>
         <button id="toggleEditBtn" type="button" class="btn btn-edit-on">✏️ Edit: ON</button>
         <button id="openGamePlanBtn" type="button" class="btn btn-playmaker">🏈 Game Plan (Playmaker)</button>
-        <button id="openDefenseBtn" type="button" class="btn btn-defense">🛡️ Opponent Defense</button>
         <span class="status-pill" id="cloudStatusPill">
           <span id="statusDot" class="status-dot"></span>
           <span id="statusText">Connecting...</span>
@@ -217,104 +215,119 @@
     </div>
   </div>
 
-  <!-- MODAL 0: GAME PLAN BUILDER -->
+  <!-- MODAL 0: UNIFIED GAME-DAY PLAN (OPPONENT DEFENSE + PLAYMAKER PLAYS IN ONE VIEW) -->
   <div id="gamePlanModal" class="modal-backdrop">
     <div class="modal modal-wide">
       <div class="modal-header">
-        <h2>🏈 Game-Day Plan: Playmaker Plays &amp; Opponent Defense</h2>
+        <h2>🏈 Game-Day Plan — Opponent Defense &amp; Playmaker Plays</h2>
         <button type="button" class="modal-close" data-close-modal="gamePlanModal">&times;</button>
       </div>
       <div class="modal-body">
-        <div class="modal-tabs">
-          <button type="button" class="modal-tab-btn active" data-gp-tab="plays">1. Select Game Plays (Playmaker)</button>
-          <button type="button" class="modal-tab-btn" data-gp-tab="defense">2. Opponent Defense Formations</button>
+
+        <!-- SECTION A: SIMPLIFIED OPPONENT & DEFENSIVE LOOKS -->
+        <div class="gp-section">
+          <div class="gp-section-title">
+            <span>🛡️ 1. Opponent &amp; Defensive Looks</span>
+            <label style="display:flex; align-items:center; gap:5px; font-weight:600; font-size:11px; text-transform:none; cursor:pointer; color:#334155;">
+              <input id="replaceMatrixWithDefsCheck" type="checkbox" checked />
+              <span>Sync looks into Section 1 Matrix</span>
+            </label>
+          </div>
+
+          <div class="grid-3">
+            <div class="form-group">
+              <label for="gpOpponentInput">Opponent / Game Week</label>
+              <input id="gpOpponentInput" type="text" class="form-input" placeholder="e.g., Week 4 vs Troy" />
+            </div>
+            <div class="form-group">
+              <label for="defBaseFrontSelect">Base Defensive Front</label>
+              <select id="defBaseFrontSelect" class="form-select">
+                <option value="5-3 Stack">5-3 Stack (Youth Run Stop)</option>
+                <option value="6-2 Wide Tackle">6-2 Wide Tackle</option>
+                <option value="4-3 Over / Under">4-3 Over / Under</option>
+                <option value="3-4 Odd Front">3-4 Odd Front</option>
+                <option value="4-4 Split">4-4 Split</option>
+                <option value="Nickel 4-2-5">Nickel 4-2-5</option>
+                <option value="3-3-5 Stack">3-3-5 Stack</option>
+                <option value="Goal Line 6-5">Goal Line 6-5</option>
+                <option value="Custom">Custom Front...</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="defBaseCoverageSelect">Base Coverage Shell</label>
+              <select id="defBaseCoverageSelect" class="form-select">
+                <option value="Cover 3 (Single-High)">Cover 3 (Single-High)</option>
+                <option value="Cover 2 (2-High)">Cover 2 (2-High)</option>
+                <option value="Cover 1 Man">Cover 1 Man</option>
+                <option value="Cover 0 Blitz">Cover 0 Heavy Blitz</option>
+                <option value="Cover 4 / Quarters">Cover 4 / Quarters</option>
+                <option value="Mixed / Disguised">Mixed / Disguised</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <input id="defCustomFrontInput" type="text" class="form-input" placeholder="Custom front name (optional, e.g., 5-2 Bear)" />
+            <input id="defScoutingNotesInput" type="text" class="form-input" placeholder="Key defensive tendencies (e.g., DEs crash, Mike flies w/ motion)" />
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <div class="preset-chip-row">
+              <span style="font-size:11px; font-weight:700; color:#475569; align-self:center; margin-right:2px;">Quick-Add Looks:</span>
+              <button type="button" class="preset-chip" data-add-def-preset="5-3">+ 5-3 Stack</button>
+              <button type="button" class="preset-chip" data-add-def-preset="6-2">+ 6-2 Wide</button>
+              <button type="button" class="preset-chip" data-add-def-preset="4-3">+ 4-3 Cov 2</button>
+              <button type="button" class="preset-chip" data-add-def-preset="3-4">+ 3-4 Cov 3</button>
+              <button type="button" class="preset-chip" data-add-def-preset="4-4">+ 4-4 Split</button>
+              <button type="button" class="preset-chip" data-add-def-preset="nickel">+ Nickel</button>
+              <button type="button" class="preset-chip" data-add-def-preset="goalline">+ Goal Line</button>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <input id="newDefNameInput" type="text" class="form-input" placeholder="Custom look (e.g., 5-3 Blitz)" />
+            <input id="newDefAlignmentInput" type="text" class="form-input" placeholder="Tell (e.g., CBs tight, FS 8 yds)" />
+            <div style="display:flex; gap:6px;">
+              <input id="newDefCounterInput" type="text" class="form-input" placeholder="Best counters (e.g., #5/7 Toss)" />
+              <button id="addCustomDefBtn" type="button" class="btn btn-defense" style="flex-shrink:0; padding:5px 9px;">+ Add</button>
+            </div>
+          </div>
+
+          <div id="definedDefensesList" class="def-builder-list"></div>
         </div>
 
-        <div id="gpTabPlays" class="tab-pane active">
+        <!-- SECTION B: PLAYMAKER PLAY SELECTOR -->
+        <div class="gp-section">
+          <div class="gp-section-title">
+            <span>🏈 2. Select Game-Day Plays (Playmaker)</span>
+            <span id="pmSelectedCountBadge" style="font-size:11.5px; font-weight:800; color:#059669; text-transform:none;">0 selected</span>
+          </div>
+
           <div class="pm-sync-bar">
-            <div><strong style="color:#065f46;">Playmaker Source:</strong> <span id="pmConnectionStatus" style="color:#047857; font-weight:600;">Ready to sync</span></div>
+            <div><strong style="color:#065f46;">Playmaker:</strong> <span id="pmConnectionStatus" style="color:#047857; font-weight:600;">Ready to sync</span></div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button id="pmRefreshBtn" type="button" class="btn btn-playmaker" style="padding:4px 9px; font-size:11px;">🔄 Sync from Playmaker</button>
-              <label for="pmJsonFileInput" class="btn btn-subtle" style="background:#e2e8f0; color:#0f172a; padding:4px 9px; font-size:11px; cursor:pointer;">📂 Load Playmaker .json</label>
+              <button id="pmRefreshBtn" type="button" class="btn btn-playmaker" style="padding:4px 9px; font-size:11px;">🔄 Sync</button>
+              <label for="pmJsonFileInput" class="btn btn-subtle" style="background:#e2e8f0; color:#0f172a; padding:4px 9px; font-size:11px; cursor:pointer;">📂 Load .json</label>
               <input type="file" id="pmJsonFileInput" accept=".json" style="display:none;" />
             </div>
           </div>
 
           <div class="grid-3">
-            <div class="form-group"><label for="gpOpponentInput">Opponent / Game Week</label><input id="gpOpponentInput" type="text" class="form-input" placeholder="e.g., Week 4 vs Troy" /></div>
-            <div class="form-group"><label for="pmFilterFormation">Filter by Formation</label><select id="pmFilterFormation" class="form-select"><option value="ALL">All Formations</option></select></div>
-            <div class="form-group"><label for="pmFilterType">Filter by Scheme</label><select id="pmFilterType" class="form-select"><option value="ALL">All Schemes</option><option value="run">Run</option><option value="pass">Pass</option><option value="rpo">RPO</option><option value="screen">Screen</option></select></div>
+            <select id="pmFilterFormation" class="form-select"><option value="ALL">All Formations</option></select>
+            <select id="pmFilterType" class="form-select">
+              <option value="ALL">All Schemes</option>
+              <option value="run">Run</option><option value="pass">Pass</option><option value="rpo">RPO</option><option value="screen">Screen</option>
+            </select>
+            <input id="pmSearchInput" type="text" class="form-input" placeholder="Search play name or notes..." />
           </div>
 
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-            <input id="pmSearchInput" type="text" class="form-input" style="max-width:250px; padding:5px 8px;" placeholder="Search play name or notes..." />
-            <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
-              <span id="pmSelectedCountBadge" style="font-size:11.5px; font-weight:800; color:#059669; margin-right:4px;">0 selected</span>
-              <button id="pmSelectArmbandBtn" type="button" class="btn btn-subtle" style="background:#fef3c7; color:#92400e; padding:4px 8px; font-size:11px;">Wristband Plays Only</button>
-              <button id="pmSelectAllBtn" type="button" class="btn btn-subtle" style="background:#dcfce7; color:#166534; padding:4px 8px; font-size:11px;">Select All Shown</button>
-              <button id="pmClearAllBtn" type="button" class="btn btn-subtle" style="background:#fee2e2; color:#991b1b; padding:4px 8px; font-size:11px;">Clear</button>
-            </div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
+            <button id="pmSelectArmbandBtn" type="button" class="btn btn-subtle" style="background:#fef3c7; color:#92400e; padding:4px 8px; font-size:11px;">Wristband Plays Only</button>
+            <button id="pmSelectAllBtn" type="button" class="btn btn-subtle" style="background:#dcfce7; color:#166534; padding:4px 8px; font-size:11px;">Select All Shown</button>
+            <button id="pmClearAllBtn" type="button" class="btn btn-subtle" style="background:#fee2e2; color:#991b1b; padding:4px 8px; font-size:11px;">Clear</button>
           </div>
 
           <div id="pmPlaysListContainer" class="pm-play-list"></div>
-        </div>
-
-        <div id="gpTabDefense" class="tab-pane">
-          <div class="grid-3">
-            <div class="form-group">
-              <label for="defBaseFrontSelect">Opponent Primary Base Front</label>
-              <select id="defBaseFrontSelect" class="form-select">
-                <option value="5-3 Stack">5-3 Stack (Youth Run Stop)</option><option value="6-2 Wide Tackle">6-2 Wide Tackle</option>
-                <option value="4-3 Over / Under">4-3 Over / Under</option><option value="3-4 Odd Front">3-4 Odd Front</option>
-                <option value="4-4 Split">4-4 Split</option><option value="Nickel 4-2-5">Nickel 4-2-5</option>
-                <option value="3-3-5 Stack">3-3-5 Stack</option><option value="Goal Line 6-5">Goal Line 6-5</option><option value="Custom">Custom Front...</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="defBaseCoverageSelect">Base Coverage / Safety Shell</label>
-              <select id="defBaseCoverageSelect" class="form-select">
-                <option value="Cover 3 (Single-High)">Cover 3 (Single-High)</option><option value="Cover 2 (2-High)">Cover 2 (2-High)</option>
-                <option value="Cover 1 Man">Cover 1 Man</option><option value="Cover 0 Blitz">Cover 0 Heavy Blitz</option>
-                <option value="Cover 4 / Quarters">Cover 4 / Quarters</option><option value="Mixed / Disguised">Mixed / Disguised</option>
-              </select>
-            </div>
-            <div class="form-group"><label for="defCustomFrontInput">Custom Front Label (Optional)</label><input id="defCustomFrontInput" type="text" class="form-input" placeholder="e.g., 5-2 Monster / Bear" /></div>
-          </div>
-
-          <div class="form-group"><label for="defScoutingNotesInput">Opponent Defensive Tendencies &amp; Keys</label><input id="defScoutingNotesInput" type="text" class="form-input" placeholder="e.g., DEs crash hard inside, weak CB plays 8 yds off..." /></div>
-
-          <div class="form-group">
-            <label>Quick-Add Opponent Defensive Looks</label>
-            <div class="preset-chip-row">
-              <button type="button" class="preset-chip" data-add-def-preset="5-3">+ 5-3 Stack</button>
-              <button type="button" class="preset-chip" data-add-def-preset="6-2">+ 6-2 Wide</button>
-              <button type="button" class="preset-chip" data-add-def-preset="4-3">+ 4-3 Cover 2</button>
-              <button type="button" class="preset-chip" data-add-def-preset="3-4">+ 3-4 Cover 3</button>
-              <button type="button" class="preset-chip" data-add-def-preset="4-4">+ 4-4 Split</button>
-              <button type="button" class="preset-chip" data-add-def-preset="nickel">+ Nickel 4-2-5</button>
-              <button type="button" class="preset-chip" data-add-def-preset="goalline">+ Goal Line 6-5</button>
-            </div>
-          </div>
-
-          <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:8px;">
-            <strong style="font-size:12px; color:var(--navy);">Define Custom Defensive Formation / Look</strong>
-            <div class="grid-2">
-              <input id="newDefNameInput" type="text" class="form-input" placeholder="Formation / Look Name (e.g., 5-3 Bear Blitz)" />
-              <input id="newDefAlignmentInput" type="text" class="form-input" placeholder="Alignment / Tell (e.g., 8 in box, CBs press)" />
-            </div>
-            <div style="display:flex; gap:8px;">
-              <input id="newDefCounterInput" type="text" class="form-input" placeholder="Best Counter Plays (e.g., #5/7 Toss, #15/16 Flood)" />
-              <button id="addCustomDefBtn" type="button" class="btn btn-defense" style="flex-shrink:0;">+ Add Look</button>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <label>Defined Opponent Defensive Formations (<span id="defCountLabel">0</span>)</label>
-              <label style="display:flex; align-items:center; gap:5px; font-weight:600; font-size:11.5px; cursor:pointer;"><input id="replaceMatrixWithDefsCheck" type="checkbox" checked /><span>Sync these looks into Section 1 Matrix</span></label>
-            </div>
-            <div id="definedDefensesList" class="def-builder-list"></div>
-          </div>
         </div>
 
         <div id="gpAiStatus" style="font-size:12px; font-weight:700; color:#6d28d9; min-height:1rem;"></div>
@@ -327,7 +340,7 @@
     </div>
   </div>
 
-  <!-- MODAL 1: AI PLAYBOOK & ARMBAND UPDATER (NO API KEY INPUT) -->
+  <!-- MODAL 1: AI PLAYBOOK & ARMBAND UPDATER -->
   <div id="aiModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-header">
@@ -579,7 +592,7 @@
       if (!canSaveToCloud || !currentUser || !activeOrgId) return;
       try {
         const now = Date.now();
-        await setDoc(getScopedAppDocRef(APP_KEY), { data: { version: "2.2", sheetJson: JSON.stringify(sheetData), updatedAtMs: now, updatedBy: currentUser.email || currentUser.uid }, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: serverTimestamp() }, { merge: true });
+        await setDoc(getScopedAppDocRef(APP_KEY), { data: { version: "2.3", sheetJson: JSON.stringify(sheetData), updatedAtMs: now, updatedBy: currentUser.email || currentUser.uid }, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: serverTimestamp() }, { merge: true });
         setCloudStatus("connected", "Team Synced (" + formatTime(now) + ")");
       } catch (err) { setCloudStatus("error", "Save Failed"); }
     }
@@ -630,20 +643,20 @@
     function renderPlaymakerPlaysList() {
       const container = document.getElementById("pmPlaysListContainer"), badge = document.getElementById("pmSelectedCountBadge"); if (!container) return;
       if (badge) badge.textContent = `${pmSelectedIds.size} selected for game`;
-      if (!pmPlays.length) { container.innerHTML = `<div style="padding:18px; text-align:center; color:#64748b; font-size:12px;">No Playmaker plays found yet. Save plays in Playmaker for this team, or click <strong>📂 Load Playmaker .json</strong>.</div>`; return; }
+      if (!pmPlays.length) { container.innerHTML = `<div style="padding:16px; text-align:center; color:#64748b; font-size:12px;">No Playmaker plays found yet. Save plays in Playmaker for this team, or click <strong>📂 Load .json</strong>.</div>`; return; }
       const filtered = getFilteredPlaymakerPlays();
       if (!filtered.length) { container.innerHTML = `<div style="padding:14px; text-align:center; color:#64748b; font-size:12px;">No plays match your filter.</div>`; return; }
       container.innerHTML = filtered.map((p) => {
         const isSel = pmSelectedIds.has(p.id), ab = pmArmbandMap[p.id];
-        return `<label class="pm-play-item ${isSel ? "selected" : ""}"><input type="checkbox" ${isSel ? "checked" : ""} data-pm-check="${escapeHtml(p.id)}" /><div style="flex:1; min-width:0;"><div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">${ab ? `<span class="wb ${ab.set === "B" ? "wb-b" : ""}">#${ab.num}</span>` : `<span class="wb wb-open">--</span>`}<strong style="font-size:12.5px; color:var(--navy);">${escapeHtml(p.name)}</strong><span class="tag t-${mapSchemeToFamily(p.type, p.name)}" style="font-size:9.5px;">${escapeHtml((p.type || "RUN").toUpperCase())}</span><span style="font-size:11px; color:#64748b;">&bull; ${escapeHtml(p.formationName || p.formationKey || "Offense")}</span></div>${p.notes ? `<div style="font-size:11px; color:#475569; margin-top:2px;">${escapeHtml(p.notes)}</div>` : ""}</div></label>`;
+        return `<label class="pm-play-item ${isSel ? "selected" : ""}"><input type="checkbox" ${isSel ? "checked" : ""} data-pm-check="${escapeHtml(p.id)}" /><div style="flex:1; min-width:0;"><div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">${ab ? `<span class="wb ${ab.set === "B" ? "wb-b" : ""}">#${ab.num}</span>` : `<span class="wb wb-open">--</span>`}<strong style="font-size:12px; color:var(--navy);">${escapeHtml(p.name)}</strong><span class="tag t-${mapSchemeToFamily(p.type, p.name)}" style="font-size:9px;">${escapeHtml((p.type || "RUN").toUpperCase())}</span><span style="font-size:10.5px; color:#64748b;">&bull; ${escapeHtml(p.formationName || p.formationKey || "Offense")}</span></div>${p.notes ? `<div style="font-size:10.5px; color:#475569; margin-top:2px;">${escapeHtml(p.notes)}</div>` : ""}</div></label>`;
       }).join("");
     }
 
     function renderDefinedDefensesList() {
-      const box = document.getElementById("definedDefensesList"), cnt = document.getElementById("defCountLabel"); if (!box) return;
-      const list = sheetData.opponentDefenses || []; if (cnt) cnt.textContent = String(list.length);
-      if (!list.length) { box.innerHTML = `<div style="padding:12px; text-align:center; color:#64748b; font-size:12px; border:1px dashed #cbd5e1; border-radius:6px;">No custom opponent looks added yet.</div>`; return; }
-      box.innerHTML = list.map((d, idx) => `<div class="def-builder-item"><div style="flex:1; min-width:0;"><strong style="color:var(--navy); font-size:12.5px;">${escapeHtml(d.name)}</strong><div style="font-size:11.5px; color:#475569;"><strong>Alignment:</strong> ${escapeHtml(d.alignment)}</div><div style="font-size:11.5px; color:#065f46;"><strong>Attack / Counters:</strong> ${escapeHtml(d.counter)}</div></div><button type="button" class="mini-act-btn del" data-remove-opp-def="${idx}">&times;</button></div>`).join("");
+      const box = document.getElementById("definedDefensesList"); if (!box) return;
+      const list = sheetData.opponentDefenses || [];
+      if (!list.length) { box.innerHTML = `<div style="padding:8px; text-align:center; color:#64748b; font-size:11.5px; border:1px dashed #cbd5e1; border-radius:6px; background:#fff;">No specific looks added yet — click a Quick-Add chip above or type a custom look.</div>`; return; }
+      box.innerHTML = list.map((d, idx) => `<div class="def-builder-item"><div style="flex:1; min-width:0;"><strong style="color:var(--navy);">${escapeHtml(d.name)}</strong> <span style="color:#475569;">— ${escapeHtml(d.alignment)}</span><div style="color:#065f46; font-size:11px;"><strong>Counters:</strong> ${escapeHtml(d.counter)}</div></div><button type="button" class="mini-act-btn del" data-remove-opp-def="${idx}">&times;</button></div>`).join("");
     }
 
     function syncGamePlanInputsFromState() {
@@ -712,7 +725,7 @@
     const insertStyledTag = (fam) => { const s = window.getSelection(), p = s?.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement)?.closest('[contenteditable="true"]'); if (!p) { showToast("Click inside an editable cell first!", "warn"); return; } document.execCommand("insertHTML", false, `&nbsp;<span class="tag t-${fam}"><span class="n">#0</span> Play</span>&nbsp;`); p.dispatchEvent(new Event("input", { bubbles: true })); };
     const insertBadge = (set) => { const s = window.getSelection(), p = s?.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement)?.closest('[contenteditable="true"]'); if (!p) { showToast("Click inside a WB # cell first!", "warn"); return; } document.execCommand("insertHTML", false, `&nbsp;<span class="${set === "B" ? "wb wb-b" : "wb"}">#0</span>&nbsp;`); p.dispatchEvent(new Event("input", { bubbles: true })); };
 
-    // FIREBASE AI LOGIC (NO API KEY IN CODE)
+    // FIREBASE AI LOGIC
     const PLAY_TAG_SCHEMA = { type: "OBJECT", properties: { num: { type: "STRING" }, label: { type: "STRING" }, family: { type: "STRING", enum: ["in", "ed", "kp", "ps", "dr"] }, extra: { type: "STRING" } }, required: ["num", "label", "family"] };
     const CALLSHEET_SCHEMA = {
       type: "OBJECT",
@@ -800,24 +813,19 @@
       finally { btn.disabled = false; }
     }
 
-    function openGamePlanModal(tab = "plays") {
+    function openGamePlanModal() {
       syncGamePlanInputsFromState();
-      document.querySelectorAll("[data-gp-tab]").forEach((b) => b.classList.toggle("active", b.dataset.gpTab === tab));
-      document.getElementById("gpTabPlays").classList.toggle("active", tab === "plays");
-      document.getElementById("gpTabDefense").classList.toggle("active", tab === "defense");
       openModal("gamePlanModal");
       if (!pmPlays.length) syncFromPlaymaker(true);
     }
 
     function bindAllEvents() {
       document.getElementById("toggleEditBtn").addEventListener("click", () => { isEditMode = !isEditMode; document.body.classList.toggle("editing-active", isEditMode); document.getElementById("editHelperBar").classList.toggle("hidden", !isEditMode); const b = document.getElementById("toggleEditBtn"); b.textContent = isEditMode ? "✏️ Edit: ON" : "🔒 Edit: OFF"; b.className = isEditMode ? "btn btn-edit-on" : "btn btn-edit-off"; renderSheet(); });
-      document.getElementById("openGamePlanBtn").addEventListener("click", () => openGamePlanModal("plays"));
-      document.getElementById("openDefenseBtn").addEventListener("click", () => openGamePlanModal("defense"));
+      document.getElementById("openGamePlanBtn").addEventListener("click", openGamePlanModal);
       document.getElementById("openAiBtn").addEventListener("click", () => openModal("aiModal"));
       document.getElementById("openBackupBtn").addEventListener("click", () => { renderBackupsList(); openModal("backupModal"); });
       document.getElementById("openResetBtn").addEventListener("click", () => openModal("resetModal"));
       document.getElementById("printBtn").addEventListener("click", () => { if (document.activeElement) document.activeElement.blur(); window.print(); });
-      document.querySelectorAll("[data-gp-tab]").forEach((btn) => btn.addEventListener("click", () => { document.querySelectorAll("[data-gp-tab]").forEach((b) => b.classList.toggle("active", b === btn)); document.getElementById("gpTabPlays").classList.toggle("active", btn.dataset.gpTab === "plays"); document.getElementById("gpTabDefense").classList.toggle("active", btn.dataset.gpTab === "defense"); }));
       document.getElementById("pmRefreshBtn").addEventListener("click", () => syncFromPlaymaker(false));
       document.getElementById("pmJsonFileInput").addEventListener("change", (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const p = JSON.parse(r.result); if (!Array.isArray(p.plays)) throw new Error("Not a Playmaker backup file."); pmPlays = p.plays; pmArmbandMap = buildArmbandMap(p.armbandCards || p.armband); if (p.teamName) setTeamBadge(p.teamName); pmSelectedIds = new Set(pmPlays.map((x) => x.id)); document.getElementById("pmConnectionStatus").textContent = `Loaded from ${f.name} (${pmPlays.length} plays)`; populatePlaymakerFilterDropdowns(); renderPlaymakerPlaysList(); showToast(`Loaded ${pmPlays.length} Playmaker plays`, "success"); } catch (err) { showToast(err.message, "error"); } }; r.readAsText(f); e.target.value = ""; });
       document.getElementById("pmFilterFormation").addEventListener("change", renderPlaymakerPlaysList);
