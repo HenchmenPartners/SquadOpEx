@@ -67,7 +67,7 @@
               ● Connecting...
             </span>
           </div>
-          <p class="text-[11px] text-slate-400 hidden sm:block">Shared Team Roster, Depth Charts, Game Participation &amp; Printable Cards</p>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Shared Team Roster, Depth Charts, Live Survey Fit &amp; Printable Cards</p>
         </div>
       </div>
 
@@ -109,7 +109,7 @@
       </div>
     </div>
 
-    <!-- NAVIGATION TABS (DRILLS & PRACTICE PLANS REMOVED) -->
+    <!-- NAVIGATION TABS -->
     <div class="max-w-7xl mx-auto px-4 flex space-x-1 border-t border-slate-800 pt-1.5 overflow-x-auto text-xs font-medium no-scrollbar">
       <button id="tab-preferences" onclick="switchTab('preferences')" class="py-2 px-3.5 rounded-t-lg transition-colors bg-emerald-600 text-white font-extrabold whitespace-nowrap flex items-center gap-1.5 shadow-md">
         <span>📊</span> <span>Roster Overview</span>
@@ -256,7 +256,7 @@
       <div class="flex justify-between items-center border-b pb-3 mb-4">
         <div>
           <h3 class="font-bold text-lg text-slate-800">Edit Roster Names &amp; Jersey Numbers</h3>
-          <p class="text-xs text-slate-500">Updates sync immediately across all sheets and depth charts</p>
+          <p class="text-xs text-slate-500">Updates sync immediately across all sheets, depth charts &amp; coaching survey</p>
         </div>
         <button onclick="toggleRosterEditor()" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
       </div>
@@ -319,7 +319,7 @@
 
   <script>
     // =========================================================================
-    // SQUADOPEX SHARED FIREBASE + STRICT TEAM ISOLATION
+    // SQUADOPEX SHARED FIREBASE + STRICT TEAM ISOLATION + SURVEY FIT SYNC
     // =========================================================================
     const SQUADOPEX_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
@@ -331,6 +331,7 @@
       measurementId: "G-ZF8JKF26R1"
     };
     const APP_KEY = "roster";
+    const SURVEY_APP_KEY = "survey";
     const ADMIN_EMAIL = "menaghattas@gmail.com";
 
     if (!firebase.apps.length) firebase.initializeApp(SQUADOPEX_CONFIG);
@@ -346,7 +347,9 @@
     let canSaveToCloud = false;
     let cloudSaveTimer = null;
     let unsubRosterDoc = null;
+    let unsubSurveyDoc = null;
     let unsubOrgTeams = null;
+    let surveyRatings = {};
     const clientSessionId = 'rst_' + Math.random().toString(36).slice(2);
 
     function normalizeTier(raw) {
@@ -364,16 +367,16 @@
       return `squadopex_roster_${getScopeKey()}`;
     }
 
-    function getScopedDocRef() {
+    function getScopedAppDocRef(key = APP_KEY) {
       if (!activeOrgId) return null;
       const orgRef = fbDb.collection('organizations').doc(activeOrgId);
       return activeTeamId
-        ? orgRef.collection('teams').doc(activeTeamId).collection('apps').doc(APP_KEY)
-        : orgRef.collection('apps').doc(APP_KEY);
+        ? orgRef.collection('teams').doc(activeTeamId).collection('apps').doc(key)
+        : orgRef.collection('apps').doc(key);
     }
 
-    function getOrgFallbackDocRef() {
-      return activeOrgId ? fbDb.collection('organizations').doc(activeOrgId).collection('apps').doc(APP_KEY) : null;
+    function getOrgFallbackDocRef(key = APP_KEY) {
+      return activeOrgId ? fbDb.collection('organizations').doc(activeOrgId).collection('apps').doc(key) : null;
     }
 
     function setSaveStatus(mode, text) {
@@ -522,6 +525,18 @@
       updateStats();
     }
 
+    function loadLocalSurveyFallback() {
+      try {
+        const raw = localStorage.getItem(`squadopex_survey_${getScopeKey()}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          surveyRatings = parsed.ratings || {};
+          return;
+        }
+      } catch (e) {}
+      surveyRatings = {};
+    }
+
     function pushRosterToCloud(immediate = false) {
       if (!canSaveToCloud || !currentUser || !activeOrgId) {
         setSaveStatus('local', activeOrgId ? '● Free Tier (Local)' : '● Saved Locally');
@@ -531,7 +546,7 @@
         setSaveStatus('saving', '● Syncing...');
         const payload = JSON.parse(JSON.stringify({
           data: {
-            version: '2.0',
+            version: '2.1',
             updatedAt: Date.now(),
             updatedBy: currentUser.email || currentUser.uid,
             players,
@@ -543,7 +558,7 @@
           updatedBySession: clientSessionId,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }));
-        getScopedDocRef().set(payload, { merge: true })
+        getScopedAppDocRef(APP_KEY).set(payload, { merge: true })
           .then(() => setSaveStatus('synced', '● Team Synced'))
           .catch(() => setSaveStatus('local', '● Save Error'));
       };
@@ -553,13 +568,19 @@
 
     function subscribeToActiveRosterDoc() {
       if (unsubRosterDoc) { unsubRosterDoc(); unsubRosterDoc = null; }
+      if (unsubSurveyDoc) { unsubSurveyDoc(); unsubSurveyDoc = null; }
+
       loadLocalData();
+      loadLocalSurveyFallback();
+      renderCard();
+
       if (!currentUser || !activeOrgId) return;
 
-      const primaryRef = getScopedDocRef();
+      // 1. Live Roster Listener
+      const primaryRef = getScopedAppDocRef(APP_KEY);
       primaryRef.get().then(async (snap0) => {
         if (!snap0.exists && activeTeamId) {
-          const fb = await getOrgFallbackDocRef().get().catch(() => null);
+          const fb = await getOrgFallbackDocRef(APP_KEY).get().catch(() => null);
           if (fb && fb.exists) {
             const fd = fb.data()?.data || fb.data();
             if (fd && Array.isArray(fd.players)) {
@@ -579,6 +600,13 @@
         saveLocalData(false);
         setSaveStatus('synced', '● Team Synced');
       });
+
+      // 2. Live Coaching Survey Listener (Survey -> Roster Recommended Fit)
+      const surveyRef = getScopedAppDocRef(SURVEY_APP_KEY);
+      unsubSurveyDoc = surveyRef.onSnapshot((snap) => {
+        surveyRatings = snap.exists ? ((snap.data()?.data || snap.data())?.ratings || {}) : {};
+        renderCard();
+      });
     }
 
     function handleTeamSwitch(newTeamId) {
@@ -588,10 +616,10 @@
       activeTeamId = newTeamId;
       updateTeamBadgeUI(opt ? opt.textContent : 'Team');
 
-      // Reset to defaults before loading new team's isolated data
       players = getDefaultPlayers();
       depthFormations = getDefaultFormations();
       depthAssignments = getDefaultAssignments();
+      surveyRatings = {};
       subscribeToActiveRosterDoc();
       renderCard();
       showToast(`Switched to ${activeTeamName}`, 'info');
@@ -630,12 +658,15 @@
       fbAuth.onAuthStateChanged(async (user) => {
         currentUser = user;
         if (unsubRosterDoc) { unsubRosterDoc(); unsubRosterDoc = null; }
+        if (unsubSurveyDoc) { unsubSurveyDoc(); unsubSurveyDoc = null; }
         if (unsubOrgTeams) { unsubOrgTeams(); unsubOrgTeams = null; }
 
         if (!user || !activeOrgId) {
           canSaveToCloud = false;
           updateTeamBadgeUI(activeTeamName || 'Local Roster');
           setSaveStatus('local', activeOrgId ? '● Sign in via SquadOpEx' : '● Local Mode');
+          loadLocalSurveyFallback();
+          renderCard();
           return;
         }
 
@@ -691,9 +722,7 @@
     function loadLocalData() {
       try {
         const raw = localStorage.getItem(getLocalStorageKey());
-        if (raw) {
-          applyLoadedPayload(JSON.parse(raw));
-        }
+        if (raw) applyLoadedPayload(JSON.parse(raw));
       } catch (e) {}
     }
 
@@ -891,7 +920,13 @@
           return `<div class="border-2 border-black rounded-xl p-2 bg-white flex flex-col justify-between shadow-xs overflow-hidden box-border"><div class="flex items-center justify-between border-b-2 border-black pb-0.5 mb-0.5"><span class="bg-black text-white font-black text-[10.5pt] px-2 py-0.5 rounded leading-none">#${escapeHtml(p.num)}</span><span class="font-black text-[11pt] truncate text-slate-900">${escapeHtml(formatName(p))}</span></div><div class="space-y-0.5 flex-1 flex flex-col justify-around py-0.5"><div class="flex items-center gap-1 flex-wrap"><span class="font-extrabold text-[7pt] text-slate-500 uppercase w-6">OFF:</span><div class="flex flex-wrap gap-0.5 flex-1 items-center">${offTags}</div></div><div class="flex items-center gap-1 flex-wrap"><span class="font-extrabold text-[7pt] text-slate-500 uppercase w-6">DEF:</span><div class="flex flex-wrap gap-0.5 flex-1 items-center">${defTags}</div></div><div class="flex items-center gap-1 flex-wrap"><span class="font-extrabold text-[7pt] text-slate-500 uppercase w-6">KO:</span><div class="flex flex-wrap gap-0.5 flex-1 items-center">${koTags}</div></div><div class="flex items-center gap-1 flex-wrap"><span class="font-extrabold text-[7pt] text-slate-500 uppercase w-6">KR:</span><div class="flex flex-wrap gap-0.5 flex-1 items-center">${krTags}</div></div></div></div>`;
         }).join('')}</div>`;
       } else if (state.activeTab === 'preferences') {
-        tableContainer.innerHTML = `<div class="w-full h-full flex flex-col justify-between overflow-hidden"><div class="w-full overflow-hidden flex-1"><table class="roster-table w-full border-collapse text-left text-[7.5pt] font-medium leading-tight"><thead><tr class="bg-slate-200 text-black font-bold border-b-2 border-black"><th class="px-1 py-[1.5px] text-center w-[4%]">#</th><th class="px-1.5 py-[1.5px] w-[18%]">Player Name</th><th class="px-1 py-[1.5px] w-[13%] text-center">Offense</th><th class="px-1 py-[1.5px] w-[13%] text-center">Defense</th><th class="px-1 py-[1.5px] w-[13%] text-center">Kickoff</th><th class="px-1 py-[1.5px] w-[13%] text-center">Kick Return</th><th class="px-1 py-[1.5px] w-[13%] text-center">Punt Return</th><th class="px-1 py-[1.5px] w-[13%] text-center">Punt Team</th></tr></thead><tbody>${players.map((p, idx) => `<tr class="${idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'} border-b border-slate-300"><td class="px-1 py-[1px] font-bold text-center border-r border-black">${escapeHtml(p.num)}</td><td class="px-1.5 py-[1px] font-bold border-r border-black truncate text-slate-900">${escapeHtml(formatName(p))}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'offense')}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'defense')}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'kickoff')}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'kickreturn')}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'puntreturn')}</td><td class="px-1 py-[1px] text-center">${getBadgedPositionsInTab(p.num, 'punt')}</td></tr>`).join('')}</tbody></table></div><div class="mt-1 pt-1 border-t-2 border-black flex flex-wrap items-center justify-between gap-1 text-[6.5pt] font-extrabold bg-slate-50 px-2 py-1 rounded border border-slate-300"><span class="text-slate-900 uppercase tracking-tight text-[7pt]">Color Legend:</span><div class="flex items-center gap-1 flex-wrap"><span class="bg-emerald-600 text-white px-1.5 py-[0.5px] rounded">Green O</span><span class="bg-white text-slate-950 border border-emerald-600 px-1.5 py-[0.5px] rounded">White O</span><span class="bg-slate-950 text-white px-1.5 py-[0.5px] rounded">Black D</span><span class="bg-amber-400 text-slate-950 px-1.5 py-[0.5px] rounded">Yellow D</span><span class="bg-amber-800 text-white px-1.5 py-[0.5px] rounded">Brown O/D</span><span class="bg-purple-600 text-white px-1.5 py-[0.5px] rounded">Diamond</span></div></div></div>`;
+        tableContainer.innerHTML = `<div class="w-full h-full flex flex-col justify-between overflow-hidden"><div class="w-full overflow-hidden flex-1"><table class="roster-table w-full border-collapse text-left text-[7pt] font-medium leading-tight"><thead><tr class="bg-slate-200 text-black font-bold border-b-2 border-black"><th class="px-1 py-[1.5px] text-center w-[4%]">#</th><th class="px-1.5 py-[1.5px] w-[16%]">Player Name</th><th class="px-1 py-[1.5px] w-[11%] text-center">Offense</th><th class="px-1 py-[1.5px] w-[11%] text-center">Defense</th><th class="px-1 py-[1.5px] w-[10%] text-center">Kickoff</th><th class="px-1 py-[1.5px] w-[10%] text-center">Kick Ret</th><th class="px-1 py-[1.5px] w-[10%] text-center">Punt Ret</th><th class="px-1 py-[1.5px] w-[10%] text-center">Punt</th><th class="px-1 py-[1.5px] w-[18%] text-center bg-indigo-100 text-indigo-950">Recommended Fit</th></tr></thead><tbody>${players.map((p, idx) => {
+          const recFit = surveyRatings[String(p.num)]?.recFit || '';
+          const recFitCell = recFit
+            ? `<span class="bg-indigo-100 text-indigo-900 border border-indigo-300 px-1 py-[0.5px] rounded text-[6pt] font-extrabold inline-block">${escapeHtml(recFit)}</span>`
+            : '<span class="text-slate-300 text-[6.5pt] italic">--</span>';
+          return `<tr class="${idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'} border-b border-slate-300"><td class="px-1 py-[1px] font-bold text-center border-r border-black">${escapeHtml(p.num)}</td><td class="px-1.5 py-[1px] font-bold border-r border-black truncate text-slate-900">${escapeHtml(formatName(p))}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'offense')}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'defense')}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'kickoff')}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'kickreturn')}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'puntreturn')}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'punt')}</td><td class="px-1 py-[1px] text-center">${recFitCell}</td></tr>`;
+        }).join('')}</tbody></table></div><div class="mt-1 pt-1 border-t-2 border-black flex flex-wrap items-center justify-between gap-1 text-[6.5pt] font-extrabold bg-slate-50 px-2 py-1 rounded border border-slate-300"><span class="text-slate-900 uppercase tracking-tight text-[7pt]">Color Legend:</span><div class="flex items-center gap-1 flex-wrap"><span class="bg-emerald-600 text-white px-1.5 py-[0.5px] rounded">Green O</span><span class="bg-white text-slate-950 border border-emerald-600 px-1.5 py-[0.5px] rounded">White O</span><span class="bg-slate-950 text-white px-1.5 py-[0.5px] rounded">Black D</span><span class="bg-amber-400 text-slate-950 px-1.5 py-[0.5px] rounded">Yellow D</span><span class="bg-amber-800 text-white px-1.5 py-[0.5px] rounded">Brown O/D</span><span class="bg-purple-600 text-white px-1.5 py-[0.5px] rounded">Diamond</span><span class="bg-indigo-100 text-indigo-900 border border-indigo-300 px-1.5 py-[0.5px] rounded">Survey Fit</span></div></div></div>`;
       } else if (state.activeTab === 'rostersheet') {
         tableContainer.innerHTML = renderGameParticipationSheet();
       } else if (state.activeTab === 'master') {
@@ -1034,6 +1069,7 @@
     // BOOT
     window.addEventListener('DOMContentLoaded', () => {
       loadLocalData();
+      loadLocalSurveyFallback();
       updateTeamBadgeUI(activeTeamName || (activeTeamId ? 'Team' : 'Local Roster'));
       switchTab(state.activeTab || 'preferences');
       updateStats();
