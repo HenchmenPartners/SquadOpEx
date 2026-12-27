@@ -6,779 +6,166 @@
   <title>SquadOpEx — 1-Page Sideline Call Sheet</title>
   <style>
     :root {
-      --navy: #0f2544;
-      --slate: #1e3a5f;
-      --border: #cbd5e1;
-      --text-dark: #0f172a;
-      --text-muted: #475569;
-
-      /* Play Family Color Coding */
-      --in-bg: #dbeafe;  --in-tx: #1e40af;  /* Inside Run */
-      --ed-bg: #dcfce7;  --ed-tx: #166534;  /* Toss / Reverse */
-      --kp-bg: #ede9fe;  --kp-tx: #5b21b6;  /* QB Keep */
-      --ps-bg: #fef3c7;  --ps-tx: #92400e;  /* Pass */
-      --dr-bg: #ffe4e6;  --dr-tx: #9f1239;  /* Direct Snap / RPO / Screen */
+      --navy: #0f2544; --slate: #1e3a5f; --border: #cbd5e1; --text-dark: #0f172a; --text-muted: #475569;
+      --in-bg: #dbeafe; --in-tx: #1e40af;
+      --ed-bg: #dcfce7; --ed-tx: #166534;
+      --kp-bg: #ede9fe; --kp-tx: #5b21b6;
+      --ps-bg: #fef3c7; --ps-tx: #92400e;
+      --dr-bg: #ffe4e6; --dr-tx: #9f1239;
     }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #e2e8f0; color: var(--text-dark); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 12px; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    .app-shell { width: 100%; display: flex; flex-direction: column; align-items: center; }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: #e2e8f0;
-      color: var(--text-dark);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 12px;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
-
-    .app-shell {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    /* =========================================================================
-       SCREEN-ONLY INTERACTIVE TOOLBAR
-       ========================================================================= */
-    .toolbar {
-      width: 10.5in;
-      max-width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      background: var(--navy);
-      color: #ffffff;
-      padding: 8px 12px;
-      border-radius: 8px;
-      margin-bottom: 8px;
-      font-size: 12px;
-      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
-    }
-
-    .toolbar-left,
-    .toolbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .team-badge {
-      font-size: 10.5px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      background: rgba(56, 189, 248, 0.18);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      color: #7dd3fc;
-      padding: 3px 8px;
-      border-radius: 5px;
-      max-width: 170px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .btn {
-      border: none;
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-weight: 700;
-      font-size: 11.5px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      white-space: nowrap;
-      transition: filter 0.15s ease, transform 0.1s ease;
-    }
-
+    /* TOOLBAR */
+    .toolbar { width: 10.5in; max-width: 100%; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: var(--navy); color: #fff; padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; font-size: 12px; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18); }
+    .toolbar-left, .toolbar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .team-badge { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.45); color: #7dd3fc; padding: 3px 8px; border-radius: 5px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn { border: none; padding: 6px 10px; border-radius: 6px; font-weight: 700; font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; transition: filter 0.15s ease, transform 0.1s ease; }
     .btn:hover { filter: brightness(1.08); }
     .btn:active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-
-    .btn-edit-on   { background: #38bdf8; color: #082f49; }
-    .btn-edit-off  { background: #475569; color: #f8fafc; }
+    .btn-edit-on { background: #38bdf8; color: #082f49; }
+    .btn-edit-off { background: #475569; color: #f8fafc; }
     .btn-playmaker { background: #10b981; color: #022c22; font-weight: 800; }
-    .btn-defense   { background: #dc2626; color: #ffffff; font-weight: 800; }
-    .btn-ai        { background: #a855f7; color: #ffffff; }
-    .btn-backup    { background: #0ea5e9; color: #ffffff; }
-    .btn-print     { background: #22c55e; color: #052e16; font-weight: 800; }
-    .btn-subtle    { background: rgba(255, 255, 255, 0.15); color: #f1f5f9; }
-    .btn-danger    { background: #ef4444; color: #ffffff; }
+    .btn-defense { background: #dc2626; color: #fff; font-weight: 800; }
+    .btn-ai { background: #a855f7; color: #fff; }
+    .btn-backup { background: #0ea5e9; color: #fff; }
+    .btn-print { background: #22c55e; color: #052e16; font-weight: 800; }
+    .btn-subtle { background: rgba(255, 255, 255, 0.15); color: #f1f5f9; }
+    .btn-danger { background: #ef4444; color: #fff; }
 
-    .status-pill {
-      font-size: 11px;
-      padding: 4px 9px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.12);
-      color: #e2e8f0;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #94a3b8;
-      flex-shrink: 0;
-    }
+    .status-pill { font-size: 11px; padding: 4px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: #e2e8f0; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; flex-shrink: 0; }
     .status-dot.connected { background: #22c55e; }
-    .status-dot.saving    { background: #facc15; }
-    .status-dot.error     { background: #ef4444; }
+    .status-dot.saving { background: #facc15; }
+    .status-dot.error { background: #ef4444; }
 
-    /* Secondary Edit Helper Bar */
-    .edit-bar {
-      width: 10.5in;
-      max-width: 100%;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 6px 10px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 11px;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
-    }
-
+    .edit-bar { width: 10.5in; max-width: 100%; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 11px; }
     .edit-bar.hidden { display: none; }
+    .tag-inserter { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .tag-btn { border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 4px; padding: 3px 7px; font-size: 10.5px; font-weight: 700; cursor: pointer; }
+    .scale-control { display: flex; align-items: center; gap: 6px; color: #334155; font-weight: 600; }
+    .sheet-scroll-wrap { width: 100%; display: flex; justify-content: center; overflow-x: auto; padding-bottom: 12px; }
 
-    .tag-inserter {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
+    /* 1-PAGE LANDSCAPE SHEET */
+    .sheet { width: 10.5in; min-width: 10.5in; min-height: 8in; background: #fff; border: 1.5px solid #94a3b8; border-radius: 4px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16); padding: 7px 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
+    .header { background: var(--navy); color: #fff; padding: 4px 9px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .header-title { font-size: 12.5px; font-weight: 800; letter-spacing: 0.35px; text-transform: uppercase; }
+    .header-meta { display: flex; gap: 5px; font-size: 8.2px; align-items: center; flex-wrap: wrap; }
+    .meta-pill { background: rgba(255, 255, 255, 0.16); padding: 2px 6px; border-radius: 3px; font-weight: 600; }
+    .meta-pill-def { background: #b91c1c; color: #fff; padding: 2px 6px; border-radius: 3px; font-weight: 800; }
+    .legend { display: flex; gap: 4px; align-items: center; }
 
-    .tag-btn {
-      border: 1px solid rgba(0, 0, 0, 0.08);
-      border-radius: 4px;
-      padding: 3px 7px;
-      font-size: 10.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .scale-control {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      color: #334155;
-      font-weight: 600;
-    }
-
-    .sheet-scroll-wrap {
-      width: 100%;
-      display: flex;
-      justify-content: center;
-      overflow-x: auto;
-      padding-bottom: 12px;
-    }
-
-    /* =========================================================================
-       1-PAGE LANDSCAPE SHEET (Fits US Letter 11x8.5 with 0.25in margins)
-       ========================================================================= */
-    .sheet {
-      width: 10.5in;
-      min-width: 10.5in;
-      min-height: 8in;
-      height: auto;
-      background: #ffffff;
-      border: 1.5px solid #94a3b8;
-      border-radius: 4px;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
-      padding: 7px 10px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 5px;
-      overflow: visible;
-    }
-
-    /* Header */
-    .header {
-      background: var(--navy);
-      color: #ffffff;
-      padding: 4px 9px;
-      border-radius: 4px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .header-title {
-      font-size: 12.5px;
-      font-weight: 800;
-      letter-spacing: 0.35px;
-      text-transform: uppercase;
-    }
-
-    .header-meta {
-      display: flex;
-      gap: 5px;
-      font-size: 8.2px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .meta-pill {
-      background: rgba(255, 255, 255, 0.16);
-      padding: 2px 6px;
-      border-radius: 3px;
-      font-weight: 600;
-    }
-
-    .meta-pill-def {
-      background: #b91c1c;
-      color: #ffffff;
-      padding: 2px 6px;
-      border-radius: 3px;
-      font-weight: 800;
-    }
-
-    .legend {
-      display: flex;
-      gap: 4px;
-      align-items: center;
-    }
-
-    /* Color-coded Play Tags */
-    .tag {
-      display: inline-block;
-      padding: 0.5px 4px;
-      border-radius: 3px;
-      font-weight: 700;
-      font-size: 7.7px;
-      line-height: 1.25;
-      white-space: nowrap;
-    }
-
+    .tag { display: inline-block; padding: 0.5px 4px; border-radius: 3px; font-weight: 700; font-size: 7.7px; line-height: 1.25; white-space: nowrap; }
     .t-in { background: var(--in-bg); color: var(--in-tx); }
     .t-ed { background: var(--ed-bg); color: var(--ed-tx); }
     .t-kp { background: var(--kp-bg); color: var(--kp-tx); }
     .t-ps { background: var(--ps-bg); color: var(--ps-tx); }
     .t-dr { background: var(--dr-bg); color: var(--dr-tx); }
-
-    /* Wristband Number Badges */
-    .wb {
-      display: inline-block;
-      background: var(--navy);
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 7.4px;
-      padding: 1px 4px;
-      border-radius: 3px;
-      line-height: 1.2;
-      white-space: nowrap;
-      letter-spacing: 0.2px;
-    }
-
+    .wb { display: inline-block; background: var(--navy); color: #fff; font-weight: 800; font-size: 7.4px; padding: 1px 4px; border-radius: 3px; line-height: 1.2; white-space: nowrap; }
     .wb-b { background: #9a3412; }
-    .wb-open {
-      background: #e2e8f0;
-      color: #64748b;
-      border: 1px dashed #94a3b8;
-    }
-
+    .wb-open { background: #e2e8f0; color: #64748b; border: 1px dashed #94a3b8; }
     .n { font-weight: 900; margin-right: 1px; }
 
-    /* Section Headings */
-    .sec-title {
-      font-size: 9px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.45px;
-      color: #ffffff;
-      background: var(--slate);
-      padding: 2.5px 7px;
-      border-radius: 3px 3px 0 0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
+    .sec-title { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.45px; color: #fff; background: var(--slate); padding: 2.5px 7px; border-radius: 3px 3px 0 0; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .sec-sub { font-weight: 500; font-size: 7.8px; color: #cbd5e1; text-transform: none; letter-spacing: 0; }
 
-    .sec-sub {
-      font-weight: 500;
-      font-size: 7.8px;
-      color: #cbd5e1;
-      text-transform: none;
-      letter-spacing: 0;
-    }
-
-    /* Section 1: Defensive Reaction Matrix */
-    .def-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      border: 1px solid var(--border);
-      border-top: none;
-      border-radius: 0 0 3px 3px;
-      overflow: hidden;
-    }
-
-    .def-card {
-      position: relative;
-      display: grid;
-      grid-template-columns: 1.08fr 1.72fr;
-      border-bottom: 1px solid var(--border);
-      border-right: 1px solid var(--border);
-      font-size: 7.9px;
-      line-height: 1.2;
-    }
-
+    .def-grid { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border); border-top: none; border-radius: 0 0 3px 3px; overflow: hidden; }
+    .def-card { position: relative; display: grid; grid-template-columns: 1.08fr 1.72fr; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); font-size: 7.9px; line-height: 1.2; }
     .def-card:nth-child(2n) { border-right: none; }
     .def-card:nth-last-child(-n+2) { border-bottom: none; }
-
-    .def-look {
-      background: #f1f5f9;
-      padding: 2.5px 5px;
-      border-right: 1px solid #e2e8f0;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-
+    .def-look { background: #f1f5f9; padding: 2.5px 5px; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; justify-content: center; }
     .def-look strong { color: var(--navy); font-size: 8.1px; display: block; }
     .def-look span { color: var(--text-muted); font-size: 7.3px; }
-
-    .def-call {
-      padding: 2.5px 5px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 1.5px;
-      background: #ffffff;
-    }
-
+    .def-call { padding: 2.5px 5px; display: flex; flex-direction: column; justify-content: center; gap: 1.5px; background: #fff; }
     .primary-call { font-weight: 700; color: var(--text-dark); }
     .why-note { font-size: 7.3px; color: var(--text-muted); }
 
-    /* Section 2: Master Play Table */
-    table.play-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 7.75px;
-      line-height: 1.16;
-      border: 1px solid var(--border);
-      border-top: none;
-    }
-
-    table.play-table th {
-      background: #e2e8f0;
-      color: var(--navy);
-      text-align: left;
-      padding: 2.5px 5px;
-      font-size: 7.6px;
-      font-weight: 800;
-      text-transform: uppercase;
-      border-bottom: 1.5px solid #94a3b8;
-    }
-
-    table.play-table td {
-      padding: 2px 5px;
-      border-bottom: 1px solid #e2e8f0;
-      vertical-align: middle;
-    }
-
+    table.play-table { width: 100%; border-collapse: collapse; font-size: 7.75px; line-height: 1.16; border: 1px solid var(--border); border-top: none; }
+    table.play-table th { background: #e2e8f0; color: var(--navy); text-align: left; padding: 2.5px 5px; font-size: 7.6px; font-weight: 800; text-transform: uppercase; border-bottom: 1.5px solid #94a3b8; }
+    table.play-table td { padding: 2px 5px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
     table.play-table tr:nth-child(even) td { background: #f8fafc; }
     table.play-table tr:last-child td { border-bottom: none; }
-
     .play-name { font-weight: 800; color: var(--navy); font-size: 7.85px; }
     .avoid-txt { color: #b91c1c; font-weight: 600; }
 
-    /* Section 3: Bottom 3-Column Strip */
-    .bottom-grid {
-      display: grid;
-      grid-template-columns: 1.02fr 1.03fr 1.15fr;
-      gap: 6px;
-    }
-
-    .mini-box {
-      border: 1px solid var(--border);
-      border-radius: 3px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .mini-body {
-      padding: 3px 6px;
-      font-size: 7.6px;
-      line-height: 1.22;
-      background: #ffffff;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 2px;
-    }
-
-    .row-item {
-      border-bottom: 1px dashed #e2e8f0;
-      padding-bottom: 2px;
-      display: flex;
-      justify-content: space-between;
-      gap: 4px;
-      align-items: flex-start;
-    }
-
+    .bottom-grid { display: grid; grid-template-columns: 1.02fr 1.03fr 1.15fr; gap: 6px; }
+    .mini-box { border: 1px solid var(--border); border-radius: 3px; overflow: hidden; display: flex; flex-direction: column; }
+    .mini-body { padding: 3px 6px; font-size: 7.6px; line-height: 1.22; background: #fff; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; }
+    .row-item { border-bottom: 1px dashed #e2e8f0; padding-bottom: 2px; display: flex; justify-content: space-between; gap: 4px; align-items: flex-start; }
     .row-item:last-child { border-bottom: none; padding-bottom: 0; }
     .row-item strong { color: var(--navy); }
     .arrow { color: #dc2626; font-weight: 900; margin: 0 1.5px; }
 
-    /* Inline Editing Highlights */
-    .editing-active [contenteditable="true"] {
-      border-radius: 2px;
-      transition: box-shadow 0.12s ease, background-color 0.12s ease;
-    }
-    .editing-active [contenteditable="true"]:hover {
-      box-shadow: inset 0 0 0 1px #93c5fd;
-      cursor: text;
-    }
-    .editing-active [contenteditable="true"]:focus {
-      outline: 2px solid #2563eb;
-      outline-offset: 1px;
-      background-color: rgba(239, 246, 255, 0.95);
-      color: #0f172a;
-    }
-    .editing-active .header [contenteditable="true"]:focus,
-    .editing-active .sec-title [contenteditable="true"]:focus {
-      background-color: rgba(30, 58, 95, 0.95);
-      color: #ffffff;
-      outline-color: #38bdf8;
-    }
-
+    .editing-active [contenteditable="true"] { border-radius: 2px; transition: box-shadow 0.12s ease; }
+    .editing-active [contenteditable="true"]:hover { box-shadow: inset 0 0 0 1px #93c5fd; cursor: text; }
+    .editing-active [contenteditable="true"]:focus { outline: 2px solid #2563eb; outline-offset: 1px; background-color: rgba(239, 246, 255, 0.95); color: #0f172a; }
+    .editing-active .header [contenteditable="true"]:focus, .editing-active .sec-title [contenteditable="true"]:focus { background-color: rgba(30, 58, 95, 0.95); color: #fff; outline-color: #38bdf8; }
     .row-actions { display: none; gap: 3px; align-items: center; }
     .editing-active .row-actions { display: inline-flex; }
-
-    .mini-act-btn {
-      background: #e2e8f0;
-      color: #334155;
-      border: none;
-      border-radius: 3px;
-      font-size: 9px;
-      font-weight: 800;
-      padding: 1px 4px;
-      cursor: pointer;
-      line-height: 1.2;
-    }
-    .mini-act-btn:hover { background: #cbd5e1; }
+    .mini-act-btn { background: #e2e8f0; color: #334155; border: none; border-radius: 3px; font-size: 9px; font-weight: 800; padding: 1px 4px; cursor: pointer; }
     .mini-act-btn.del { background: #fee2e2; color: #b91c1c; }
-    .mini-act-btn.del:hover { background: #fecaca; }
     .mini-act-btn.add { background: #dcfce7; color: #166534; }
-    .mini-act-btn.add:hover { background: #bbf7d0; }
+    .def-card .card-del { position: absolute; top: 2px; right: 2px; z-index: 2; }
 
-    .def-card .card-del {
-      position: absolute;
-      top: 2px;
-      right: 2px;
-      z-index: 2;
-    }
-
-    /* =========================================================================
-       MODALS, TABS, PLAYMAKER PICKER & DEFENSE BUILDER
-       ========================================================================= */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.65);
-      backdrop-filter: blur(2px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 2000;
-    }
+    /* MODALS */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(2px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 2000; }
     .modal-backdrop.open { display: flex; }
-
-    .modal {
-      background: #ffffff;
-      width: 100%;
-      max-width: 720px;
-      max-height: 92vh;
-      border-radius: 12px;
-      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
+    .modal { background: #fff; width: 100%; max-width: 720px; max-height: 92vh; border-radius: 12px; box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28); display: flex; flex-direction: column; overflow: hidden; }
     .modal-wide { max-width: 860px; }
-
-    .modal-header {
-      background: var(--navy);
-      color: #ffffff;
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+    .modal-header { background: var(--navy); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
     .modal-header h2 { font-size: 15px; font-weight: 800; }
-
-    .modal-close {
-      background: rgba(255, 255, 255, 0.16);
-      color: #ffffff;
-      border: none;
-      border-radius: 6px;
-      width: 28px;
-      height: 28px;
-      font-size: 17px;
-      cursor: pointer;
-    }
-
-    .modal-body {
-      padding: 16px;
-      overflow-y: auto;
-      font-size: 13px;
-      line-height: 1.48;
-      color: #1e293b;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .modal-footer {
-      padding: 10px 16px;
-      background: #f8fafc;
-      border-top: 1px solid #e2e8f0;
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .modal-tabs {
-      display: flex;
-      gap: 6px;
-      border-bottom: 2px solid #e2e8f0;
-      padding-bottom: 8px;
-    }
-
-    .modal-tab-btn {
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #334155;
-      padding: 6px 12px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .modal-tab-btn.active {
-      background: var(--navy);
-      color: #ffffff;
-      border-color: var(--navy);
-    }
-
+    .modal-close { background: rgba(255, 255, 255, 0.16); color: #fff; border: none; border-radius: 6px; width: 28px; height: 28px; font-size: 17px; cursor: pointer; }
+    .modal-body { padding: 16px; overflow-y: auto; font-size: 13px; line-height: 1.48; color: #1e293b; display: flex; flex-direction: column; gap: 12px; }
+    .modal-footer { padding: 10px 16px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .modal-tabs { display: flex; gap: 6px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    .modal-tab-btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .modal-tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
     .tab-pane { display: none; flex-direction: column; gap: 12px; }
     .tab-pane.active { display: flex; }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
     @media (max-width: 640px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
-
     .form-group { display: flex; flex-direction: column; gap: 4px; }
     .form-group label { font-weight: 700; font-size: 11.5px; color: var(--navy); }
-    .form-hint { font-size: 11px; color: #64748b; }
-
-    .file-drop {
-      border: 2px dashed #cbd5e1;
-      border-radius: 8px;
-      padding: 10px 12px;
-      background: #f8fafc;
-    }
-
-    .form-input, .form-select, .form-textarea {
-      width: 100%;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 7px 10px;
-      font-family: inherit;
-      font-size: 12.5px;
-      background: #ffffff;
-      color: var(--text-dark);
-    }
+    .file-drop { border: 2px dashed #cbd5e1; border-radius: 8px; padding: 10px 12px; background: #f8fafc; }
+    .form-input, .form-select, .form-textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 10px; font-family: inherit; font-size: 12.5px; background: #fff; color: var(--text-dark); }
     .form-textarea { min-height: 64px; resize: vertical; }
 
-    .pm-sync-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 12px;
-    }
-
-    .pm-play-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-height: 300px;
-      overflow-y: auto;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 8px;
-      background: #f8fafc;
-    }
-
-    .pm-play-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      padding: 7px 9px;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: border-color 0.12s ease, background-color 0.12s ease;
-    }
-    .pm-play-item:hover { border-color: #93c5fd; }
+    .pm-sync-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+    .pm-play-list { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; background: #f8fafc; }
+    .pm-play-item { display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; cursor: pointer; }
     .pm-play-item.selected { border-color: #10b981; background: #ecfdf5; }
-    .pm-play-item input[type="checkbox"] {
-      margin-top: 2px;
-      width: 15px;
-      height: 15px;
-      accent-color: #059669;
-      cursor: pointer;
-    }
-
+    .pm-play-item input[type="checkbox"] { margin-top: 2px; width: 15px; height: 15px; accent-color: #059669; }
     .preset-chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
-    .preset-chip {
-      border: 1px solid #cbd5e1;
-      background: #f1f5f9;
-      color: var(--navy);
-      padding: 4px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .preset-chip:hover { background: #dbeafe; border-color: #93c5fd; }
-
+    .preset-chip { border: 1px solid #cbd5e1; background: #f1f5f9; color: var(--navy); padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer; }
     .def-builder-list { display: flex; flex-direction: column; gap: 6px; max-height: 230px; overflow-y: auto; }
-    .def-builder-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      padding: 8px 10px;
-      border: 1px solid #e2e8f0;
-      border-left: 4px solid #dc2626;
-      border-radius: 6px;
-      background: #ffffff;
-      font-size: 12px;
-    }
-
+    .def-builder-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid #e2e8f0; border-left: 4px solid #dc2626; border-radius: 6px; background: #fff; font-size: 12px; }
     .backup-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
-    .backup-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 10px;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      background: #f8fafc;
-      font-size: 12px;
-    }
+    .backup-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; font-size: 12px; }
     .backup-meta strong { color: var(--navy); display: block; }
     .backup-meta span { color: #64748b; font-size: 11px; }
 
-    .ai-status-box {
-      display: none;
-      background: #f5f3ff;
-      border: 1px solid #c4b5fd;
-      color: #4c1d95;
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      align-items: center;
-      gap: 8px;
-    }
+    .ai-status-box { display: none; background: #f5f3ff; border: 1px solid #c4b5fd; color: #4c1d95; padding: 10px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; align-items: center; gap: 8px; }
     .ai-status-box.show { display: flex; }
     .ai-status-box.error { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
-
-    .spinner {
-      width: 14px;
-      height: 14px;
-      border: 2px solid #c4b5fd;
-      border-top-color: #7c3aed;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      flex-shrink: 0;
-    }
+    .spinner { width: 14px; height: 14px; border: 2px solid #c4b5fd; border-top-color: #7c3aed; border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .toast {
-      position: fixed;
-      bottom: 18px;
-      right: 18px;
-      background: #0f172a;
-      color: #ffffff;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 12.5px;
-      font-weight: 600;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-      opacity: 0;
-      transform: translateY(10px);
-      pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      z-index: 6000;
-      max-width: 390px;
-    }
+    .toast { position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25); opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; z-index: 6000; max-width: 390px; }
     .toast.show { opacity: 1; transform: translateY(0); }
     .toast.success { border-left: 4px solid #22c55e; }
-    .toast.warn    { border-left: 4px solid #f59e0b; }
-    .toast.error   { border-left: 4px solid #ef4444; }
+    .toast.warn { border-left: 4px solid #f59e0b; }
+    .toast.error { border-left: 4px solid #ef4444; }
 
-    /* =========================================================================
-       PRINT RULES (Single Page US Letter Landscape)
-       ========================================================================= */
-    @page {
-      size: letter landscape;
-      margin: 0.25in;
-    }
-
+    @page { size: letter landscape; margin: 0.25in; }
     @media print {
-      body { background: #ffffff; padding: 0; }
+      body { background: #fff; padding: 0; }
       .toolbar, .edit-bar, .row-actions, .modal-backdrop, .toast { display: none !important; }
       .sheet-scroll-wrap { overflow: visible; padding: 0; }
-      .sheet {
-        width: 100%;
-        min-width: 0;
-        height: 7.95in;
-        border: none;
-        border-radius: 0;
-        box-shadow: none;
-        padding: 0;
-      }
+      .sheet { width: 100%; min-width: 0; height: 7.95in; border: none; border-radius: 0; box-shadow: none; padding: 0; }
       [contenteditable] { outline: none !important; background: transparent !important; }
     }
   </style>
@@ -786,7 +173,6 @@
 <body class="editing-active">
 
   <div class="app-shell">
-    <!-- Top Screen-Only Toolbar -->
     <div class="toolbar">
       <div class="toolbar-left">
         <span id="teamScopeBadge" class="team-badge">Team</span>
@@ -808,7 +194,6 @@
       <input type="file" id="jsonImportInput" accept=".json" style="display:none;" />
     </div>
 
-    <!-- Secondary Edit Helper Bar -->
     <div id="editHelperBar" class="edit-bar">
       <div class="tag-inserter">
         <strong style="color:var(--navy); margin-right:2px;">Click any text to edit &bull; Insert Tag:</strong>
@@ -827,15 +212,12 @@
       </div>
     </div>
 
-    <!-- 1-Page Printable Call Sheet -->
     <div class="sheet-scroll-wrap">
       <div id="callSheet" class="sheet"></div>
     </div>
   </div>
 
-  <!-- =========================================================================
-       MODAL 0: GAME PLAN BUILDER (PLAYMAKER PLAY PICKER + OPPONENT DEFENSE)
-       ========================================================================= -->
+  <!-- MODAL 0: GAME PLAN BUILDER -->
   <div id="gamePlanModal" class="modal-backdrop">
     <div class="modal modal-wide">
       <div class="modal-header">
@@ -848,13 +230,9 @@
           <button type="button" class="modal-tab-btn" data-gp-tab="defense">2. Opponent Defense Formations</button>
         </div>
 
-        <!-- TAB 1: PLAYMAKER PLAY SELECTOR -->
         <div id="gpTabPlays" class="tab-pane active">
           <div class="pm-sync-bar">
-            <div>
-              <strong style="color:#065f46;">Playmaker Source:</strong>
-              <span id="pmConnectionStatus" style="color:#047857; font-weight:600;">Ready to sync</span>
-            </div>
+            <div><strong style="color:#065f46;">Playmaker Source:</strong> <span id="pmConnectionStatus" style="color:#047857; font-weight:600;">Ready to sync</span></div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button id="pmRefreshBtn" type="button" class="btn btn-playmaker" style="padding:4px 9px; font-size:11px;">🔄 Sync from Playmaker</button>
               <label for="pmJsonFileInput" class="btn btn-subtle" style="background:#e2e8f0; color:#0f172a; padding:4px 9px; font-size:11px; cursor:pointer;">📂 Load Playmaker .json</label>
@@ -863,24 +241,9 @@
           </div>
 
           <div class="grid-3">
-            <div class="form-group">
-              <label for="gpOpponentInput">Opponent / Game Week</label>
-              <input id="gpOpponentInput" type="text" class="form-input" placeholder="e.g., Week 4 vs Troy" />
-            </div>
-            <div class="form-group">
-              <label for="pmFilterFormation">Filter by Formation</label>
-              <select id="pmFilterFormation" class="form-select"><option value="ALL">All Formations</option></select>
-            </div>
-            <div class="form-group">
-              <label for="pmFilterType">Filter by Scheme</label>
-              <select id="pmFilterType" class="form-select">
-                <option value="ALL">All Schemes</option>
-                <option value="run">Run</option>
-                <option value="pass">Pass</option>
-                <option value="rpo">RPO</option>
-                <option value="screen">Screen</option>
-              </select>
-            </div>
+            <div class="form-group"><label for="gpOpponentInput">Opponent / Game Week</label><input id="gpOpponentInput" type="text" class="form-input" placeholder="e.g., Week 4 vs Troy" /></div>
+            <div class="form-group"><label for="pmFilterFormation">Filter by Formation</label><select id="pmFilterFormation" class="form-select"><option value="ALL">All Formations</option></select></div>
+            <div class="form-group"><label for="pmFilterType">Filter by Scheme</label><select id="pmFilterType" class="form-select"><option value="ALL">All Schemes</option><option value="run">Run</option><option value="pass">Pass</option><option value="rpo">RPO</option><option value="screen">Screen</option></select></div>
           </div>
 
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
@@ -893,54 +256,35 @@
             </div>
           </div>
 
-          <div id="pmPlaysListContainer" class="pm-play-list">
-            <div style="padding:16px; text-align:center; color:#64748b; font-size:12px;">
-              Syncing plays from Playmaker...
-            </div>
-          </div>
+          <div id="pmPlaysListContainer" class="pm-play-list"></div>
         </div>
 
-        <!-- TAB 2: OPPONENT DEFENSE FORMATIONS -->
         <div id="gpTabDefense" class="tab-pane">
           <div class="grid-3">
             <div class="form-group">
               <label for="defBaseFrontSelect">Opponent Primary Base Front</label>
               <select id="defBaseFrontSelect" class="form-select">
-                <option value="5-3 Stack">5-3 Stack (Youth Run Stop)</option>
-                <option value="6-2 Wide Tackle">6-2 Wide Tackle</option>
-                <option value="4-3 Over / Under">4-3 Over / Under</option>
-                <option value="3-4 Odd Front">3-4 Odd Front</option>
-                <option value="4-4 Split">4-4 Split</option>
-                <option value="Nickel 4-2-5">Nickel 4-2-5</option>
-                <option value="3-3-5 Stack">3-3-5 Stack</option>
-                <option value="Goal Line 6-5">Goal Line 6-5</option>
-                <option value="Custom">Custom Front...</option>
+                <option value="5-3 Stack">5-3 Stack (Youth Run Stop)</option><option value="6-2 Wide Tackle">6-2 Wide Tackle</option>
+                <option value="4-3 Over / Under">4-3 Over / Under</option><option value="3-4 Odd Front">3-4 Odd Front</option>
+                <option value="4-4 Split">4-4 Split</option><option value="Nickel 4-2-5">Nickel 4-2-5</option>
+                <option value="3-3-5 Stack">3-3-5 Stack</option><option value="Goal Line 6-5">Goal Line 6-5</option><option value="Custom">Custom Front...</option>
               </select>
             </div>
             <div class="form-group">
               <label for="defBaseCoverageSelect">Base Coverage / Safety Shell</label>
               <select id="defBaseCoverageSelect" class="form-select">
-                <option value="Cover 3 (Single-High)">Cover 3 (Single-High)</option>
-                <option value="Cover 2 (2-High)">Cover 2 (2-High)</option>
-                <option value="Cover 1 Man">Cover 1 Man</option>
-                <option value="Cover 0 Blitz">Cover 0 Heavy Blitz</option>
-                <option value="Cover 4 / Quarters">Cover 4 / Quarters</option>
-                <option value="Mixed / Disguised">Mixed / Disguised</option>
+                <option value="Cover 3 (Single-High)">Cover 3 (Single-High)</option><option value="Cover 2 (2-High)">Cover 2 (2-High)</option>
+                <option value="Cover 1 Man">Cover 1 Man</option><option value="Cover 0 Blitz">Cover 0 Heavy Blitz</option>
+                <option value="Cover 4 / Quarters">Cover 4 / Quarters</option><option value="Mixed / Disguised">Mixed / Disguised</option>
               </select>
             </div>
-            <div class="form-group">
-              <label for="defCustomFrontInput">Custom Front Label (Optional)</label>
-              <input id="defCustomFrontInput" type="text" class="form-input" placeholder="e.g., 5-2 Monster / Bear" />
-            </div>
+            <div class="form-group"><label for="defCustomFrontInput">Custom Front Label (Optional)</label><input id="defCustomFrontInput" type="text" class="form-input" placeholder="e.g., 5-2 Monster / Bear" /></div>
           </div>
 
-          <div class="form-group">
-            <label for="defScoutingNotesInput">Opponent Defensive Tendencies &amp; Keys</label>
-            <input id="defScoutingNotesInput" type="text" class="form-input" placeholder="e.g., DEs crash hard inside, weak CB plays 8 yds off, Mike flies with motion..." />
-          </div>
+          <div class="form-group"><label for="defScoutingNotesInput">Opponent Defensive Tendencies &amp; Keys</label><input id="defScoutingNotesInput" type="text" class="form-input" placeholder="e.g., DEs crash hard inside, weak CB plays 8 yds off..." /></div>
 
           <div class="form-group">
-            <label>Quick-Add Opponent Defensive Looks to Scouting List</label>
+            <label>Quick-Add Opponent Defensive Looks</label>
             <div class="preset-chip-row">
               <button type="button" class="preset-chip" data-add-def-preset="5-3">+ 5-3 Stack</button>
               <button type="button" class="preset-chip" data-add-def-preset="6-2">+ 6-2 Wide</button>
@@ -952,15 +296,14 @@
             </div>
           </div>
 
-          <!-- Custom Defense Formation Form -->
           <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:8px;">
             <strong style="font-size:12px; color:var(--navy);">Define Custom Defensive Formation / Look</strong>
             <div class="grid-2">
               <input id="newDefNameInput" type="text" class="form-input" placeholder="Formation / Look Name (e.g., 5-3 Bear Blitz)" />
-              <input id="newDefAlignmentInput" type="text" class="form-input" placeholder="Alignment / Tell (e.g., 8 in box, CBs press, FS 8 yds)" />
+              <input id="newDefAlignmentInput" type="text" class="form-input" placeholder="Alignment / Tell (e.g., 8 in box, CBs press)" />
             </div>
             <div style="display:flex; gap:8px;">
-              <input id="newDefCounterInput" type="text" class="form-input" placeholder="Best Counter Plays / Why it works (e.g., #5/7 Toss, #15/16 Flood)" />
+              <input id="newDefCounterInput" type="text" class="form-input" placeholder="Best Counter Plays (e.g., #5/7 Toss, #15/16 Flood)" />
               <button id="addCustomDefBtn" type="button" class="btn btn-defense" style="flex-shrink:0;">+ Add Look</button>
             </div>
           </div>
@@ -968,23 +311,13 @@
           <div class="form-group">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <label>Defined Opponent Defensive Formations (<span id="defCountLabel">0</span>)</label>
-              <label style="display:flex; align-items:center; gap:5px; font-weight:600; font-size:11.5px; cursor:pointer;">
-                <input id="replaceMatrixWithDefsCheck" type="checkbox" checked />
-                <span>Sync these looks into Section 1 Matrix</span>
-              </label>
+              <label style="display:flex; align-items:center; gap:5px; font-weight:600; font-size:11.5px; cursor:pointer;"><input id="replaceMatrixWithDefsCheck" type="checkbox" checked /><span>Sync these looks into Section 1 Matrix</span></label>
             </div>
             <div id="definedDefensesList" class="def-builder-list"></div>
           </div>
         </div>
 
-        <!-- Optional AI Key for Game Plan Optimization -->
-        <div style="background:#f5f3ff; border:1px solid #ddd6fe; border-radius:8px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-          <div style="flex:1; min-width:220px;">
-            <label for="gpGeminiKeyInput" style="font-size:11px; font-weight:800; color:#5b21b6; display:block; margin-bottom:2px;">Optional: Gemini API Key (only needed if clicking "Apply &amp; AI-Build 1-Page Plan")</label>
-            <input id="gpGeminiKeyInput" type="password" class="form-input" style="padding:5px 8px; font-size:11.5px;" placeholder="Paste Google AI Studio key (saved locally)..." />
-          </div>
-          <div id="gpAiStatus" style="font-size:11.5px; font-weight:700; color:#6d28d9;"></div>
-        </div>
+        <div id="gpAiStatus" style="font-size:12px; font-weight:700; color:#6d28d9; min-height:1rem;"></div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-subtle" style="color:#334155; background:#e2e8f0;" data-close-modal="gamePlanModal">Close</button>
@@ -994,9 +327,7 @@
     </div>
   </div>
 
-  <!-- =========================================================================
-       MODAL 1: AI PLAYBOOK & ARMBAND UPDATER
-       ========================================================================= -->
+  <!-- MODAL 1: AI PLAYBOOK & ARMBAND UPDATER (NO API KEY INPUT) -->
   <div id="aiModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-header">
@@ -1004,34 +335,11 @@
         <button type="button" class="modal-close" data-close-modal="aiModal">&times;</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:12px; color:#475569;">
-          Upload your latest <strong>Playbook PDF/Images</strong> and/or <strong>QB Wrist Coach Armband</strong>. Gemini AI will analyze every play, match wristband numbers, save a cloud backup, and regenerate the 1-page sheet.
-        </p>
-
-        <div class="form-group">
-          <label for="playbookFile">1. Latest Playbook (PDF or Images)</label>
-          <div class="file-drop"><input type="file" id="playbookFile" accept=".pdf,image/*" multiple /></div>
-        </div>
-
-        <div class="form-group">
-          <label for="armbandFile">2. Latest QB Armband / Wrist Coach (Optional)</label>
-          <div class="file-drop"><input type="file" id="armbandFile" accept=".pdf,image/*" multiple /></div>
-        </div>
-
-        <div class="form-group">
-          <label for="coachNotes">3. Coach's Custom Instructions (Optional)</label>
-          <textarea id="coachNotes" class="form-textarea" placeholder="Example: Emphasize Cover 2 beaters, highlight our fastest tailback plays..."></textarea>
-        </div>
-
-        <div class="form-group">
-          <label for="geminiApiKeyInput">4. Gemini API Key</label>
-          <input type="password" id="geminiApiKeyInput" class="form-input" placeholder="Paste your Google AI Studio key..." />
-        </div>
-
-        <div id="aiStatusBox" class="ai-status-box">
-          <div class="spinner" id="aiSpinner"></div>
-          <span id="aiStatusText">Analyzing playbook...</span>
-        </div>
+        <p style="font-size:12px; color:#475569;">Upload your latest <strong>Playbook PDF/Images</strong> and/or <strong>QB Wrist Coach Armband</strong>. Powered by Firebase AI Logic.</p>
+        <div class="form-group"><label for="playbookFile">1. Latest Playbook (PDF or Images)</label><div class="file-drop"><input type="file" id="playbookFile" accept=".pdf,image/*" multiple /></div></div>
+        <div class="form-group"><label for="armbandFile">2. Latest QB Armband / Wrist Coach (Optional)</label><div class="file-drop"><input type="file" id="armbandFile" accept=".pdf,image/*" multiple /></div></div>
+        <div class="form-group"><label for="coachNotes">3. Coach's Custom Instructions (Optional)</label><textarea id="coachNotes" class="form-textarea" placeholder="Example: Emphasize Cover 2 beaters, highlight our fastest tailback plays..."></textarea></div>
+        <div id="aiStatusBox" class="ai-status-box"><div class="spinner" id="aiSpinner"></div><span id="aiStatusText">Analyzing playbook...</span></div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-subtle" style="color:#334155; background:#e2e8f0;" data-close-modal="aiModal">Cancel</button>
@@ -1040,50 +348,27 @@
     </div>
   </div>
 
-  <!-- =========================================================================
-       MODAL 2: CLOUD BACKUPS & VERSION HISTORY
-       ========================================================================= -->
+  <!-- MODAL 2: CLOUD BACKUPS -->
   <div id="backupModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-header">
-        <h2>💾 Team Cloud Backups &amp; Local Export</h2>
-        <button type="button" class="modal-close" data-close-modal="backupModal">&times;</button>
-      </div>
+      <div class="modal-header"><h2>💾 Team Cloud Backups &amp; Local Export</h2><button type="button" class="modal-close" data-close-modal="backupModal">&times;</button></div>
       <div class="modal-body">
         <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
-          <div class="form-group" style="flex:1; min-width:200px;">
-            <label for="backupLabelInput">Snapshot Label (Optional)</label>
-            <input type="text" id="backupLabelInput" class="form-input" placeholder="e.g., Week 3 vs Troy, Pre-Playoff Update..." />
-          </div>
+          <div class="form-group" style="flex:1; min-width:200px;"><label for="backupLabelInput">Snapshot Label</label><input type="text" id="backupLabelInput" class="form-input" placeholder="e.g., Week 3 vs Troy..." /></div>
           <button id="saveCloudBackupBtn" type="button" class="btn btn-backup" style="height:36px;">☁️ Save Cloud Snapshot</button>
           <button id="downloadJsonBtn" type="button" class="btn btn-subtle" style="height:36px; background:#e2e8f0; color:#1e293b;">⬇️ Download JSON</button>
         </div>
-
-        <div class="form-group">
-          <label>Saved Cloud Backups (Real-Time from SquadOpEx)</label>
-          <div id="backupListContainer" class="backup-list">
-            <div style="color:#64748b; font-size:12px; padding:8px;">Loading team backups...</div>
-          </div>
-        </div>
+        <div class="form-group"><label>Saved Cloud Backups</label><div id="backupListContainer" class="backup-list"></div></div>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-subtle" style="color:#334155; background:#e2e8f0;" data-close-modal="backupModal">Close</button>
-      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-subtle" style="color:#334155; background:#e2e8f0;" data-close-modal="backupModal">Close</button></div>
     </div>
   </div>
 
-  <!-- =========================================================================
-       MODAL 3: RESET CONFIRMATION
-       ========================================================================= -->
+  <!-- MODAL 3: RESET -->
   <div id="resetModal" class="modal-backdrop">
     <div class="modal" style="max-width:420px;">
-      <div class="modal-header">
-        <h2>↺ Reset Call Sheet to Default?</h2>
-        <button type="button" class="modal-close" data-close-modal="resetModal">&times;</button>
-      </div>
-      <div class="modal-body">
-        <p>This restores the call sheet back to the default template and auto-saves to your team scope. (Tip: Save a Cloud Backup first if you want to keep your current game plan.)</p>
-      </div>
+      <div class="modal-header"><h2>↺ Reset Call Sheet to Default?</h2><button type="button" class="modal-close" data-close-modal="resetModal">&times;</button></div>
+      <div class="modal-body"><p>This restores the call sheet back to the default template and auto-saves to your team scope.</p></div>
       <div class="modal-footer">
         <button type="button" class="btn btn-subtle" style="color:#334155; background:#e2e8f0;" data-close-modal="resetModal">Cancel</button>
         <button id="confirmResetBtn" type="button" class="btn btn-danger">Yes, Reset Sheet</button>
@@ -1091,31 +376,14 @@
     </div>
   </div>
 
-  <!-- Toast Notification -->
   <div id="toast" class="toast"></div>
 
-  <!-- =========================================================================
-       APPLICATION LOGIC (SQUADOPEX SHARED FIREBASE + PLAYMAKER SYNC)
-       ========================================================================= -->
   <script type="module">
-    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore,
-      initializeFirestore,
-      doc,
-      getDoc,
-      setDoc,
-      addDoc,
-      deleteDoc,
-      collection,
-      onSnapshot,
-      serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+    import { getFirestore, initializeFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, collection, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+    import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-ai.js";
 
-    // =========================================================================
-    // 1. SQUADOPEX FIREBASE CONFIG & TEAM ISOLATION
-    // =========================================================================
     const SQUADOPEX_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
       authDomain: "squadopex-5c5f4.firebaseapp.com",
@@ -1129,8 +397,7 @@
     const APP_KEY = "cheatsheet";
     const PLAYMAKER_APP_KEY = "playmaker";
     const ADMIN_EMAIL = "menaghattas@gmail.com";
-    const GEMINI_STORAGE_KEY = "squadopex_pm_gemini_key";
-    const GEMINI_MODEL_CHAIN = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3-flash-preview"];
+    const AI_MODEL_CHAIN = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
 
     function normalizeTier(raw) {
       const v = String(raw || "free").trim().toLowerCase();
@@ -1141,6 +408,7 @@
 
     const app = getApps().length ? getApps()[0] : initializeApp(SQUADOPEX_CONFIG);
     const fbAuth = getAuth(app);
+    const fbAi = getAI(app, { backend: new GoogleAIBackend() });
     let fbDb;
     try { fbDb = initializeFirestore(app, { experimentalAutoDetectLongPolling: true }); }
     catch (e) { fbDb = getFirestore(app); }
@@ -1149,7 +417,6 @@
     const activeOrgId = urlParams.get("orgId") || null;
     const activeTeamId = urlParams.get("teamId") || null;
     let resolvedTeamName = urlParams.get("teamName") || urlParams.get("orgName") || "";
-
     const SCOPE_KEY = `${activeOrgId || "local"}_${activeTeamId || "org"}`;
     const LOCAL_SHEET_KEY = `squadopex_${APP_KEY}_data_${SCOPE_KEY}`;
 
@@ -1161,221 +428,67 @@
     }
     setTeamBadge(resolvedTeamName || (activeTeamId ? "Team" : "Local Mode"));
 
-    function getScopedAppDocRef(key = APP_KEY) {
-      if (!activeOrgId) return null;
-      return activeTeamId
-        ? doc(fbDb, "organizations", activeOrgId, "teams", activeTeamId, "apps", key)
-        : doc(fbDb, "organizations", activeOrgId, "apps", key);
-    }
+    const getScopedAppDocRef = (key = APP_KEY) => !activeOrgId ? null : (activeTeamId ? doc(fbDb, "organizations", activeOrgId, "teams", activeTeamId, "apps", key) : doc(fbDb, "organizations", activeOrgId, "apps", key));
+    const getOrgFallbackAppDocRef = (key = APP_KEY) => !activeOrgId ? null : doc(fbDb, "organizations", activeOrgId, "apps", key);
+    const getScopedBackupsColRef = () => !activeOrgId ? null : (activeTeamId ? collection(fbDb, "organizations", activeOrgId, "teams", activeTeamId, "backups") : collection(fbDb, "organizations", activeOrgId, "backups"));
 
-    function getOrgFallbackAppDocRef(key = APP_KEY) {
-      if (!activeOrgId) return null;
-      return doc(fbDb, "organizations", activeOrgId, "apps", key);
-    }
-
-    function getScopedBackupsColRef() {
-      if (!activeOrgId) return null;
-      return activeTeamId
-        ? collection(fbDb, "organizations", activeOrgId, "teams", activeTeamId, "backups")
-        : collection(fbDb, "organizations", activeOrgId, "backups");
-    }
-
-    // Standard Defensive Formation Presets
     const DEFENSE_FORMATION_PRESETS = {
-      "5-3": {
-        name: "5-3 Stack (Base Run Stop)",
-        alignment: "5 DL + 3 LBs stacked, single-high FS at 10-12 yds, CBs off",
-        counter: "Attack weak edge with Toss/Sweep, hit PA Seam vs creeping FS, or 3-Level Flood"
-      },
-      "6-2": {
-        name: "6-2 Wide Tackle",
-        alignment: "6-man front squeezing A/B/C gaps, 2 ILBs, single high safety",
-        counter: "Hit quick Bubble/Screen, PA Twin TE Seams, or seal pinched DE for Outside Toss"
-      },
-      "4-3": {
-        name: "4-3 Cover 2",
-        alignment: "4 DL, 3 LBs, 2 high safeties, CBs squatting in flats",
-        counter: "Pound A/B-Gap Dive & Counter, hit Deep Post/Seam between safeties, or Smash/Corner"
-      },
-      "3-4": {
-        name: "3-4 Cover 3",
-        alignment: "Nose over C, 2 OLBs on edges, 1-high FS, CBs playing deep 1/3",
-        counter: "Attack flats & quick screens, run Counter/Power at weak OLB, or 4-Verts/Flood"
-      },
-      "4-4": {
-        name: "4-4 Split (8-Man Box)",
-        alignment: "8 defenders in the box, CBs press/man outside, single-high or Cover 0",
-        counter: "Burn press CBs with Slant/Fade/Flood, PA Boot Cross, or Quick Screen"
-      },
-      "nickel": {
-        name: "Nickel 4-2-5",
-        alignment: "Light 6-man box, extra DB over slot/wing, pass-first shell",
-        counter: "Pound Inside Dive, Direct Snap / Beast power, and Counter until they add a 7th man"
-      },
-      "goalline": {
-        name: "Goal Line 6-5 Heavy",
-        alignment: "All gaps plugged, zero deep help, DEs crashing hard",
-        counter: "QB Boot / Keep to naked edge, PA Boot Pass to TE/Corner, or Outside Toss"
-      }
+      "5-3": { name: "5-3 Stack (Base Run Stop)", alignment: "5 DL + 3 LBs stacked, single-high FS at 10-12 yds, CBs off", counter: "Attack weak edge with Toss/Sweep, hit PA Seam vs creeping FS, or 3-Level Flood" },
+      "6-2": { name: "6-2 Wide Tackle", alignment: "6-man front squeezing A/B/C gaps, 2 ILBs, single high safety", counter: "Hit quick Bubble/Screen, PA Twin TE Seams, or seal pinched DE for Outside Toss" },
+      "4-3": { name: "4-3 Cover 2", alignment: "4 DL, 3 LBs, 2 high safeties, CBs squatting in flats", counter: "Pound A/B-Gap Dive & Counter, hit Deep Post/Seam between safeties, or Smash/Corner" },
+      "3-4": { name: "3-4 Cover 3", alignment: "Nose over C, 2 OLBs on edges, 1-high FS, CBs playing deep 1/3", counter: "Attack flats & quick screens, run Counter/Power at weak OLB, or 4-Verts/Flood" },
+      "4-4": { name: "4-4 Split (8-Man Box)", alignment: "8 defenders in the box, CBs press/man outside, single-high or Cover 0", counter: "Burn press CBs with Slant/Fade/Flood, PA Boot Cross, or Quick Screen" },
+      "nickel": { name: "Nickel 4-2-5", alignment: "Light 6-man box, extra DB over slot/wing, pass-first shell", counter: "Pound Inside Dive, Direct Snap / Beast power, and Counter until they add a 7th man" },
+      "goalline": { name: "Goal Line 6-5 Heavy", alignment: "All gaps plugged, zero deep help, DEs crashing hard", counter: "QB Boot / Keep to naked edge, PA Boot Pass to TE/Corner, or Outside Toss" }
     };
 
     const DEFAULT_DATA = {
-      fontScale: 100,
-      headerTitle: "Sideline Call Sheet (With Wristband #s)",
-      opponentName: "",
-      opponentBaseFront: "5-3 Stack",
-      opponentBaseCoverage: "Cover 3 (Single-High)",
-      opponentScoutingNotes: "",
-      opponentDefenses: [],
-      selectedPlayIds: [],
-      setALabel: "Set A: #1&ndash;12",
-      setBLabel: "Set B: #13&ndash;24",
-      quickKeyNote: "L/R = Twins &bull; Direct = Snap 4",
-      matrixTitle: "1. Quick-React Sideline Matrix: \"If You See This Look &rarr; Yell This Wristband #\"",
-      matrixSub: "Read CB Leverage, Free Safety Depth, LB Motion Response &amp; DE Technique",
-      masterTitle: "2. Game-Day Master Play Reference — Matched to QB Wrist Coach",
-      masterSub: "Click 'Game Plan (Playmaker)' above to select plays for this week's game",
+      fontScale: 100, headerTitle: "Sideline Call Sheet (With Wristband #s)", opponentName: "", opponentBaseFront: "5-3 Stack", opponentBaseCoverage: "Cover 3 (Single-High)", opponentScoutingNotes: "", opponentDefenses: [], selectedPlayIds: [],
+      setALabel: "Set A: #1&ndash;12", setBLabel: "Set B: #13&ndash;24", quickKeyNote: "L/R = Twins &bull; Direct = Snap 4",
+      matrixTitle: "1. Quick-React Sideline Matrix: \"If You See This Look &rarr; Yell This Wristband #\"", matrixSub: "Read CB Leverage, Free Safety Depth, LB Motion Response &amp; DE Technique",
+      masterTitle: "2. Game-Day Master Play Reference — Matched to QB Wrist Coach", masterSub: "Click 'Game Plan (Playmaker)' above to select plays for this week's game",
       defensiveMatrix: [
-        {
-          lookTitle: "CB Tight / Press (Strong Side)",
-          lookSub: "Walked up on Twins or crashing hard on edge",
-          primaryHtml: '<span class="tag t-ps"><span class="n">#15/16</span> 2/3-Flat</span> (Hit Out/TE) &bull; <span class="tag t-ed"><span class="n">#5/7</span> 38/27 Toss</span>',
-          whyHtml: 'Throw over tight CB, or attack away w/ <span class="tag t-in"><span class="n">#3/4</span> 44/43 Ctr</span> or <span class="tag t-in"><span class="n">#1/2</span> Dive</span>.'
-        },
-        {
-          lookTitle: "CB Tight / Crashing (Weak Side)",
-          lookSub: "Weak CB cheats up to blow up 38/27 Toss",
-          primaryHtml: '<span class="tag t-ps"><span class="n">#14</span> 18 Cross</span> &bull; <span class="tag t-ed"><span class="n">#8</span> L TE Rev</span> &bull; <span class="tag t-kp"><span class="n">#12</span> 18 Keep</span>',
-          whyHtml: 'Burn his aggression deep/backside! Also pound strong w/ <span class="tag t-dr"><span class="n">#18/19</span> Direct</span>.'
-        },
-        {
-          lookTitle: "CBs Soft / Deep Cushion (7+ yds)",
-          lookSub: "Secondary bailing or respecting vertical pass",
-          primaryHtml: '<span class="tag t-dr"><span class="n">#22/23</span> 3 Screen</span> &bull; <span class="tag t-ed"><span class="n">#9/10</span> &amp; <span class="n">#5/7</span> Toss</span>',
-          whyHtml: 'Take free yards! <span class="tag t-ps"><span class="n">#15/16</span> 2/3-Flat</span> (hit Flat) &amp; <span class="tag t-kp"><span class="n">#11</span> 17 Keep</span> chew cushion.'
-        },
-        {
-          lookTitle: "FS Creeping Down / Single-High",
-          lookSub: "FS playing 7-8 yds / biting on Dive or Liz",
-          primaryHtml: '<span class="tag t-ps"><span class="n">#24</span> 41 Fake TE GO (Omaha)</span> &bull; <span class="tag t-ps"><span class="n">#17</span> Liz TE GO</span>',
-          whyHtml: 'Twin TE seams put FS in 2-on-1 bind! Or <span class="tag t-ps"><span class="n">#14</span> 18 Cross</span> (3 deep flag).'
-        },
-        {
-          lookTitle: "Heavy / Pinched Box (8-9 Men)",
-          lookSub: "5-3 squeezing A/B gaps; DEs crashing inside",
-          primaryHtml: '<span class="tag t-ps"><span class="n">#15/16</span> 2/3-Flat</span> &bull; <span class="tag t-ps"><span class="n">#24</span> Omaha</span> &bull; <span class="tag t-dr"><span class="n">#18/19</span> Direct</span>',
-          whyHtml: 'Make them pay through the air, or seal pinched DE &amp; hit <span class="tag t-ed"><span class="n">#9/10</span> 47/48 Toss</span>.'
-        },
-        {
-          lookTitle: "DE Crashing Inside vs. Wide DE",
-          lookSub: "Key the play-side &amp; backside Defensive Ends",
-          primaryHtml: 'Crash DE: <span class="tag t-ed"><span class="n">#5/7</span> Toss</span>, <span class="tag t-kp"><span class="n">#11/12</span> Keep</span> &bull; Wide DE: <span class="tag t-in"><span class="n">#3/4</span> Ctr</span>',
-          whyHtml: 'Backside DE chasing motion? <span class="tag t-kp"><span class="n">#12</span> 18 Keep</span>, <span class="tag t-ps"><span class="n">#14</span> 18 Cross</span>, or <span class="tag t-ed"><span class="n">#8</span> TE Rev</span>!'
-        }
+        { lookTitle: "CB Tight / Press (Strong Side)", lookSub: "Walked up on Twins or crashing hard on edge", primaryHtml: '<span class="tag t-ps"><span class="n">#15/16</span> 2/3-Flat</span> &bull; <span class="tag t-ed"><span class="n">#5/7</span> 38/27 Toss</span>', whyHtml: 'Throw over tight CB, or attack away w/ <span class="tag t-in"><span class="n">#3/4</span> Ctr</span>.' },
+        { lookTitle: "CBs Soft / Deep Cushion (7+ yds)", lookSub: "Secondary bailing or respecting vertical pass", primaryHtml: '<span class="tag t-dr"><span class="n">#22/23</span> 3 Screen</span> &bull; <span class="tag t-ed"><span class="n">#5/7</span> Toss</span>', whyHtml: 'Take free yards! <span class="tag t-ps"><span class="n">#15/16</span> 2/3-Flat</span> chews cushion.' },
+        { lookTitle: "FS Creeping Down / Single-High", lookSub: "FS playing 7-8 yds / biting on run", primaryHtml: '<span class="tag t-ps"><span class="n">#24</span> Omaha</span> &bull; <span class="tag t-ps"><span class="n">#17</span> Liz TE GO</span>', whyHtml: 'Twin TE seams put FS in 2-on-1 bind!' },
+        { lookTitle: "Heavy / Pinched Box (8-9 Men)", lookSub: "5-3 squeezing A/B gaps; DEs crashing inside", primaryHtml: '<span class="tag t-ps"><span class="n">#15/16</span> 2/3-Flat</span> &bull; <span class="tag t-ed"><span class="n">#5/7</span> Toss</span>', whyHtml: 'Make them pay through the air or seal pinched DE.' }
       ],
       masterPlays: [
-        { wbHtml: '<span class="wb">#1</span> <span class="wb">#2</span>', playHtml: '<span class="play-name">L Rip Lead 41 Dive / R Liz Lead 42 Dive</span>', typeHtml: '<span class="tag t-in">A-Gap Iso</span> Mot leads 4', idealHtml: 'Light A-gaps, widened DTs, CBs tight outside, or LBs flowing wide w/ motion.', avoidHtml: 'NT + Mike plugging A-gap / 0-tech beating C.', sitHtml: '<strong>1st &amp; 10 / 3rd &amp; 1-2</strong>' },
-        { wbHtml: '<span class="wb">#3</span> <span class="wb">#4</span>', playHtml: '<span class="play-name">L 44 Counter / R 43 Counter</span>', typeHtml: '<span class="tag t-in">Weak B-Gap</span> No mot; cut', idealHtml: 'Defense shifts heavy to Twins, LBs fast-flow strong, or weak DE rushes wide.', avoidHtml: 'Weak DT pinching hard into B-gap / blitz.', sitHtml: '<strong>2nd &amp; Med / RZ</strong>' },
-        { wbHtml: '<span class="wb">#5</span> <span class="wb">#7</span>', playHtml: '<span class="play-name">L Rip 38 Toss / R Liz 27 Toss</span>', typeHtml: '<span class="tag t-ed">Weak Edge</span> Mot toss; 4 ld', idealHtml: 'Stacked to Twins, LBs don\'t bump w/ motion, weak CB soft, or DE squeezes in.', avoidHtml: 'Weak CB/OLB squatting outside on pitch.', sitHtml: '<strong>1st &amp; 10 / Wide</strong>' },
-        { wbHtml: '<span class="wb wb-b">#15</span> <span class="wb wb-b">#16</span>', playHtml: '<span class="play-name">L 2-Flat / R 3-Flat</span> <em>(Sprint Flood)</em>', typeHtml: '<span class="tag t-ps">3-Lvl Flood</span> Flat/Out/Seam', idealHtml: 'Pinched box, Cov 3, or Man! Read CB: jumps Flat &rarr; Out/TE; drops &rarr; hit Flat!', avoidHtml: 'Edge blitz beating kick-out / short side.', sitHtml: '<strong>3rd &amp; 4-8 / Wide</strong>' }
+        { wbHtml: '<span class="wb">#1</span> <span class="wb">#2</span>', playHtml: '<span class="play-name">L Rip Lead 41 Dive / R Liz Lead 42 Dive</span>', typeHtml: '<span class="tag t-in">A-Gap Iso</span> Mot leads 4', idealHtml: 'Light A-gaps, widened DTs, CBs tight outside.', avoidHtml: 'NT + Mike plugging A-gap.', sitHtml: '<strong>1st &amp; 10 / 3rd &amp; 1-2</strong>' },
+        { wbHtml: '<span class="wb">#3</span> <span class="wb">#4</span>', playHtml: '<span class="play-name">L 44 Counter / R 43 Counter</span>', typeHtml: '<span class="tag t-in">Weak B-Gap</span> Cutback', idealHtml: 'Defense shifts heavy to Twins or LBs fast-flow strong.', avoidHtml: 'Weak DT pinching B-gap.', sitHtml: '<strong>2nd &amp; Med / RZ</strong>' },
+        { wbHtml: '<span class="wb">#5</span> <span class="wb">#7</span>', playHtml: '<span class="play-name">L Rip 38 Toss / R Liz 27 Toss</span>', typeHtml: '<span class="tag t-ed">Weak Edge</span> Mot toss', idealHtml: 'Stacked to Twins, LBs don\'t bump w/ motion.', avoidHtml: 'Weak CB squatting outside.', sitHtml: '<strong>1st &amp; 10 / Wide</strong>' },
+        { wbHtml: '<span class="wb wb-b">#15</span> <span class="wb wb-b">#16</span>', playHtml: '<span class="play-name">L 2-Flat / R 3-Flat</span>', typeHtml: '<span class="tag t-ps">3-Lvl Flood</span> Flat/Out/Seam', idealHtml: 'Pinched box, Cov 3, or Man!', avoidHtml: 'Edge blitz / short side.', sitHtml: '<strong>3rd &amp; 4-8 / Wide</strong>' }
       ],
       hashTitle: "3. Hash Mark Guide (Attack Wide Field)",
-      hashGuide: [
-        '<strong>LEFT Hash (Wide = RIGHT):</strong><br><span class="tag t-ed">#5 38 Toss</span> <span class="tag t-ps">#16 3-Flat</span>',
-        '<strong>RIGHT Hash (Wide = LEFT):</strong><br><span class="tag t-ed">#7 27 Toss</span> <span class="tag t-ps">#15 2-Flat</span>',
-        '<strong>Either Hash / Boundary Safe:</strong> <span class="tag t-in">#1/2 Dive</span> <span class="tag t-in">#3/4 Ctr</span>'
-      ],
+      hashGuide: ['<strong>LEFT Hash (Wide = RIGHT):</strong><br><span class="tag t-ed">#5 38 Toss</span> <span class="tag t-ps">#16 3-Flat</span>', '<strong>RIGHT Hash (Wide = LEFT):</strong><br><span class="tag t-ed">#7 27 Toss</span> <span class="tag t-ps">#15 2-Flat</span>', '<strong>Either Hash:</strong> <span class="tag t-in">#1/2 Dive</span> <span class="tag t-in">#3/4 Ctr</span>'],
       ddTitle: "4. Down &amp; Distance Call Sheet",
-      downDistance: [
-        '<strong>1st &amp; 10 (Establish &amp; Test):</strong> <span class="tag t-in">#1/2 Dive</span> &bull; <span class="tag t-ed">#5/7 Toss</span>',
-        '<strong>Short Yardage / GL (1-3 yds):</strong> <span class="tag t-in">#1/2 Dive</span> &bull; <span class="tag t-in">#3/4 Ctr</span>',
-        '<strong>2nd/3rd &amp; Medium (4-7 yds):</strong> <span class="tag t-ps">#15/16 Flat</span> &bull; <span class="tag t-in">#3/4 Ctr</span>',
-        '<strong>3rd &amp; Long / Chunk (8+ yds):</strong> <span class="tag t-ps">#15/16 2/3-Flat</span>'
-      ],
+      downDistance: ['<strong>1st &amp; 10:</strong> <span class="tag t-in">#1/2 Dive</span> &bull; <span class="tag t-ed">#5/7 Toss</span>', '<strong>Short / GL:</strong> <span class="tag t-in">#1/2 Dive</span> &bull; <span class="tag t-in">#3/4 Ctr</span>', '<strong>2nd/3rd Med:</strong> <span class="tag t-ps">#15/16 Flat</span> &bull; <span class="tag t-in">#3/4 Ctr</span>', '<strong>3rd &amp; Long:</strong> <span class="tag t-ps">#15/16 2/3-Flat</span>'],
       combosTitle: "5. Chess Match Combos (Setup &rarr; Counterpunch)",
-      combos: [
-        '<strong>1. Inside &rarr; Edge:</strong> <span class="tag t-in">#1/2 Dive</span> 2x <span class="arrow">&rarr;</span> Box pinches <span class="arrow">&rarr;</span> <span class="tag t-ed">#5/7 Toss</span>',
-        '<strong>2. Edge &rarr; Pass:</strong> <span class="tag t-ed">#5/7 Toss</span> <span class="arrow">&rarr;</span> CB walks up <span class="arrow">&rarr;</span> <span class="tag t-ps">#15/16 2/3-Flat</span>'
-      ]
+      combos: ['<strong>1. Inside &rarr; Edge:</strong> <span class="tag t-in">#1/2 Dive</span> 2x <span class="arrow">&rarr;</span> Box pinches <span class="arrow">&rarr;</span> <span class="tag t-ed">#5/7 Toss</span>', '<strong>2. Edge &rarr; Pass:</strong> <span class="tag t-ed">#5/7 Toss</span> <span class="arrow">&rarr;</span> CB walks up <span class="arrow">&rarr;</span> <span class="tag t-ps">#15/16 2/3-Flat</span>']
     };
 
-    // =========================================================================
-    // 2. APPLICATION STATE
-    // =========================================================================
-    const cloneData = (obj) => JSON.parse(JSON.stringify(obj));
+    const cloneData = (o) => JSON.parse(JSON.stringify(o));
+    const loadLocalSheet = () => { try { const r = localStorage.getItem(LOCAL_SHEET_KEY); if (r) return { ...cloneData(DEFAULT_DATA), ...JSON.parse(r) }; } catch (e) {} return cloneData(DEFAULT_DATA); };
+    const saveLocalSheet = () => { try { localStorage.setItem(LOCAL_SHEET_KEY, JSON.stringify(sheetData)); } catch (e) {} };
 
-    function loadLocalSheet() {
-      try {
-        const raw = localStorage.getItem(LOCAL_SHEET_KEY);
-        if (raw) return { ...cloneData(DEFAULT_DATA), ...JSON.parse(raw) };
-      } catch (e) {}
-      return cloneData(DEFAULT_DATA);
-    }
-
-    function saveLocalSheet() {
-      try { localStorage.setItem(LOCAL_SHEET_KEY, JSON.stringify(sheetData)); } catch (e) {}
-    }
-
-    let sheetData = loadLocalSheet();
-    let isEditMode = true;
-    let autoSaveTimer = null;
-    let toastTimer = null;
-
-    // Playmaker Bridge State
-    let pmPlays = [];
-    let pmArmbandMap = {};
-    let pmSelectedIds = new Set(sheetData.selectedPlayIds || []);
-
-    // SquadOpEx Auth & Cloud State
-    let currentUser = null;
-    let canSaveToCloud = false;
-    let isOwnerOrAdmin = false;
-    let unsubLive = null;
-    let unsubBackups = null;
-    let cloudBackups = [];
+    let sheetData = loadLocalSheet(), isEditMode = true, autoSaveTimer = null, toastTimer = null;
+    let pmPlays = [], pmArmbandMap = {}, pmSelectedIds = new Set(sheetData.selectedPlayIds || []);
+    let currentUser = null, canSaveToCloud = false, isOwnerOrAdmin = false, unsubLive = null, unsubBackups = null, cloudBackups = [];
     const clientSessionId = "cs_" + Math.random().toString(36).slice(2);
 
-    // =========================================================================
-    // 3. UI HELPERS
-    // =========================================================================
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
+    const escapeHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const showToast = (msg, type = "success") => { const t = document.getElementById("toast"); t.textContent = msg; t.className = `toast show ${type}`; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = "toast"; }, 3600); };
+    const setCloudStatus = (state, text) => { document.getElementById("statusDot").className = "status-dot " + state; document.getElementById("statusText").textContent = text; };
+    const openModal = (id) => document.getElementById(id)?.classList.add("open");
+    const closeModal = (id) => document.getElementById(id)?.classList.remove("open");
+    const formatTime = (ms) => ms ? new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Just now";
 
-    function showToast(msg, type = "success") {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.className = `toast show ${type}`;
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { t.className = "toast"; }, 3600);
-    }
-
-    function setCloudStatus(state, text) {
-      document.getElementById("statusDot").className = "status-dot " + state;
-      document.getElementById("statusText").textContent = text;
-    }
-
-    function openModal(id) { document.getElementById(id)?.classList.add("open"); }
-    function closeModal(id) { document.getElementById(id)?.classList.remove("open"); }
-
-    function formatTime(ms) {
-      if (!ms) return "Just now";
-      return new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    }
-
-    // =========================================================================
-    // 4. SQUADOPEX AUTH, LIVE SYNC & STRICT TEAM-SCOPED PLAYMAKER BRIDGE
-    // =========================================================================
     function buildArmbandMap(rawArmband) {
       const map = {};
       if (!Array.isArray(rawArmband) || rawArmband.length < 3) return map;
-      const getSlots = (card) => Array.isArray(card) ? card : (Array.isArray(card?.slots) ? card.slots : []);
-      getSlots(rawArmband[0]).forEach((slot, i) => { if (slot?.playId) map[slot.playId] = { num: i + 1, set: "A" }; });
-      getSlots(rawArmband[2]).forEach((slot, i) => { if (slot?.playId) map[slot.playId] = { num: i + 13, set: "B" }; });
+      const getSlots = (c) => Array.isArray(c) ? c : (Array.isArray(c?.slots) ? c.slots : []);
+      getSlots(rawArmband[0]).forEach((s, i) => { if (s?.playId) map[s.playId] = { num: i + 1, set: "A" }; });
+      getSlots(rawArmband[2]).forEach((s, i) => { if (s?.playId) map[s.playId] = { num: i + 13, set: "B" }; });
       return map;
     }
 
@@ -1383,58 +496,32 @@
       const rawPlays = localStorage.getItem(`squadopex_pm_plays_${SCOPE_KEY}`);
       const rawAb = localStorage.getItem(`squadopex_pm_armband_${SCOPE_KEY}`);
       if (!rawPlays) return null;
-      try {
-        const plays = JSON.parse(rawPlays);
-        const armband = rawAb ? JSON.parse(rawAb) : null;
-        return Array.isArray(plays) && plays.length
-          ? { plays, armband, source: "Local Playmaker Cache" }
-          : null;
-      } catch (e) {
-        return null;
-      }
+      try { const plays = JSON.parse(rawPlays); return Array.isArray(plays) && plays.length ? { plays, armband: rawAb ? JSON.parse(rawAb) : null, source: "Local Playmaker Cache" } : null; } catch (e) { return null; }
     }
 
     async function syncFromPlaymaker(silent = false) {
       const statusEl = document.getElementById("pmConnectionStatus");
       if (statusEl) statusEl.textContent = "Syncing with Playmaker...";
-
       let result = null;
       if (currentUser && activeOrgId) {
         try {
           let snap = await getDoc(getScopedAppDocRef(PLAYMAKER_APP_KEY));
-          if (!snap.exists() && activeTeamId) {
-            snap = await getDoc(getOrgFallbackAppDocRef(PLAYMAKER_APP_KEY));
-          }
+          if (!snap.exists() && activeTeamId) snap = await getDoc(getOrgFallbackAppDocRef(PLAYMAKER_APP_KEY));
           if (snap.exists()) {
-            const wrap = snap.data() || {};
-            const d = wrap.data || wrap;
-            if (Array.isArray(d.plays) && d.plays.length) {
-              result = {
-                plays: d.plays,
-                armband: d.armbandCards || d.armband || null,
-                source: `Playmaker Cloud (${resolvedTeamName || "Team"})`
-              };
-            }
+            const d = snap.data()?.data || snap.data() || {};
+            if (Array.isArray(d.plays) && d.plays.length) result = { plays: d.plays, armband: d.armbandCards || d.armband || null, source: `Playmaker Cloud (${resolvedTeamName || "Team"})` };
           }
         } catch (err) {}
       }
-
       if (!result) result = loadPlaymakerFromLocalStorage();
-
       if (result && result.plays.length) {
-        pmPlays = result.plays;
-        pmArmbandMap = buildArmbandMap(result.armband);
+        pmPlays = result.plays; pmArmbandMap = buildArmbandMap(result.armband);
         const validIds = new Set(pmPlays.map((p) => p.id));
         const savedSel = (sheetData.selectedPlayIds || []).filter((id) => validIds.has(id));
-        if (savedSel.length) {
-          pmSelectedIds = new Set(savedSel);
-        } else if (pmSelectedIds.size === 0) {
-          const abIds = pmPlays.filter((p) => pmArmbandMap[p.id]).map((p) => p.id);
-          pmSelectedIds = new Set(abIds.length ? abIds : pmPlays.slice(0, 12).map((p) => p.id));
-        }
+        if (savedSel.length) pmSelectedIds = new Set(savedSel);
+        else if (pmSelectedIds.size === 0) { const abIds = pmPlays.filter((p) => pmArmbandMap[p.id]).map((p) => p.id); pmSelectedIds = new Set(abIds.length ? abIds : pmPlays.slice(0, 12).map((p) => p.id)); }
         if (statusEl) statusEl.textContent = `Connected: ${result.source} (${pmPlays.length} plays)`;
-        populatePlaymakerFilterDropdowns();
-        renderPlaymakerPlaysList();
+        populatePlaymakerFilterDropdowns(); renderPlaymakerPlaysList();
         if (!silent) showToast(`Synced ${pmPlays.length} plays from ${result.source}!`, "success");
       } else {
         if (statusEl) statusEl.textContent = "No Playmaker plays found yet (save plays in Playmaker or load a .json export)";
@@ -1448,747 +535,271 @@
         currentUser = user;
         if (unsubLive) { unsubLive(); unsubLive = null; }
         if (unsubBackups) { unsubBackups(); unsubBackups = null; }
-
-        if (!user || !activeOrgId) {
-          canSaveToCloud = false;
-          setCloudStatus("", activeOrgId ? "Sign in via SquadOpEx" : "Local Mode");
-          await syncFromPlaymaker(true);
-          renderBackupsList();
-          return;
-        }
-
+        if (!user || !activeOrgId) { canSaveToCloud = false; setCloudStatus("", activeOrgId ? "Sign in via SquadOpEx" : "Local Mode"); await syncFromPlaymaker(true); renderBackupsList(); return; }
         try {
           const isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL;
           const orgSnap = await getDoc(doc(fbDb, "organizations", activeOrgId));
           const orgData = orgSnap.exists() ? orgSnap.data() : {};
           const tier = normalizeTier(orgData.tier);
-
           canSaveToCloud = isAdmin || tier === "single_team" || tier === "organization";
           isOwnerOrAdmin = isAdmin || orgData.ownerUid === user.uid;
 
-          // Resolve team name cleanly
           if (!urlParams.get("teamName") && activeTeamId) {
-            try {
-              const teamSnap = await getDoc(doc(fbDb, "organizations", activeOrgId, "teams", activeTeamId));
-              if (teamSnap.exists()) {
-                const td = teamSnap.data() || {};
-                const tName = td.name || td.teamName || td.title || td.displayName;
-                if (tName) setTeamBadge(tName);
-              }
-            } catch (e) {}
-          } else if (!resolvedTeamName && (orgData.name || orgData.orgName)) {
-            setTeamBadge(orgData.name || orgData.orgName);
-          }
+            try { const ts = await getDoc(doc(fbDb, "organizations", activeOrgId, "teams", activeTeamId)); if (ts.exists()) { const tName = ts.data()?.name || ts.data()?.teamName; if (tName) setTeamBadge(tName); } } catch (e) {}
+          } else if (!resolvedTeamName && (orgData.name || orgData.orgName)) setTeamBadge(orgData.name || orgData.orgName);
 
           setCloudStatus(canSaveToCloud ? "connected" : "", canSaveToCloud ? "Team Synced" : "Free Tier (Local)");
-
-          // Listen to live Call Sheet document
-          const primaryRef = getScopedAppDocRef(APP_KEY);
-          unsubLive = onSnapshot(primaryRef, (snap) => {
+          unsubLive = onSnapshot(getScopedAppDocRef(APP_KEY), (snap) => {
             if (!snap.exists()) return;
             const wrap = snap.data() || {};
             if (wrap.updatedBySession === clientSessionId) return;
             const d = wrap.data || wrap;
-            if (d.sheetJson) {
-              try {
-                sheetData = { ...cloneData(DEFAULT_DATA), ...JSON.parse(d.sheetJson) };
-                saveLocalSheet();
-                if (Array.isArray(sheetData.selectedPlayIds)) pmSelectedIds = new Set(sheetData.selectedPlayIds);
-                renderSheet();
-                setCloudStatus("connected", "Synced (" + formatTime(d.updatedAtMs) + ")");
-              } catch (e) {}
-            }
+            if (d.sheetJson) { try { sheetData = { ...cloneData(DEFAULT_DATA), ...JSON.parse(d.sheetJson) }; saveLocalSheet(); if (Array.isArray(sheetData.selectedPlayIds)) pmSelectedIds = new Set(sheetData.selectedPlayIds); renderSheet(); setCloudStatus("connected", "Synced (" + formatTime(d.updatedAtMs) + ")"); } catch (e) {} }
           });
 
-          // Listen to Team Backups (filtered to cheatsheet backups)
           if (canSaveToCloud) {
             unsubBackups = onSnapshot(getScopedBackupsColRef(), (snap) => {
               const list = [];
-              snap.forEach((docSnap) => {
-                const d = docSnap.data() || {};
-                if (d.appKey === APP_KEY && d.sheetJson) {
-                  list.push({ id: docSnap.id, label: d.label || "Call Sheet Snapshot", createdAtMs: d.createdAtMs || 0, sheetJson: d.sheetJson });
-                }
-              });
-              list.sort((a, b) => b.createdAtMs - a.createdAtMs);
-              cloudBackups = list;
-              renderBackupsList();
+              snap.forEach((docSnap) => { const d = docSnap.data() || {}; if (d.appKey === APP_KEY && d.sheetJson) list.push({ id: docSnap.id, label: d.label || "Call Sheet Snapshot", createdAtMs: d.createdAtMs || 0, sheetJson: d.sheetJson }); });
+              list.sort((a, b) => b.createdAtMs - a.createdAtMs); cloudBackups = list; renderBackupsList();
             });
-          } else {
-            renderBackupsList();
-          }
-
+          } else renderBackupsList();
           await syncFromPlaymaker(true);
-        } catch (err) {
-          setCloudStatus("error", "Sync Error");
-          await syncFromPlaymaker(true);
-        }
+        } catch (err) { setCloudStatus("error", "Sync Error"); await syncFromPlaymaker(true); }
       });
     }
 
     function scheduleAutoSave() {
       saveLocalSheet();
-      if (!canSaveToCloud || !currentUser || !activeOrgId) {
-        setCloudStatus("", activeOrgId ? "Free Tier (Local)" : "Saved Locally");
-        return;
-      }
-      setCloudStatus("saving", "Saving...");
-      clearTimeout(autoSaveTimer);
-      autoSaveTimer = setTimeout(() => saveLiveSheetToCloud(), 600);
+      if (!canSaveToCloud || !currentUser || !activeOrgId) { setCloudStatus("", activeOrgId ? "Free Tier (Local)" : "Saved Locally"); return; }
+      setCloudStatus("saving", "Saving..."); clearTimeout(autoSaveTimer); autoSaveTimer = setTimeout(() => saveLiveSheetToCloud(), 600);
     }
 
     async function saveLiveSheetToCloud() {
       if (!canSaveToCloud || !currentUser || !activeOrgId) return;
       try {
         const now = Date.now();
-        await setDoc(getScopedAppDocRef(APP_KEY), {
-          data: {
-            version: "2.1",
-            sheetJson: JSON.stringify(sheetData),
-            updatedAtMs: now,
-            updatedBy: currentUser.email || currentUser.uid
-          },
-          updatedBy: currentUser.uid,
-          updatedBySession: clientSessionId,
-          updatedAt: serverTimestamp()
-        }, { merge: true });
+        await setDoc(getScopedAppDocRef(APP_KEY), { data: { version: "2.2", sheetJson: JSON.stringify(sheetData), updatedAtMs: now, updatedBy: currentUser.email || currentUser.uid }, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: serverTimestamp() }, { merge: true });
         setCloudStatus("connected", "Team Synced (" + formatTime(now) + ")");
-      } catch (err) {
-        setCloudStatus("error", "Save Failed");
-        showToast("Cloud save failed: " + (err.code || err.message), "error");
-      }
+      } catch (err) { setCloudStatus("error", "Save Failed"); }
     }
 
     async function createCloudBackup(customLabel = "") {
-      if (!canSaveToCloud || !currentUser || !activeOrgId) {
-        showToast("Cloud backups require a paid SquadOpEx tier. Downloading JSON instead.", "warn");
-        downloadJsonBackup();
-        return;
-      }
+      if (!canSaveToCloud || !currentUser || !activeOrgId) { showToast("Cloud backups require a paid SquadOpEx tier. Downloading JSON instead.", "warn"); downloadJsonBackup(); return; }
       try {
-        setCloudStatus("saving", "Saving snapshot...");
         const label = customLabel.trim() || `${sheetData.opponentName || "Sideline"} Snapshot`;
-        await addDoc(getScopedBackupsColRef(), {
-          appKey: APP_KEY,
-          label,
-          createdAtMs: Date.now(),
-          createdByUid: currentUser.uid,
-          sheetJson: JSON.stringify(sheetData)
-        });
-        await saveLiveSheetToCloud();
-        showToast(`Saved cloud backup: "${label}"`, "success");
-      } catch (err) {
-        showToast("Cloud backup failed: " + (err.code || err.message), "error");
-      }
+        await addDoc(getScopedBackupsColRef(), { appKey: APP_KEY, label, createdAtMs: Date.now(), createdByUid: currentUser.uid, sheetJson: JSON.stringify(sheetData) });
+        await saveLiveSheetToCloud(); showToast(`Saved cloud backup: "${label}"`, "success");
+      } catch (err) { showToast("Cloud backup failed: " + err.message, "error"); }
     }
 
-    async function deleteCloudBackup(backupId) {
-      if (!isOwnerOrAdmin || !activeOrgId) {
-        showToast("Only the organization owner or admin can delete cloud backups.", "warn");
-        return;
-      }
-      try {
-        const ref = activeTeamId
-          ? doc(fbDb, "organizations", activeOrgId, "teams", activeTeamId, "backups", backupId)
-          : doc(fbDb, "organizations", activeOrgId, "backups", backupId);
-        await deleteDoc(ref);
-        showToast("Deleted cloud backup.", "success");
-      } catch (err) {
-        showToast("Delete failed: " + (err.code || err.message), "error");
-      }
+    async function deleteCloudBackup(id) {
+      if (!isOwnerOrAdmin || !activeOrgId) { showToast("Only the organization owner or admin can delete cloud backups.", "warn"); return; }
+      try { await deleteDoc(activeTeamId ? doc(fbDb, "organizations", activeOrgId, "teams", activeTeamId, "backups", id) : doc(fbDb, "organizations", activeOrgId, "backups", id)); showToast("Deleted cloud backup.", "success"); } catch (err) { showToast("Delete failed: " + err.message, "error"); }
     }
 
     function renderBackupsList() {
-      const box = document.getElementById("backupListContainer");
-      if (!box) return;
-      if (!canSaveToCloud) {
-        box.innerHTML = `<div style="color:#64748b; font-size:12px; padding:8px;">Cloud backups are available on Single Team &amp; Organization plans. You can still download/load local JSON backups anytime.</div>`;
-        return;
-      }
-      if (!cloudBackups.length) {
-        box.innerHTML = `<div style="color:#64748b; font-size:12px; padding:8px;">No cloud snapshots yet.</div>`;
-        return;
-      }
-      box.innerHTML = cloudBackups.map((b) => `
-        <div class="backup-item">
-          <div class="backup-meta"><strong>${escapeHtml(b.label)}</strong><span>${formatTime(b.createdAtMs)}</span></div>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="btn btn-backup" style="padding:4px 8px; font-size:11px;" data-restore-backup="${b.id}">Restore</button>
-            ${isOwnerOrAdmin ? `<button type="button" class="btn btn-danger" style="padding:4px 8px; font-size:11px;" data-delete-backup="${b.id}">&times;</button>` : ""}
-          </div>
-        </div>
-      `).join("");
+      const box = document.getElementById("backupListContainer"); if (!box) return;
+      if (!canSaveToCloud) { box.innerHTML = `<div style="color:#64748b; font-size:12px; padding:8px;">Cloud backups are available on Single Team &amp; Organization plans.</div>`; return; }
+      if (!cloudBackups.length) { box.innerHTML = `<div style="color:#64748b; font-size:12px; padding:8px;">No cloud snapshots yet.</div>`; return; }
+      box.innerHTML = cloudBackups.map((b) => `<div class="backup-item"><div class="backup-meta"><strong>${escapeHtml(b.label)}</strong><span>${formatTime(b.createdAtMs)}</span></div><div style="display:flex; gap:6px;"><button type="button" class="btn btn-backup" style="padding:4px 8px; font-size:11px;" data-restore-backup="${b.id}">Restore</button>${isOwnerOrAdmin ? `<button type="button" class="btn btn-danger" style="padding:4px 8px; font-size:11px;" data-delete-backup="${b.id}">&times;</button>` : ""}</div></div>`).join("");
     }
 
     function downloadJsonBackup() {
-      const blob = new Blob([JSON.stringify(sheetData, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${(resolvedTeamName || "cheatsheet").toLowerCase().replace(/[^a-z0-9]+/g, "_")}_callsheet.json`;
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast("Downloaded local JSON backup.", "success");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(sheetData, null, 2)], { type: "application/json" }));
+      a.download = `${(resolvedTeamName || "cheatsheet").toLowerCase().replace(/[^a-z0-9]+/g, "_")}_callsheet.json`; a.click(); showToast("Downloaded local JSON backup.", "success");
     }
 
-    // =========================================================================
-    // 5. PLAYMAKER PICKER & OPPONENT DEFENSE BUILDER
-    // =========================================================================
     function populatePlaymakerFilterDropdowns() {
-      const sel = document.getElementById("pmFilterFormation");
-      if (!sel) return;
+      const sel = document.getElementById("pmFilterFormation"); if (!sel) return;
       const forms = [...new Set(pmPlays.map((p) => p.formationName || p.formationKey || "Offense"))];
-      sel.innerHTML = `<option value="ALL">All Formations (${pmPlays.length})</option>` +
-        forms.map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join("");
+      sel.innerHTML = `<option value="ALL">All Formations (${pmPlays.length})</option>` + forms.map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join("");
     }
 
     function getFilteredPlaymakerPlays() {
-      const formFilter = document.getElementById("pmFilterFormation")?.value || "ALL";
-      const typeFilter = document.getElementById("pmFilterType")?.value || "ALL";
-      const q = (document.getElementById("pmSearchInput")?.value || "").trim().toLowerCase();
-      return pmPlays.filter((p) => {
-        const fName = p.formationName || p.formationKey || "Offense";
-        if (formFilter !== "ALL" && fName !== formFilter) return false;
-        if (typeFilter !== "ALL" && (p.type || "run").toLowerCase() !== typeFilter) return false;
-        if (q && !`${p.name} ${fName} ${p.notes || ""}`.toLowerCase().includes(q)) return false;
-        return true;
-      });
+      const f = document.getElementById("pmFilterFormation")?.value || "ALL", t = document.getElementById("pmFilterType")?.value || "ALL", q = (document.getElementById("pmSearchInput")?.value || "").trim().toLowerCase();
+      return pmPlays.filter((p) => { const fn = p.formationName || p.formationKey || "Offense"; if (f !== "ALL" && fn !== f) return false; if (t !== "ALL" && (p.type || "run").toLowerCase() !== t) return false; if (q && !`${p.name} ${fn} ${p.notes || ""}`.toLowerCase().includes(q)) return false; return true; });
     }
 
     function mapSchemeToFamily(type, name = "") {
-      const t = (type || "").toLowerCase();
-      const n = (name || "").toLowerCase();
-      if (t === "pass") return "ps";
-      if (t === "rpo" || t === "screen" || n.includes("direct") || n.includes("screen")) return "dr";
-      if (n.includes("keep") || n.includes("boot") || n.includes("qb ")) return "kp";
-      if (n.includes("toss") || n.includes("sweep") || n.includes("rev") || n.includes("jet") || n.includes("pitch")) return "ed";
-      return "in";
+      const t = (type || "").toLowerCase(), n = (name || "").toLowerCase();
+      if (t === "pass") return "ps"; if (t === "rpo" || t === "screen" || n.includes("direct") || n.includes("screen")) return "dr";
+      if (n.includes("keep") || n.includes("boot") || n.includes("qb ")) return "kp"; if (n.includes("toss") || n.includes("sweep") || n.includes("rev") || n.includes("jet") || n.includes("pitch")) return "ed"; return "in";
     }
 
     function renderPlaymakerPlaysList() {
-      const container = document.getElementById("pmPlaysListContainer");
-      const countBadge = document.getElementById("pmSelectedCountBadge");
-      if (!container) return;
-      if (countBadge) countBadge.textContent = `${pmSelectedIds.size} selected for game`;
-
-      if (!pmPlays.length) {
-        container.innerHTML = `<div style="padding:18px; text-align:center; color:#64748b; font-size:12px;">
-          No Playmaker plays found yet. Save plays in Playmaker for this team, or click <strong>📂 Load Playmaker .json</strong>.
-        </div>`;
-        return;
-      }
-
+      const container = document.getElementById("pmPlaysListContainer"), badge = document.getElementById("pmSelectedCountBadge"); if (!container) return;
+      if (badge) badge.textContent = `${pmSelectedIds.size} selected for game`;
+      if (!pmPlays.length) { container.innerHTML = `<div style="padding:18px; text-align:center; color:#64748b; font-size:12px;">No Playmaker plays found yet. Save plays in Playmaker for this team, or click <strong>📂 Load Playmaker .json</strong>.</div>`; return; }
       const filtered = getFilteredPlaymakerPlays();
-      if (!filtered.length) {
-        container.innerHTML = `<div style="padding:14px; text-align:center; color:#64748b; font-size:12px;">No plays match your filter.</div>`;
-        return;
-      }
-
+      if (!filtered.length) { container.innerHTML = `<div style="padding:14px; text-align:center; color:#64748b; font-size:12px;">No plays match your filter.</div>`; return; }
       container.innerHTML = filtered.map((p) => {
-        const isSel = pmSelectedIds.has(p.id);
-        const ab = pmArmbandMap[p.id];
-        const wbBadge = ab ? `<span class="wb ${ab.set === "B" ? "wb-b" : ""}">#${ab.num}</span>` : `<span class="wb wb-open">--</span>`;
-        const famClass = mapSchemeToFamily(p.type, p.name);
-        const fName = p.formationName || p.formationKey || "Offense";
-        return `<label class="pm-play-item ${isSel ? "selected" : ""}">
-          <input type="checkbox" ${isSel ? "checked" : ""} data-pm-check="${escapeHtml(p.id)}" />
-          <div style="flex:1; min-width:0;">
-            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-              ${wbBadge}
-              <strong style="font-size:12.5px; color:var(--navy);">${escapeHtml(p.name)}</strong>
-              <span class="tag t-${famClass}" style="font-size:9.5px;">${escapeHtml((p.type || "RUN").toUpperCase())}</span>
-              <span style="font-size:11px; color:#64748b;">&bull; ${escapeHtml(fName)}</span>
-            </div>
-            ${p.notes ? `<div style="font-size:11px; color:#475569; margin-top:2px;">${escapeHtml(p.notes)}</div>` : ""}
-          </div>
-        </label>`;
+        const isSel = pmSelectedIds.has(p.id), ab = pmArmbandMap[p.id];
+        return `<label class="pm-play-item ${isSel ? "selected" : ""}"><input type="checkbox" ${isSel ? "checked" : ""} data-pm-check="${escapeHtml(p.id)}" /><div style="flex:1; min-width:0;"><div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">${ab ? `<span class="wb ${ab.set === "B" ? "wb-b" : ""}">#${ab.num}</span>` : `<span class="wb wb-open">--</span>`}<strong style="font-size:12.5px; color:var(--navy);">${escapeHtml(p.name)}</strong><span class="tag t-${mapSchemeToFamily(p.type, p.name)}" style="font-size:9.5px;">${escapeHtml((p.type || "RUN").toUpperCase())}</span><span style="font-size:11px; color:#64748b;">&bull; ${escapeHtml(p.formationName || p.formationKey || "Offense")}</span></div>${p.notes ? `<div style="font-size:11px; color:#475569; margin-top:2px;">${escapeHtml(p.notes)}</div>` : ""}</div></label>`;
       }).join("");
     }
 
     function renderDefinedDefensesList() {
-      const box = document.getElementById("definedDefensesList");
-      const cnt = document.getElementById("defCountLabel");
-      if (!box) return;
-      const list = sheetData.opponentDefenses || [];
-      if (cnt) cnt.textContent = String(list.length);
-      if (!list.length) {
-        box.innerHTML = `<div style="padding:12px; text-align:center; color:#64748b; font-size:12px; border:1px dashed #cbd5e1; border-radius:6px;">
-          No custom opponent looks added yet. Click any preset chip above or add a custom look!
-        </div>`;
-        return;
-      }
-      box.innerHTML = list.map((d, idx) => `
-        <div class="def-builder-item">
-          <div style="flex:1; min-width:0;">
-            <strong style="color:var(--navy); font-size:12.5px;">${escapeHtml(d.name)}</strong>
-            <div style="font-size:11.5px; color:#475569;"><strong>Alignment:</strong> ${escapeHtml(d.alignment)}</div>
-            <div style="font-size:11.5px; color:#065f46;"><strong>Attack / Counters:</strong> ${escapeHtml(d.counter)}</div>
-          </div>
-          <button type="button" class="mini-act-btn del" data-remove-opp-def="${idx}" title="Remove">&times;</button>
-        </div>
-      `).join("");
+      const box = document.getElementById("definedDefensesList"), cnt = document.getElementById("defCountLabel"); if (!box) return;
+      const list = sheetData.opponentDefenses || []; if (cnt) cnt.textContent = String(list.length);
+      if (!list.length) { box.innerHTML = `<div style="padding:12px; text-align:center; color:#64748b; font-size:12px; border:1px dashed #cbd5e1; border-radius:6px;">No custom opponent looks added yet.</div>`; return; }
+      box.innerHTML = list.map((d, idx) => `<div class="def-builder-item"><div style="flex:1; min-width:0;"><strong style="color:var(--navy); font-size:12.5px;">${escapeHtml(d.name)}</strong><div style="font-size:11.5px; color:#475569;"><strong>Alignment:</strong> ${escapeHtml(d.alignment)}</div><div style="font-size:11.5px; color:#065f46;"><strong>Attack / Counters:</strong> ${escapeHtml(d.counter)}</div></div><button type="button" class="mini-act-btn del" data-remove-opp-def="${idx}">&times;</button></div>`).join("");
     }
 
     function syncGamePlanInputsFromState() {
       document.getElementById("gpOpponentInput").value = sheetData.opponentName || "";
-      const frontSel = document.getElementById("defBaseFrontSelect");
-      const customFront = document.getElementById("defCustomFrontInput");
-      if (Array.from(frontSel.options).some((o) => o.value === sheetData.opponentBaseFront)) {
-        frontSel.value = sheetData.opponentBaseFront; customFront.value = "";
-      } else if (sheetData.opponentBaseFront) {
-        frontSel.value = "Custom"; customFront.value = sheetData.opponentBaseFront;
-      }
+      const fs = document.getElementById("defBaseFrontSelect"), cf = document.getElementById("defCustomFrontInput");
+      if (Array.from(fs.options).some((o) => o.value === sheetData.opponentBaseFront)) { fs.value = sheetData.opponentBaseFront; cf.value = ""; }
+      else if (sheetData.opponentBaseFront) { fs.value = "Custom"; cf.value = sheetData.opponentBaseFront; }
       document.getElementById("defBaseCoverageSelect").value = sheetData.opponentBaseCoverage || "Cover 3 (Single-High)";
       document.getElementById("defScoutingNotesInput").value = sheetData.opponentScoutingNotes || "";
-      const savedKey = localStorage.getItem(GEMINI_STORAGE_KEY) || "";
-      if (savedKey) {
-        document.getElementById("gpGeminiKeyInput").value = savedKey;
-        document.getElementById("geminiApiKeyInput").value = savedKey;
-      }
-      renderDefinedDefensesList();
-      renderPlaymakerPlaysList();
+      renderDefinedDefensesList(); renderPlaymakerPlaysList();
     }
 
     function saveGamePlanMetaFromModal() {
-      const opp = document.getElementById("gpOpponentInput").value.trim();
-      const baseFrontSel = document.getElementById("defBaseFrontSelect").value;
-      const customFront = document.getElementById("defCustomFrontInput").value.trim();
-      sheetData.opponentName = opp;
-      sheetData.opponentBaseFront = (baseFrontSel === "Custom" && customFront) ? customFront : (customFront || baseFrontSel);
-      sheetData.opponentBaseCoverage = document.getElementById("defBaseCoverageSelect").value;
-      sheetData.opponentScoutingNotes = document.getElementById("defScoutingNotesInput").value.trim();
+      const opp = document.getElementById("gpOpponentInput").value.trim(), bf = document.getElementById("defBaseFrontSelect").value, cf = document.getElementById("defCustomFrontInput").value.trim();
+      sheetData.opponentName = opp; sheetData.opponentBaseFront = (bf === "Custom" && cf) ? cf : (cf || bf);
+      sheetData.opponentBaseCoverage = document.getElementById("defBaseCoverageSelect").value; sheetData.opponentScoutingNotes = document.getElementById("defScoutingNotesInput").value.trim();
       sheetData.selectedPlayIds = Array.from(pmSelectedIds);
-      const teamPrefix = resolvedTeamName || "Sideline Call Sheet";
-      sheetData.headerTitle = opp ? `${teamPrefix} — Game Plan: ${opp}` : `${teamPrefix} — Sideline Call Sheet`;
+      const tp = resolvedTeamName || "Sideline Call Sheet"; sheetData.headerTitle = opp ? `${tp} — Game Plan: ${opp}` : `${tp} — Sideline Call Sheet`;
     }
 
     function applyGamePlanInstant() {
       saveGamePlanMetaFromModal();
       const selectedPlays = pmPlays.filter((p) => pmSelectedIds.has(p.id));
-
       if (selectedPlays.length > 0) {
         sheetData.masterPlays = selectedPlays.map((p) => {
-          const ab = pmArmbandMap[p.id];
-          const wbHtml = ab ? `<span class="wb ${ab.set === "B" ? "wb-b" : ""}">#${ab.num}</span>` : `<span class="wb wb-open">--</span>`;
-          const fam = mapSchemeToFamily(p.type, p.name);
-          const fName = p.formationName || p.formationKey || "Offense";
-          const typeLabel = (p.type || "RUN").toUpperCase();
+          const ab = pmArmbandMap[p.id], typeLabel = (p.type || "RUN").toUpperCase();
           return {
-            wbHtml,
+            wbHtml: ab ? `<span class="wb ${ab.set === "B" ? "wb-b" : ""}">#${ab.num}</span>` : `<span class="wb wb-open">--</span>`,
             playHtml: `<span class="play-name">${escapeHtml(p.name)}</span>`,
-            typeHtml: `<span class="tag t-${fam}">${escapeHtml(typeLabel)}</span> ${escapeHtml(fName)}`,
+            typeHtml: `<span class="tag t-${mapSchemeToFamily(p.type, p.name)}">${escapeHtml(typeLabel)}</span> ${escapeHtml(p.formationName || p.formationKey || "Offense")}`,
             idealHtml: p.notes ? escapeHtml(p.notes) : `Attack ${escapeHtml(sheetData.opponentBaseFront)} (${escapeHtml(sheetData.opponentBaseCoverage)})`,
-            avoidHtml: "Heavy blitz / stacked gap",
-            sitHtml: `<strong>${typeLabel === "PASS" ? "2nd/3rd &amp; Med-Lg" : "1st &amp; 10 / Short"}</strong>`
+            avoidHtml: "Heavy blitz / stacked gap", sitHtml: `<strong>${typeLabel === "PASS" ? "2nd/3rd &amp; Med-Lg" : "1st &amp; 10 / Short"}</strong>`
           };
         });
         sheetData.masterTitle = `2. Game-Day Play List — ${selectedPlays.length} Selected Plays from Playmaker`;
         sheetData.masterSub = `Matched to Playmaker QB Arm Band • Base Opponent: ${escapeHtml(sheetData.opponentBaseFront)} (${escapeHtml(sheetData.opponentBaseCoverage)})`;
       }
-
       if (document.getElementById("replaceMatrixWithDefsCheck")?.checked && sheetData.opponentDefenses?.length > 0) {
-        sheetData.defensiveMatrix = sheetData.opponentDefenses.map((d) => ({
-          lookTitle: escapeHtml(d.name),
-          lookSub: escapeHtml(d.alignment || "Opponent defensive look"),
-          primaryHtml: `<span class="tag t-in">${escapeHtml(d.counter || "Attack weak spot")}</span>`,
-          whyHtml: sheetData.opponentScoutingNotes ? escapeHtml(sheetData.opponentScoutingNotes) : `Adjust vs ${escapeHtml(sheetData.opponentBaseFront)} / ${escapeHtml(sheetData.opponentBaseCoverage)}`
-        }));
+        sheetData.defensiveMatrix = sheetData.opponentDefenses.map((d) => ({ lookTitle: escapeHtml(d.name), lookSub: escapeHtml(d.alignment || "Opponent defensive look"), primaryHtml: `<span class="tag t-in">${escapeHtml(d.counter || "Attack weak spot")}</span>`, whyHtml: sheetData.opponentScoutingNotes ? escapeHtml(sheetData.opponentScoutingNotes) : `Adjust vs ${escapeHtml(sheetData.opponentBaseFront)}` }));
         sheetData.matrixSub = `Scouted Opponent: ${escapeHtml(sheetData.opponentBaseFront)} • ${escapeHtml(sheetData.opponentBaseCoverage)}`;
       }
-
-      renderSheet();
-      scheduleAutoSave();
-      closeModal("gamePlanModal");
+      renderSheet(); scheduleAutoSave(); closeModal("gamePlanModal");
       showToast(`Applied ${selectedPlays.length || sheetData.masterPlays.length} plays & ${sheetData.opponentBaseFront} defense!`, "success");
     }
 
-    // =========================================================================
-    // 6. CALL SHEET RENDERING & INLINE EDITING
-    // =========================================================================
     function renderSheet() {
-      const ce = isEditMode ? 'contenteditable="true"' : "";
-      const sheet = document.getElementById("callSheet");
-      const defBadgeText = sheetData.opponentBaseFront
-        ? `VS DEF: ${escapeHtml(sheetData.opponentBaseFront)}${sheetData.opponentBaseCoverage ? " • " + escapeHtml(sheetData.opponentBaseCoverage) : ""}`
-        : "";
-
-      const defCardsHtml = sheetData.defensiveMatrix.map((c, idx) => `
-        <div class="def-card">
-          <div class="row-actions card-del">
-            <button type="button" class="mini-act-btn del" title="Delete card" data-del-matrix="${idx}">&times;</button>
-          </div>
-          <div class="def-look">
-            <strong ${ce} data-bind-matrix="${idx}:lookTitle">${c.lookTitle}</strong>
-            <span ${ce} data-bind-matrix="${idx}:lookSub">${c.lookSub}</span>
-          </div>
-          <div class="def-call">
-            <div class="primary-call" ${ce} data-bind-matrix="${idx}:primaryHtml">${c.primaryHtml}</div>
-            <div class="why-note" ${ce} data-bind-matrix="${idx}:whyHtml">${c.whyHtml}</div>
-          </div>
-        </div>
-      `).join("");
-
-      const playRowsHtml = sheetData.masterPlays.map((p, idx) => `
-        <tr>
-          <td>
-            <div style="display:flex; align-items:center; gap:3px; flex-wrap:wrap;">
-              <span ${ce} data-bind-play="${idx}:wbHtml">${p.wbHtml}</span>
-              <span class="row-actions"><button type="button" class="mini-act-btn del" title="Delete play row" data-del-play="${idx}">&times;</button></span>
-            </div>
-          </td>
-          <td ${ce} data-bind-play="${idx}:playHtml">${p.playHtml}</td>
-          <td ${ce} data-bind-play="${idx}:typeHtml">${p.typeHtml}</td>
-          <td ${ce} data-bind-play="${idx}:idealHtml">${p.idealHtml}</td>
-          <td class="avoid-txt" ${ce} data-bind-play="${idx}:avoidHtml">${p.avoidHtml}</td>
-          <td ${ce} data-bind-play="${idx}:sitHtml">${p.sitHtml}</td>
-        </tr>
-      `).join("");
-
-      const buildMiniRows = (listKey) => sheetData[listKey].map((html, idx) => `
-        <div class="row-item">
-          <div style="flex:1;" ${ce} data-bind-list="${listKey}:${idx}">${html}</div>
-          <span class="row-actions"><button type="button" class="mini-act-btn del" title="Delete item" data-del-list="${listKey}:${idx}">&times;</button></span>
-        </div>
-      `).join("");
+      const ce = isEditMode ? 'contenteditable="true"' : "", sheet = document.getElementById("callSheet");
+      const defBadgeText = sheetData.opponentBaseFront ? `VS DEF: ${escapeHtml(sheetData.opponentBaseFront)}${sheetData.opponentBaseCoverage ? " • " + escapeHtml(sheetData.opponentBaseCoverage) : ""}` : "";
+      const defCardsHtml = sheetData.defensiveMatrix.map((c, i) => `<div class="def-card"><div class="row-actions card-del"><button type="button" class="mini-act-btn del" data-del-matrix="${i}">&times;</button></div><div class="def-look"><strong ${ce} data-bind-matrix="${i}:lookTitle">${c.lookTitle}</strong><span ${ce} data-bind-matrix="${i}:lookSub">${c.lookSub}</span></div><div class="def-call"><div class="primary-call" ${ce} data-bind-matrix="${i}:primaryHtml">${c.primaryHtml}</div><div class="why-note" ${ce} data-bind-matrix="${i}:whyHtml">${c.whyHtml}</div></div></div>`).join("");
+      const playRowsHtml = sheetData.masterPlays.map((p, i) => `<tr><td><div style="display:flex;align-items:center;gap:3px;flex-wrap:wrap;"><span ${ce} data-bind-play="${i}:wbHtml">${p.wbHtml}</span><span class="row-actions"><button type="button" class="mini-act-btn del" data-del-play="${i}">&times;</button></span></div></td><td ${ce} data-bind-play="${i}:playHtml">${p.playHtml}</td><td ${ce} data-bind-play="${i}:typeHtml">${p.typeHtml}</td><td ${ce} data-bind-play="${i}:idealHtml">${p.idealHtml}</td><td class="avoid-txt" ${ce} data-bind-play="${i}:avoidHtml">${p.avoidHtml}</td><td ${ce} data-bind-play="${i}:sitHtml">${p.sitHtml}</td></tr>`).join("");
+      const buildMiniRows = (k) => sheetData[k].map((h, i) => `<div class="row-item"><div style="flex:1;" ${ce} data-bind-list="${k}:${i}">${h}</div><span class="row-actions"><button type="button" class="mini-act-btn del" data-del-list="${k}:${i}">&times;</button></span></div>`).join("");
 
       sheet.innerHTML = `
-        <div class="header">
-          <div class="header-title" ${ce} data-bind-root="headerTitle">${sheetData.headerTitle}</div>
-          <div class="header-meta">
-            ${defBadgeText ? `<span class="meta-pill-def">${defBadgeText}</span>` : ""}
-            <span class="meta-pill" ${ce} data-bind-root="setALabel">${sheetData.setALabel}</span>
-            <span class="meta-pill" style="background:#9a3412;" ${ce} data-bind-root="setBLabel">${sheetData.setBLabel}</span>
-            <span class="meta-pill" ${ce} data-bind-root="quickKeyNote">${sheetData.quickKeyNote}</span>
-            <div class="legend">
-              <span class="tag t-in">INSIDE</span>
-              <span class="tag t-ed">TOSS/REV</span>
-              <span class="tag t-kp">QB KEEP</span>
-              <span class="tag t-ps">PASS</span>
-              <span class="tag t-dr">DIRECT/RPO</span>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div class="sec-title">
-            <span ${ce} data-bind-root="matrixTitle">${sheetData.matrixTitle}</span>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <span class="sec-sub" ${ce} data-bind-root="matrixSub">${sheetData.matrixSub}</span>
-              <span class="row-actions"><button type="button" class="mini-act-btn add" data-add-matrix="1">+ Card</button></span>
-            </div>
-          </div>
-          <div class="def-grid">${defCardsHtml}</div>
-        </div>
-
-        <div>
-          <div class="sec-title">
-            <span ${ce} data-bind-root="masterTitle">${sheetData.masterTitle}</span>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <span class="sec-sub" ${ce} data-bind-root="masterSub">${sheetData.masterSub}</span>
-              <span class="row-actions"><button type="button" class="mini-act-btn add" data-add-play="1">+ Play Row</button></span>
-            </div>
-          </div>
-          <table class="play-table">
-            <thead>
-              <tr>
-                <th style="width: 8%;">WB #</th>
-                <th style="width: 21%;">Play Call</th>
-                <th style="width: 16%;">Type &amp; Action</th>
-                <th style="width: 24.5%;">Ideal Look (Highest Probability)</th>
-                <th style="width: 19%;">Avoid When...</th>
-                <th style="width: 11.5%;">Best Situation</th>
-              </tr>
-            </thead>
-            <tbody>${playRowsHtml}</tbody>
-          </table>
-        </div>
-
+        <div class="header"><div class="header-title" ${ce} data-bind-root="headerTitle">${sheetData.headerTitle}</div><div class="header-meta">${defBadgeText ? `<span class="meta-pill-def">${defBadgeText}</span>` : ""}<span class="meta-pill" ${ce} data-bind-root="setALabel">${sheetData.setALabel}</span><span class="meta-pill" style="background:#9a3412;" ${ce} data-bind-root="setBLabel">${sheetData.setBLabel}</span><span class="meta-pill" ${ce} data-bind-root="quickKeyNote">${sheetData.quickKeyNote}</span><div class="legend"><span class="tag t-in">INSIDE</span><span class="tag t-ed">TOSS/REV</span><span class="tag t-kp">QB KEEP</span><span class="tag t-ps">PASS</span><span class="tag t-dr">DIRECT/RPO</span></div></div></div>
+        <div><div class="sec-title"><span ${ce} data-bind-root="matrixTitle">${sheetData.matrixTitle}</span><div style="display:flex;align-items:center;gap:6px;"><span class="sec-sub" ${ce} data-bind-root="matrixSub">${sheetData.matrixSub}</span><span class="row-actions"><button type="button" class="mini-act-btn add" data-add-matrix="1">+ Card</button></span></div></div><div class="def-grid">${defCardsHtml}</div></div>
+        <div><div class="sec-title"><span ${ce} data-bind-root="masterTitle">${sheetData.masterTitle}</span><div style="display:flex;align-items:center;gap:6px;"><span class="sec-sub" ${ce} data-bind-root="masterSub">${sheetData.masterSub}</span><span class="row-actions"><button type="button" class="mini-act-btn add" data-add-play="1">+ Play Row</button></span></div></div><table class="play-table"><thead><tr><th style="width:8%;">WB #</th><th style="width:21%;">Play Call</th><th style="width:16%;">Type &amp; Action</th><th style="width:24.5%;">Ideal Look</th><th style="width:19%;">Avoid When...</th><th style="width:11.5%;">Best Situation</th></tr></thead><tbody>${playRowsHtml}</tbody></table></div>
         <div class="bottom-grid">
-          <div class="mini-box">
-            <div class="sec-title">
-              <span ${ce} data-bind-root="hashTitle">${sheetData.hashTitle}</span>
-              <span class="row-actions"><button type="button" class="mini-act-btn add" data-add-list="hashGuide">+</button></span>
-            </div>
-            <div class="mini-body">${buildMiniRows("hashGuide")}</div>
-          </div>
-
-          <div class="mini-box">
-            <div class="sec-title">
-              <span ${ce} data-bind-root="ddTitle">${sheetData.ddTitle}</span>
-              <span class="row-actions"><button type="button" class="mini-act-btn add" data-add-list="downDistance">+</button></span>
-            </div>
-            <div class="mini-body">${buildMiniRows("downDistance")}</div>
-          </div>
-
-          <div class="mini-box">
-            <div class="sec-title">
-              <span ${ce} data-bind-root="combosTitle">${sheetData.combosTitle}</span>
-              <span class="row-actions"><button type="button" class="mini-act-btn add" data-add-list="combos">+</button></span>
-            </div>
-            <div class="mini-body">${buildMiniRows("combos")}</div>
-          </div>
-        </div>
-      `;
-
+          <div class="mini-box"><div class="sec-title"><span ${ce} data-bind-root="hashTitle">${sheetData.hashTitle}</span><span class="row-actions"><button type="button" class="mini-act-btn add" data-add-list="hashGuide">+</button></span></div><div class="mini-body">${buildMiniRows("hashGuide")}</div></div>
+          <div class="mini-box"><div class="sec-title"><span ${ce} data-bind-root="ddTitle">${sheetData.ddTitle}</span><span class="row-actions"><button type="button" class="mini-act-btn add" data-add-list="downDistance">+</button></span></div><div class="mini-body">${buildMiniRows("downDistance")}</div></div>
+          <div class="mini-box"><div class="sec-title"><span ${ce} data-bind-root="combosTitle">${sheetData.combosTitle}</span><span class="row-actions"><button type="button" class="mini-act-btn add" data-add-list="combos">+</button></span></div><div class="mini-body">${buildMiniRows("combos")}</div></div>
+        </div>`;
       applyFontScale(sheetData.fontScale || 100);
     }
 
-    function applyFontScale(val) {
-      document.getElementById("fontScaleSlider").value = val;
-      document.getElementById("fontScaleVal").textContent = val + "%";
-      document.getElementById("callSheet").style.zoom = val / 100;
-    }
+    const applyFontScale = (v) => { document.getElementById("fontScaleSlider").value = v; document.getElementById("fontScaleVal").textContent = v + "%"; document.getElementById("callSheet").style.zoom = v / 100; };
+    const insertStyledTag = (fam) => { const s = window.getSelection(), p = s?.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement)?.closest('[contenteditable="true"]'); if (!p) { showToast("Click inside an editable cell first!", "warn"); return; } document.execCommand("insertHTML", false, `&nbsp;<span class="tag t-${fam}"><span class="n">#0</span> Play</span>&nbsp;`); p.dispatchEvent(new Event("input", { bubbles: true })); };
+    const insertBadge = (set) => { const s = window.getSelection(), p = s?.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement)?.closest('[contenteditable="true"]'); if (!p) { showToast("Click inside a WB # cell first!", "warn"); return; } document.execCommand("insertHTML", false, `&nbsp;<span class="${set === "B" ? "wb wb-b" : "wb"}">#0</span>&nbsp;`); p.dispatchEvent(new Event("input", { bubbles: true })); };
 
-    function insertStyledTag(family) {
-      const sel = window.getSelection();
-      const editableParent = sel?.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement)?.closest('[contenteditable="true"]');
-      if (!editableParent) { showToast("Click inside any editable text cell on the sheet first!", "warn"); return; }
-      document.execCommand("insertHTML", false, `&nbsp;<span class="tag t-${family}"><span class="n">#0</span> Play</span>&nbsp;`);
-      editableParent.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-
-    function insertBadge(set) {
-      const sel = window.getSelection();
-      const editableParent = sel?.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement)?.closest('[contenteditable="true"]');
-      if (!editableParent) { showToast("Click inside a WB # cell first!", "warn"); return; }
-      document.execCommand("insertHTML", false, `&nbsp;<span class="${set === "B" ? "wb wb-b" : "wb"}">#0</span>&nbsp;`);
-      editableParent.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-
-    // =========================================================================
-    // 7. GEMINI AI ENGINE (GEMINI 3.8 FLASH + FALLBACK CHAIN)
-    // =========================================================================
-    const PLAY_TAG_SCHEMA = {
-      type: "OBJECT",
-      properties: {
-        num: { type: "STRING" },
-        label: { type: "STRING" },
-        family: { type: "STRING", enum: ["in", "ed", "kp", "ps", "dr"] },
-        extra: { type: "STRING" }
-      },
-      required: ["num", "label", "family"]
-    };
-
+    // FIREBASE AI LOGIC (NO API KEY IN CODE)
+    const PLAY_TAG_SCHEMA = { type: "OBJECT", properties: { num: { type: "STRING" }, label: { type: "STRING" }, family: { type: "STRING", enum: ["in", "ed", "kp", "ps", "dr"] }, extra: { type: "STRING" } }, required: ["num", "label", "family"] };
     const CALLSHEET_SCHEMA = {
       type: "OBJECT",
       properties: {
-        headerTitle: { type: "STRING" },
-        setALabel: { type: "STRING" },
-        setBLabel: { type: "STRING" },
-        quickKeyNote: { type: "STRING" },
-        matrixSub: { type: "STRING" },
-        masterSub: { type: "STRING" },
-        defensiveMatrix: {
-          type: "ARRAY",
-          items: {
-            type: "OBJECT",
-            properties: {
-              lookTitle: { type: "STRING" },
-              lookSub: { type: "STRING" },
-              primaryPlays: { type: "ARRAY", items: PLAY_TAG_SCHEMA },
-              whyNote: { type: "STRING" },
-              secondaryPlays: { type: "ARRAY", items: PLAY_TAG_SCHEMA }
-            },
-            required: ["lookTitle", "lookSub", "primaryPlays", "whyNote", "secondaryPlays"]
-          }
-        },
-        masterPlays: {
-          type: "ARRAY",
-          items: {
-            type: "OBJECT",
-            properties: {
-              badges: { type: "ARRAY", items: { type: "OBJECT", properties: { text: { type: "STRING" }, set: { type: "STRING", enum: ["A", "B", "open"] } }, required: ["text", "set"] } },
-              playName: { type: "STRING" },
-              tagLabel: { type: "STRING" },
-              family: { type: "STRING", enum: ["in", "ed", "kp", "ps", "dr"] },
-              actionNote: { type: "STRING" },
-              idealLook: { type: "STRING" },
-              avoidWhen: { type: "STRING" },
-              bestSituation: { type: "STRING" }
-            },
-            required: ["badges", "playName", "tagLabel", "family", "actionNote", "idealLook", "avoidWhen", "bestSituation"]
-          }
-        },
-        hashGuide: {
-          type: "ARRAY",
-          items: { type: "OBJECT", properties: { title: { type: "STRING" }, note: { type: "STRING" }, plays: { type: "ARRAY", items: PLAY_TAG_SCHEMA } }, required: ["title", "note", "plays"] }
-        },
-        downDistance: {
-          type: "ARRAY",
-          items: { type: "OBJECT", properties: { title: { type: "STRING" }, note: { type: "STRING" }, plays: { type: "ARRAY", items: PLAY_TAG_SCHEMA } }, required: ["title", "note", "plays"] }
-        },
-        combos: {
-          type: "ARRAY",
-          items: {
-            type: "OBJECT",
-            properties: {
-              title: { type: "STRING" },
-              setupPlays: { type: "ARRAY", items: PLAY_TAG_SCHEMA },
-              defReaction: { type: "STRING" },
-              counterPlays: {
-                type: "ARRAY",
-                items: {
-                  type: "OBJECT",
-                  properties: { num: { type: "STRING" }, label: { type: "STRING" }, family: { type: "STRING", enum: ["in", "ed", "kp", "ps", "dr"] }, extra: { type: "STRING" }, trigger: { type: "STRING" } },
-                  required: ["num", "label", "family"]
-                }
-              }
-            },
-            required: ["title", "setupPlays", "defReaction", "counterPlays"]
-          }
-        }
+        headerTitle: { type: "STRING" }, setALabel: { type: "STRING" }, setBLabel: { type: "STRING" }, quickKeyNote: { type: "STRING" }, matrixSub: { type: "STRING" }, masterSub: { type: "STRING" },
+        defensiveMatrix: { type: "ARRAY", items: { type: "OBJECT", properties: { lookTitle: { type: "STRING" }, lookSub: { type: "STRING" }, primaryPlays: { type: "ARRAY", items: PLAY_TAG_SCHEMA }, whyNote: { type: "STRING" }, secondaryPlays: { type: "ARRAY", items: PLAY_TAG_SCHEMA } }, required: ["lookTitle", "lookSub", "primaryPlays", "whyNote", "secondaryPlays"] } },
+        masterPlays: { type: "ARRAY", items: { type: "OBJECT", properties: { badges: { type: "ARRAY", items: { type: "OBJECT", properties: { text: { type: "STRING" }, set: { type: "STRING", enum: ["A", "B", "open"] } }, required: ["text", "set"] } }, playName: { type: "STRING" }, tagLabel: { type: "STRING" }, family: { type: "STRING", enum: ["in", "ed", "kp", "ps", "dr"] }, actionNote: { type: "STRING" }, idealLook: { type: "STRING" }, avoidWhen: { type: "STRING" }, bestSituation: { type: "STRING" } }, required: ["badges", "playName", "tagLabel", "family", "actionNote", "idealLook", "avoidWhen", "bestSituation"] } },
+        hashGuide: { type: "ARRAY", items: { type: "OBJECT", properties: { title: { type: "STRING" }, note: { type: "STRING" }, plays: { type: "ARRAY", items: PLAY_TAG_SCHEMA } }, required: ["title", "note", "plays"] } },
+        downDistance: { type: "ARRAY", items: { type: "OBJECT", properties: { title: { type: "STRING" }, note: { type: "STRING" }, plays: { type: "ARRAY", items: PLAY_TAG_SCHEMA } }, required: ["title", "note", "plays"] } },
+        combos: { type: "ARRAY", items: { type: "OBJECT", properties: { title: { type: "STRING" }, setupPlays: { type: "ARRAY", items: PLAY_TAG_SCHEMA }, defReaction: { type: "STRING" }, counterPlays: { type: "ARRAY", items: { type: "OBJECT", properties: { num: { type: "STRING" }, label: { type: "STRING" }, family: { type: "STRING", enum: ["in", "ed", "kp", "ps", "dr"] }, extra: { type: "STRING" }, trigger: { type: "STRING" } }, required: ["num", "label", "family"] } } }, required: ["title", "setupPlays", "defReaction", "counterPlays"] } }
       },
       required: ["headerTitle", "setALabel", "setBLabel", "quickKeyNote", "matrixSub", "masterSub", "defensiveMatrix", "masterPlays", "hashGuide", "downDistance", "combos"]
     };
 
-    function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve({ mimeType: file.type || "application/pdf", data: reader.result.split(",")[1], name: file.name });
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
+    const fileToBase64 = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res({ mimeType: file.type || "application/pdf", data: r.result.split(",")[1], name: file.name }); r.onerror = rej; r.readAsDataURL(file); });
 
-    async function callGeminiJson(promptText, apiKey, extraParts = [], onProgress = () => {}) {
-      const systemPrompt = `You are a veteran youth / JV football Offensive Coordinator creating a laminated, high-IQ, 1-page sideline play-calling cheat sheet. Cite specific defensive tells (CB leverage/cushion, safety shell, LB motion reaction, DE technique, box count, hash width) and exact wristband #s prefixed with '#'. Keep copy punchy so it prints cleanly on 1 US Letter landscape page.`;
-      const payload = {
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: "user", parts: [...extraParts, { text: promptText }] }],
-        generationConfig: { temperature: 0.25, responseMimeType: "application/json", responseSchema: CALLSHEET_SCHEMA }
-      };
-
+    async function callFirebaseAIJson(promptText, extraParts = [], onProgress = () => {}) {
       let lastErr = "";
-      for (const model of GEMINI_MODEL_CHAIN) {
-        onProgress(`Analyzing with ${model}...`);
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey || "")}`, {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
-        });
-        if (res.status === 404) { lastErr = `Model ${model} returned 404`; continue; }
-        if (!res.ok) throw new Error(`API Error (${res.status}): ${(await res.text()).slice(0, 180)}`);
-        const jsonText = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!jsonText) throw new Error("Gemini returned an empty response.");
-        return JSON.parse(jsonText);
+      for (const modelName of AI_MODEL_CHAIN) {
+        onProgress(`Analyzing with ${modelName}...`);
+        try {
+          const model = getGenerativeModel(fbAi, {
+            model: modelName,
+            systemInstruction: "You are a veteran youth/JV football Offensive Coordinator creating a laminated, high-IQ, 1-page sideline call sheet. Cite specific defensive tells and exact wristband #s prefixed with '#'.",
+            generationConfig: { temperature: 0.25, responseMimeType: "application/json", responseSchema: CALLSHEET_SCHEMA }
+          });
+          const result = await model.generateContent([...extraParts, promptText]);
+          const jsonText = result.response.text();
+          if (!jsonText) throw new Error("Empty AI response.");
+          return JSON.parse(jsonText);
+        } catch (err) {
+          lastErr = err.message || String(err);
+          if (!lastErr.includes("404") && !lastErr.includes("not found")) throw err;
+        }
       }
-      throw new Error(lastErr || "All Gemini model endpoints failed.");
+      throw new Error(lastErr || "Firebase AI Logic request failed. Make sure AI Logic is enabled in Firebase Console.");
     }
 
     function convertAiJsonToSheetData(ai) {
-      const formatNum = (num) => { const c = String(num || "").trim(); return !c ? "" : (c.startsWith("#") || c === "--*") ? c : "#" + c; };
-      const renderTag = (p) => {
-        const fam = ["in", "ed", "kp", "ps", "dr"].includes(p.family) ? p.family : "in";
-        const fNum = formatNum(p.num);
-        return `<span class="tag t-${fam}">${fNum ? `<span class="n">${escapeHtml(fNum)}</span> ` : ""}${escapeHtml(p.label)}</span>${p.extra ? " " + escapeHtml(p.extra) : ""}`;
-      };
+      const fNum = (n) => { const c = String(n || "").trim(); return !c ? "" : (c.startsWith("#") || c === "--*") ? c : "#" + c; };
+      const rTag = (p) => `<span class="tag t-${["in","ed","kp","ps","dr"].includes(p.family) ? p.family : "in"}">${fNum(p.num) ? `<span class="n">${escapeHtml(fNum(p.num))}</span> ` : ""}${escapeHtml(p.label)}</span>${p.extra ? " " + escapeHtml(p.extra) : ""}`;
       return {
-        fontScale: sheetData.fontScale || 100,
-        opponentName: sheetData.opponentName || "",
-        opponentBaseFront: sheetData.opponentBaseFront || "",
-        opponentBaseCoverage: sheetData.opponentBaseCoverage || "",
-        opponentScoutingNotes: sheetData.opponentScoutingNotes || "",
-        opponentDefenses: sheetData.opponentDefenses || [],
-        selectedPlayIds: sheetData.selectedPlayIds || [],
-        headerTitle: escapeHtml(ai.headerTitle),
-        setALabel: escapeHtml(ai.setALabel),
-        setBLabel: escapeHtml(ai.setBLabel),
-        quickKeyNote: escapeHtml(ai.quickKeyNote),
-        matrixTitle: sheetData.matrixTitle,
-        matrixSub: escapeHtml(ai.matrixSub || sheetData.matrixSub),
-        masterTitle: `2. Master Play Reference — Matched to QB Wrist Coach (${escapeHtml(ai.setALabel)} | ${escapeHtml(ai.setBLabel)})`,
-        masterSub: escapeHtml(ai.masterSub || ""),
-        defensiveMatrix: (ai.defensiveMatrix || []).map((c) => ({
-          lookTitle: escapeHtml(c.lookTitle),
-          lookSub: escapeHtml(c.lookSub),
-          primaryHtml: (c.primaryPlays || []).map(renderTag).join(" &bull; "),
-          whyHtml: `${escapeHtml(c.whyNote)}${c.secondaryPlays?.length ? ` <strong>Alt:</strong> ${c.secondaryPlays.map(renderTag).join(" / ")}` : ""}`
-        })),
-        masterPlays: (ai.masterPlays || []).map((p) => ({
-          wbHtml: (p.badges || []).map((b) => `<span class="${b.set === "B" ? "wb wb-b" : (b.set === "open" ? "wb wb-open" : "wb")}">${escapeHtml(b.set === "open" ? (b.text || "--*") : formatNum(b.text))}</span>`).join(" "),
-          playHtml: `<span class="play-name">${escapeHtml(p.playName)}</span>`,
-          typeHtml: `<span class="tag t-${p.family || "in"}">${escapeHtml(p.tagLabel)}</span> ${escapeHtml(p.actionNote)}`,
-          idealHtml: escapeHtml(p.idealLook),
-          avoidHtml: escapeHtml(p.avoidWhen),
-          sitHtml: `<strong>${escapeHtml(p.bestSituation)}</strong>`
-        })),
-        hashTitle: sheetData.hashTitle,
-        hashGuide: (ai.hashGuide || []).map((h, i) => `<strong>${escapeHtml(h.title)}:</strong>${h.note ? ` <span style="color:#475569;">(${escapeHtml(h.note)})</span>` : ""}${i < 2 ? "<br>" : " "}` + (h.plays || []).map(renderTag).join(" ")),
-        ddTitle: sheetData.ddTitle,
-        downDistance: (ai.downDistance || []).map((d) => `<strong>${escapeHtml(d.title)}</strong>${d.note ? ` <span style="color:#475569;">&mdash; ${escapeHtml(d.note)}:</span> ` : " "}` + (d.plays || []).map(renderTag).join(" &bull; ")),
-        combosTitle: sheetData.combosTitle,
-        combos: (ai.combos || []).map((c) => {
-          const setupHtml = (c.setupPlays || []).map(renderTag).join(" / ");
-          const counterHtml = (c.counterPlays || []).map((cp, idx) => idx === 0 ? renderTag(cp) : (cp.trigger?.trim() ? ` <span class="arrow">&rarr;</span> ${escapeHtml(cp.trigger)} <span class="arrow">&rarr;</span> ${renderTag(cp)}` : ` or ${renderTag(cp)}`)).join("");
-          return `<strong>${escapeHtml(c.title)}</strong> ${setupHtml} <span class="arrow">&rarr;</span> ${escapeHtml(c.defReaction)} <span class="arrow">&rarr;</span> ${counterHtml}`;
-        })
+        ...sheetData, headerTitle: escapeHtml(ai.headerTitle), setALabel: escapeHtml(ai.setALabel), setBLabel: escapeHtml(ai.setBLabel), quickKeyNote: escapeHtml(ai.quickKeyNote),
+        matrixSub: escapeHtml(ai.matrixSub || sheetData.matrixSub), masterTitle: `2. Master Play Reference (${escapeHtml(ai.setALabel)} | ${escapeHtml(ai.setBLabel)})`, masterSub: escapeHtml(ai.masterSub || ""),
+        defensiveMatrix: (ai.defensiveMatrix || []).map((c) => ({ lookTitle: escapeHtml(c.lookTitle), lookSub: escapeHtml(c.lookSub), primaryHtml: (c.primaryPlays || []).map(rTag).join(" &bull; "), whyHtml: `${escapeHtml(c.whyNote)}${c.secondaryPlays?.length ? ` <strong>Alt:</strong> ${c.secondaryPlays.map(rTag).join(" / ")}` : ""}` })),
+        masterPlays: (ai.masterPlays || []).map((p) => ({ wbHtml: (p.badges || []).map((b) => `<span class="${b.set === "B" ? "wb wb-b" : (b.set === "open" ? "wb wb-open" : "wb")}">${escapeHtml(b.set === "open" ? (b.text || "--*") : fNum(b.text))}</span>`).join(" "), playHtml: `<span class="play-name">${escapeHtml(p.playName)}</span>`, typeHtml: `<span class="tag t-${p.family || "in"}">${escapeHtml(p.tagLabel)}</span> ${escapeHtml(p.actionNote)}`, idealHtml: escapeHtml(p.idealLook), avoidHtml: escapeHtml(p.avoidWhen), sitHtml: `<strong>${escapeHtml(p.bestSituation)}</strong>` })),
+        hashGuide: (ai.hashGuide || []).map((h, i) => `<strong>${escapeHtml(h.title)}:</strong>${h.note ? ` <span style="color:#475569;">(${escapeHtml(h.note)})</span>` : ""}${i < 2 ? "<br>" : " "}` + (h.plays || []).map(rTag).join(" ")),
+        downDistance: (ai.downDistance || []).map((d) => `<strong>${escapeHtml(d.title)}</strong>${d.note ? ` <span style="color:#475569;">&mdash; ${escapeHtml(d.note)}:</span> ` : " "}` + (d.plays || []).map(rTag).join(" &bull; ")),
+        combos: (ai.combos || []).map((c) => `<strong>${escapeHtml(c.title)}</strong> ${(c.setupPlays || []).map(rTag).join(" / ")} <span class="arrow">&rarr;</span> ${escapeHtml(c.defReaction)} <span class="arrow">&rarr;</span> ${(c.counterPlays || []).map((cp, idx) => idx === 0 ? rTag(cp) : (cp.trigger?.trim() ? ` <span class="arrow">&rarr;</span> ${escapeHtml(cp.trigger)} <span class="arrow">&rarr;</span> ${rTag(cp)}` : ` or ${rTag(cp)}`)).join("")}`)
       };
     }
 
     async function applyGamePlanWithAI() {
       saveGamePlanMetaFromModal();
       const selectedPlays = pmPlays.filter((p) => pmSelectedIds.has(p.id));
-      const key = document.getElementById("gpGeminiKeyInput").value.trim() || document.getElementById("geminiApiKeyInput").value.trim();
-      const st = document.getElementById("gpAiStatus");
+      const st = document.getElementById("gpAiStatus"), btn = document.getElementById("applyGamePlanAiBtn");
       if (!selectedPlays.length) { showToast("Select at least one Playmaker play first!", "warn"); return; }
-      if (!key) { showToast("Enter your Gemini API key above to run AI Game Plan optimization.", "warn"); return; }
-      localStorage.setItem(GEMINI_STORAGE_KEY, key);
-
-      const btn = document.getElementById("applyGamePlanAiBtn");
       btn.disabled = true;
       try {
-        const playPayload = selectedPlays.map((p) => {
-          const ab = pmArmbandMap[p.id];
-          return { wristband: ab ? `#${ab.num} (Set ${ab.set})` : "--*", name: p.name, formation: p.formationName || p.formationKey || "Offense", type: p.type || "run", notes: p.notes || "" };
-        });
-        const defSummary = {
-          opponent: sheetData.opponentName || "This Week's Opponent",
-          baseFront: sheetData.opponentBaseFront,
-          baseCoverage: sheetData.opponentBaseCoverage,
-          scoutingNotes: sheetData.opponentScoutingNotes,
-          specificFormations: sheetData.opponentDefenses || []
-        };
-        const prompt = `Build a complete, high-IQ 1-page sideline call sheet for ONLY these selected Playmaker plays against this specific opponent's defense.\nOPPONENT DEFENSE:\n${JSON.stringify(defSummary, null, 2)}\nSELECTED PLAYS:\n${JSON.stringify(playPayload, null, 2)}`;
-        const parsedAi = await callGeminiJson(prompt, key, [], (msg) => { st.textContent = msg; });
+        const playPayload = selectedPlays.map((p) => ({ wristband: pmArmbandMap[p.id] ? `#${pmArmbandMap[p.id].num} (Set ${pmArmbandMap[p.id].set})` : "--*", name: p.name, formation: p.formationName || p.formationKey || "Offense", type: p.type || "run", notes: p.notes || "" }));
+        const defSummary = { opponent: sheetData.opponentName || "Opponent", baseFront: sheetData.opponentBaseFront, baseCoverage: sheetData.opponentBaseCoverage, scoutingNotes: sheetData.opponentScoutingNotes, specificFormations: sheetData.opponentDefenses || [] };
+        const parsedAi = await callFirebaseAIJson(`Build a 1-page sideline call sheet for ONLY these selected Playmaker plays against this opponent defense.\nDEFENSE:\n${JSON.stringify(defSummary)}\nPLAYS:\n${JSON.stringify(playPayload)}`, [], (m) => { st.textContent = m; });
         if (canSaveToCloud) await createCloudBackup(`Auto-Backup Before ${sheetData.opponentName || "Game Plan"}`);
-        sheetData = convertAiJsonToSheetData(parsedAi);
-        renderSheet(); scheduleAutoSave(); closeModal("gamePlanModal"); st.textContent = "";
+        sheetData = convertAiJsonToSheetData(parsedAi); renderSheet(); scheduleAutoSave(); closeModal("gamePlanModal"); st.textContent = "";
         showToast("AI Game Plan generated & synced!", "success");
-      } catch (err) {
-        st.textContent = err.message;
-        showToast(err.message, "error");
-      } finally { btn.disabled = false; }
+      } catch (err) { st.textContent = err.message; showToast(err.message, "error"); }
+      finally { btn.disabled = false; }
     }
 
     async function runAiUpdater() {
-      const pbFiles = Array.from(document.getElementById("playbookFile").files);
-      const abFiles = Array.from(document.getElementById("armbandFile").files);
-      const coachNotes = document.getElementById("coachNotes").value.trim();
-      const enteredKey = document.getElementById("geminiApiKeyInput").value.trim();
-      const btn = document.getElementById("runAiBtn");
-      const box = document.getElementById("aiStatusBox");
+      const pbFiles = Array.from(document.getElementById("playbookFile").files), abFiles = Array.from(document.getElementById("armbandFile").files), coachNotes = document.getElementById("coachNotes").value.trim();
+      const btn = document.getElementById("runAiBtn"), box = document.getElementById("aiStatusBox");
       const setSt = (m, err = false, load = true) => { box.className = "ai-status-box show" + (err ? " error" : ""); document.getElementById("aiSpinner").style.display = load ? "block" : "none"; document.getElementById("aiStatusText").textContent = m; };
-
       if (!pbFiles.length && !abFiles.length && !coachNotes) { setSt("Upload a file or enter instructions.", true, false); return; }
-      if (!enteredKey) { setSt("Enter your Gemini API key.", true, false); return; }
-      localStorage.setItem(GEMINI_STORAGE_KEY, enteredKey);
-
-      btn.disabled = true;
-      setSt("Reading uploaded files...");
+      btn.disabled = true; setSt("Reading uploaded files...");
       try {
         const extraParts = [];
-        for (const f of pbFiles) { const b = await fileToBase64(f); extraParts.push({ text: `PLAYBOOK: ${f.name}` }, { inlineData: { mimeType: b.mimeType, data: b.data } }); }
-        for (const f of abFiles) { const b = await fileToBase64(f); extraParts.push({ text: `ARMBAND: ${f.name}` }, { inlineData: { mimeType: b.mimeType, data: b.data } }); }
-        const parsedAi = await callGeminiJson(`Analyze the uploaded Playbook/Armband and generate a 1-page sideline call sheet. Opponent Base Defense: ${sheetData.opponentBaseFront} (${sheetData.opponentBaseCoverage}). Notes: ${coachNotes}`, enteredKey, extraParts, (m) => setSt(m));
+        for (const f of pbFiles) { const b = await fileToBase64(f); extraParts.push({ inlineData: { mimeType: b.mimeType, data: b.data } }); }
+        for (const f of abFiles) { const b = await fileToBase64(f); extraParts.push({ inlineData: { mimeType: b.mimeType, data: b.data } }); }
+        const parsedAi = await callFirebaseAIJson(`Analyze the uploaded Playbook/Armband and generate a 1-page sideline call sheet. Opponent Base Defense: ${sheetData.opponentBaseFront} (${sheetData.opponentBaseCoverage}). Notes: ${coachNotes}`, extraParts, (m) => setSt(m));
         if (canSaveToCloud) await createCloudBackup("Auto-Backup Before AI Update");
-        sheetData = convertAiJsonToSheetData(parsedAi);
-        renderSheet(); scheduleAutoSave(); closeModal("aiModal"); box.className = "ai-status-box";
+        sheetData = convertAiJsonToSheetData(parsedAi); renderSheet(); scheduleAutoSave(); closeModal("aiModal"); box.className = "ai-status-box";
         showToast("Call sheet updated & synced!", "success");
       } catch (err) { setSt(err.message, true, false); }
       finally { btn.disabled = false; }
     }
 
-    // =========================================================================
-    // 8. EVENT BINDINGS & BOOT
-    // =========================================================================
     function openGamePlanModal(tab = "plays") {
       syncGamePlanInputsFromState();
       document.querySelectorAll("[data-gp-tab]").forEach((b) => b.classList.toggle("active", b.dataset.gpTab === tab));
@@ -2199,183 +810,49 @@
     }
 
     function bindAllEvents() {
-      document.getElementById("toggleEditBtn").addEventListener("click", () => {
-        isEditMode = !isEditMode;
-        document.body.classList.toggle("editing-active", isEditMode);
-        document.getElementById("editHelperBar").classList.toggle("hidden", !isEditMode);
-        const btn = document.getElementById("toggleEditBtn");
-        btn.textContent = isEditMode ? "✏️ Edit: ON" : "🔒 Edit: OFF";
-        btn.className = isEditMode ? "btn btn-edit-on" : "btn btn-edit-off";
-        renderSheet();
-      });
-
+      document.getElementById("toggleEditBtn").addEventListener("click", () => { isEditMode = !isEditMode; document.body.classList.toggle("editing-active", isEditMode); document.getElementById("editHelperBar").classList.toggle("hidden", !isEditMode); const b = document.getElementById("toggleEditBtn"); b.textContent = isEditMode ? "✏️ Edit: ON" : "🔒 Edit: OFF"; b.className = isEditMode ? "btn btn-edit-on" : "btn btn-edit-off"; renderSheet(); });
       document.getElementById("openGamePlanBtn").addEventListener("click", () => openGamePlanModal("plays"));
       document.getElementById("openDefenseBtn").addEventListener("click", () => openGamePlanModal("defense"));
-      document.getElementById("openAiBtn").addEventListener("click", () => {
-        const k = localStorage.getItem(GEMINI_STORAGE_KEY) || "";
-        if (k) document.getElementById("geminiApiKeyInput").value = k;
-        openModal("aiModal");
-      });
+      document.getElementById("openAiBtn").addEventListener("click", () => openModal("aiModal"));
       document.getElementById("openBackupBtn").addEventListener("click", () => { renderBackupsList(); openModal("backupModal"); });
       document.getElementById("openResetBtn").addEventListener("click", () => openModal("resetModal"));
       document.getElementById("printBtn").addEventListener("click", () => { if (document.activeElement) document.activeElement.blur(); window.print(); });
-
-      // Game Plan Modal Tabs & Playmaker Sync
-      document.querySelectorAll("[data-gp-tab]").forEach((btn) => btn.addEventListener("click", () => {
-        document.querySelectorAll("[data-gp-tab]").forEach((b) => b.classList.toggle("active", b === btn));
-        document.getElementById("gpTabPlays").classList.toggle("active", btn.dataset.gpTab === "plays");
-        document.getElementById("gpTabDefense").classList.toggle("active", btn.dataset.gpTab === "defense");
-      }));
-
+      document.querySelectorAll("[data-gp-tab]").forEach((btn) => btn.addEventListener("click", () => { document.querySelectorAll("[data-gp-tab]").forEach((b) => b.classList.toggle("active", b === btn)); document.getElementById("gpTabPlays").classList.toggle("active", btn.dataset.gpTab === "plays"); document.getElementById("gpTabDefense").classList.toggle("active", btn.dataset.gpTab === "defense"); }));
       document.getElementById("pmRefreshBtn").addEventListener("click", () => syncFromPlaymaker(false));
-      document.getElementById("pmJsonFileInput").addEventListener("change", (e) => {
-        const file = e.target.files?.[0]; if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const parsed = JSON.parse(reader.result);
-            if (!Array.isArray(parsed.plays)) throw new Error("Not a Playmaker backup file.");
-            pmPlays = parsed.plays;
-            pmArmbandMap = buildArmbandMap(parsed.armbandCards || parsed.armband);
-            if (parsed.teamName) setTeamBadge(parsed.teamName);
-            pmSelectedIds = new Set(pmPlays.map((p) => p.id));
-            document.getElementById("pmConnectionStatus").textContent = `Loaded from ${file.name} (${pmPlays.length} plays)`;
-            populatePlaymakerFilterDropdowns(); renderPlaymakerPlaysList();
-            showToast(`Loaded ${pmPlays.length} Playmaker plays`, "success");
-          } catch (err) { showToast(err.message, "error"); }
-        };
-        reader.readAsText(file); e.target.value = "";
-      });
-
+      document.getElementById("pmJsonFileInput").addEventListener("change", (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const p = JSON.parse(r.result); if (!Array.isArray(p.plays)) throw new Error("Not a Playmaker backup file."); pmPlays = p.plays; pmArmbandMap = buildArmbandMap(p.armbandCards || p.armband); if (p.teamName) setTeamBadge(p.teamName); pmSelectedIds = new Set(pmPlays.map((x) => x.id)); document.getElementById("pmConnectionStatus").textContent = `Loaded from ${f.name} (${pmPlays.length} plays)`; populatePlaymakerFilterDropdowns(); renderPlaymakerPlaysList(); showToast(`Loaded ${pmPlays.length} Playmaker plays`, "success"); } catch (err) { showToast(err.message, "error"); } }; r.readAsText(f); e.target.value = ""; });
       document.getElementById("pmFilterFormation").addEventListener("change", renderPlaymakerPlaysList);
       document.getElementById("pmFilterType").addEventListener("change", renderPlaymakerPlaysList);
       document.getElementById("pmSearchInput").addEventListener("input", renderPlaymakerPlaysList);
-      document.getElementById("pmPlaysListContainer").addEventListener("change", (e) => {
-        const chk = e.target.closest("[data-pm-check]");
-        if (!chk) return;
-        const id = chk.getAttribute("data-pm-check");
-        if (chk.checked) pmSelectedIds.add(id); else pmSelectedIds.delete(id);
-        renderPlaymakerPlaysList();
-      });
+      document.getElementById("pmPlaysListContainer").addEventListener("change", (e) => { const c = e.target.closest("[data-pm-check]"); if (!c) return; if (c.checked) pmSelectedIds.add(c.getAttribute("data-pm-check")); else pmSelectedIds.delete(c.getAttribute("data-pm-check")); renderPlaymakerPlaysList(); });
       document.getElementById("pmSelectAllBtn").addEventListener("click", () => { getFilteredPlaymakerPlays().forEach((p) => pmSelectedIds.add(p.id)); renderPlaymakerPlaysList(); });
       document.getElementById("pmSelectArmbandBtn").addEventListener("click", () => { pmSelectedIds.clear(); pmPlays.forEach((p) => { if (pmArmbandMap[p.id]) pmSelectedIds.add(p.id); }); renderPlaymakerPlaysList(); });
       document.getElementById("pmClearAllBtn").addEventListener("click", () => { pmSelectedIds.clear(); renderPlaymakerPlaysList(); });
-
-      // Opponent Defense Builder
-      document.querySelectorAll("[data-add-def-preset]").forEach((btn) => btn.addEventListener("click", () => {
-        const preset = DEFENSE_FORMATION_PRESETS[btn.getAttribute("data-add-def-preset")];
-        if (!preset) return;
-        if (!Array.isArray(sheetData.opponentDefenses)) sheetData.opponentDefenses = [];
-        sheetData.opponentDefenses.push({ ...preset });
-        renderDefinedDefensesList();
-      }));
-
-      document.getElementById("addCustomDefBtn").addEventListener("click", () => {
-        const name = document.getElementById("newDefNameInput").value.trim();
-        if (!name) { showToast("Enter a defensive formation name.", "warn"); return; }
-        if (!Array.isArray(sheetData.opponentDefenses)) sheetData.opponentDefenses = [];
-        sheetData.opponentDefenses.push({
-          name,
-          alignment: document.getElementById("newDefAlignmentInput").value.trim() || "Custom alignment / look",
-          counter: document.getElementById("newDefCounterInput").value.trim() || "Attack weak spot"
-        });
-        document.getElementById("newDefNameInput").value = "";
-        document.getElementById("newDefAlignmentInput").value = "";
-        document.getElementById("newDefCounterInput").value = "";
-        renderDefinedDefensesList();
-      });
-
-      document.getElementById("definedDefensesList").addEventListener("click", (e) => {
-        const del = e.target.closest("[data-remove-opp-def]");
-        if (!del) return;
-        sheetData.opponentDefenses.splice(+del.getAttribute("data-remove-opp-def"), 1);
-        renderDefinedDefensesList();
-      });
-
+      document.querySelectorAll("[data-add-def-preset]").forEach((btn) => btn.addEventListener("click", () => { const pr = DEFENSE_FORMATION_PRESETS[btn.getAttribute("data-add-def-preset")]; if (!pr) return; if (!Array.isArray(sheetData.opponentDefenses)) sheetData.opponentDefenses = []; sheetData.opponentDefenses.push({ ...pr }); renderDefinedDefensesList(); }));
+      document.getElementById("addCustomDefBtn").addEventListener("click", () => { const n = document.getElementById("newDefNameInput").value.trim(); if (!n) { showToast("Enter a defensive formation name.", "warn"); return; } if (!Array.isArray(sheetData.opponentDefenses)) sheetData.opponentDefenses = []; sheetData.opponentDefenses.push({ name: n, alignment: document.getElementById("newDefAlignmentInput").value.trim() || "Custom alignment", counter: document.getElementById("newDefCounterInput").value.trim() || "Attack weak spot" }); document.getElementById("newDefNameInput").value = ""; document.getElementById("newDefAlignmentInput").value = ""; document.getElementById("newDefCounterInput").value = ""; renderDefinedDefensesList(); });
+      document.getElementById("definedDefensesList").addEventListener("click", (e) => { const d = e.target.closest("[data-remove-opp-def]"); if (d) { sheetData.opponentDefenses.splice(+d.getAttribute("data-remove-opp-def"), 1); renderDefinedDefensesList(); } });
       document.getElementById("applyGamePlanBtn").addEventListener("click", applyGamePlanInstant);
       document.getElementById("applyGamePlanAiBtn").addEventListener("click", applyGamePlanWithAI);
-
-      // Call Sheet JSON Import
-      document.getElementById("jsonImportInput").addEventListener("change", (event) => {
-        const file = event.target.files[0]; if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          try {
-            const parsed = JSON.parse(e.target.result);
-            if (!parsed.defensiveMatrix || !parsed.masterPlays) throw new Error("Invalid call sheet JSON.");
-            sheetData = { ...cloneData(DEFAULT_DATA), ...parsed };
-            renderSheet(); scheduleAutoSave();
-            showToast("Loaded call sheet from " + file.name, "success");
-          } catch (err) { showToast(err.message, "error"); }
-        };
-        reader.readAsText(file); event.target.value = "";
-      });
-
-      // Edit Helper Bar & Inline Editing
-      document.getElementById("editHelperBar").addEventListener("mousedown", (e) => {
-        const tagBtn = e.target.closest("[data-insert-tag]");
-        if (tagBtn) { e.preventDefault(); insertStyledTag(tagBtn.getAttribute("data-insert-tag")); return; }
-        const badgeBtn = e.target.closest("[data-insert-badge]");
-        if (badgeBtn) { e.preventDefault(); insertBadge(badgeBtn.getAttribute("data-insert-badge")); }
-      });
-
-      document.getElementById("fontScaleSlider").addEventListener("input", (e) => {
-        sheetData.fontScale = Number(e.target.value); applyFontScale(sheetData.fontScale); scheduleAutoSave();
-      });
-
+      document.getElementById("jsonImportInput").addEventListener("change", (ev) => { const f = ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = (e) => { try { const p = JSON.parse(e.target.result); if (!p.defensiveMatrix || !p.masterPlays) throw new Error("Invalid call sheet JSON."); sheetData = { ...cloneData(DEFAULT_DATA), ...p }; renderSheet(); scheduleAutoSave(); showToast("Loaded " + f.name, "success"); } catch (err) { showToast(err.message, "error"); } }; r.readAsText(f); ev.target.value = ""; });
+      document.getElementById("editHelperBar").addEventListener("mousedown", (e) => { const t = e.target.closest("[data-insert-tag]"); if (t) { e.preventDefault(); insertStyledTag(t.getAttribute("data-insert-tag")); return; } const b = e.target.closest("[data-insert-badge]"); if (b) { e.preventDefault(); insertBadge(b.getAttribute("data-insert-badge")); } });
+      document.getElementById("fontScaleSlider").addEventListener("input", (e) => { sheetData.fontScale = Number(e.target.value); applyFontScale(sheetData.fontScale); scheduleAutoSave(); });
       const sheetEl = document.getElementById("callSheet");
-      sheetEl.addEventListener("input", (e) => {
-        const el = e.target;
-        if (el.hasAttribute("data-bind-root")) { sheetData[el.getAttribute("data-bind-root")] = el.innerHTML; scheduleAutoSave(); }
-        else if (el.hasAttribute("data-bind-matrix")) { const [i, f] = el.getAttribute("data-bind-matrix").split(":"); sheetData.defensiveMatrix[+i][f] = el.innerHTML; scheduleAutoSave(); }
-        else if (el.hasAttribute("data-bind-play")) { const [i, f] = el.getAttribute("data-bind-play").split(":"); sheetData.masterPlays[+i][f] = el.innerHTML; scheduleAutoSave(); }
-        else if (el.hasAttribute("data-bind-list")) { const [k, i] = el.getAttribute("data-bind-list").split(":"); sheetData[k][+i] = el.innerHTML; scheduleAutoSave(); }
-      });
-
+      sheetEl.addEventListener("input", (e) => { const el = e.target; if (el.hasAttribute("data-bind-root")) { sheetData[el.getAttribute("data-bind-root")] = el.innerHTML; scheduleAutoSave(); } else if (el.hasAttribute("data-bind-matrix")) { const [i, f] = el.getAttribute("data-bind-matrix").split(":"); sheetData.defensiveMatrix[+i][f] = el.innerHTML; scheduleAutoSave(); } else if (el.hasAttribute("data-bind-play")) { const [i, f] = el.getAttribute("data-bind-play").split(":"); sheetData.masterPlays[+i][f] = el.innerHTML; scheduleAutoSave(); } else if (el.hasAttribute("data-bind-list")) { const [k, i] = el.getAttribute("data-bind-list").split(":"); sheetData[k][+i] = el.innerHTML; scheduleAutoSave(); } });
       sheetEl.addEventListener("click", (e) => {
-        const delMatrix = e.target.closest("[data-del-matrix]");
-        if (delMatrix) { sheetData.defensiveMatrix.splice(+delMatrix.getAttribute("data-del-matrix"), 1); renderSheet(); scheduleAutoSave(); return; }
-        if (e.target.closest("[data-add-matrix]")) { sheetData.defensiveMatrix.push({ lookTitle: "New Defensive Look", lookSub: "Describe alignment", primaryHtml: '<span class="tag t-in"><span class="n">#1</span> Play Call</span>', whyHtml: "Coaching key." }); renderSheet(); scheduleAutoSave(); return; }
-        const delPlay = e.target.closest("[data-del-play]");
-        if (delPlay) { sheetData.masterPlays.splice(+delPlay.getAttribute("data-del-play"), 1); renderSheet(); scheduleAutoSave(); return; }
+        const dm = e.target.closest("[data-del-matrix]"); if (dm) { sheetData.defensiveMatrix.splice(+dm.getAttribute("data-del-matrix"), 1); renderSheet(); scheduleAutoSave(); return; }
+        if (e.target.closest("[data-add-matrix]")) { sheetData.defensiveMatrix.push({ lookTitle: "New Look", lookSub: "Describe alignment", primaryHtml: '<span class="tag t-in"><span class="n">#1</span> Play</span>', whyHtml: "Key." }); renderSheet(); scheduleAutoSave(); return; }
+        const dp = e.target.closest("[data-del-play]"); if (dp) { sheetData.masterPlays.splice(+dp.getAttribute("data-del-play"), 1); renderSheet(); scheduleAutoSave(); return; }
         if (e.target.closest("[data-add-play]")) { sheetData.masterPlays.push({ wbHtml: '<span class="wb">#13</span>', playHtml: '<span class="play-name">New Play</span>', typeHtml: '<span class="tag t-ed">Concept</span> Action', idealHtml: "Ideal look.", avoidHtml: "Avoid when...", sitHtml: "<strong>1st &amp; 10</strong>" }); renderSheet(); scheduleAutoSave(); return; }
-        const delList = e.target.closest("[data-del-list]");
-        if (delList) { const [k, i] = delList.getAttribute("data-del-list").split(":"); sheetData[k].splice(+i, 1); renderSheet(); scheduleAutoSave(); return; }
-        const addList = e.target.closest("[data-add-list]");
-        if (addList) { sheetData[addList.getAttribute("data-add-list")].push('<strong>New Situation:</strong> <span class="tag t-in">#1 Play</span>'); renderSheet(); scheduleAutoSave(); }
+        const dl = e.target.closest("[data-del-list]"); if (dl) { const [k, i] = dl.getAttribute("data-del-list").split(":"); sheetData[k].splice(+i, 1); renderSheet(); scheduleAutoSave(); return; }
+        const al = e.target.closest("[data-add-list]"); if (al) { sheetData[al.getAttribute("data-add-list")].push('<strong>New Situation:</strong> <span class="tag t-in">#1 Play</span>'); renderSheet(); scheduleAutoSave(); }
       });
-
-      document.querySelectorAll("[data-close-modal]").forEach((btn) => btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close-modal"))));
+      document.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", () => closeModal(b.getAttribute("data-close-modal"))));
       document.querySelectorAll(".modal-backdrop").forEach((b) => b.addEventListener("click", (e) => { if (e.target === b) b.classList.remove("open"); }));
       window.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open")); });
-
       document.getElementById("runAiBtn").addEventListener("click", runAiUpdater);
-      document.getElementById("saveCloudBackupBtn").addEventListener("click", () => {
-        const inp = document.getElementById("backupLabelInput");
-        createCloudBackup(inp.value); inp.value = "";
-      });
+      document.getElementById("saveCloudBackupBtn").addEventListener("click", () => { const i = document.getElementById("backupLabelInput"); createCloudBackup(i.value); i.value = ""; });
       document.getElementById("downloadJsonBtn").addEventListener("click", downloadJsonBackup);
-      document.getElementById("backupListContainer").addEventListener("click", (e) => {
-        const restoreBtn = e.target.closest("[data-restore-backup]");
-        if (restoreBtn) {
-          const found = cloudBackups.find((b) => b.id === restoreBtn.getAttribute("data-restore-backup"));
-          if (found?.sheetJson) {
-            sheetData = { ...cloneData(DEFAULT_DATA), ...JSON.parse(found.sheetJson) };
-            renderSheet(); scheduleAutoSave(); closeModal("backupModal");
-            showToast(`Restored "${found.label}" & synced!`, "success");
-          }
-          return;
-        }
-        const delBtn = e.target.closest("[data-delete-backup]");
-        if (delBtn) deleteCloudBackup(delBtn.getAttribute("data-delete-backup"));
-      });
-
-      document.getElementById("confirmResetBtn").addEventListener("click", () => {
-        sheetData = cloneData(DEFAULT_DATA);
-        pmSelectedIds.clear();
-        renderSheet(); closeModal("resetModal"); scheduleAutoSave();
-        showToast("Restored default Call Sheet!", "success");
-      });
+      document.getElementById("backupListContainer").addEventListener("click", (e) => { const r = e.target.closest("[data-restore-backup]"); if (r) { const f = cloudBackups.find((b) => b.id === r.getAttribute("data-restore-backup")); if (f?.sheetJson) { sheetData = { ...cloneData(DEFAULT_DATA), ...JSON.parse(f.sheetJson) }; renderSheet(); scheduleAutoSave(); closeModal("backupModal"); showToast(`Restored "${f.label}"!`, "success"); } return; } const d = e.target.closest("[data-delete-backup]"); if (d) deleteCloudBackup(d.getAttribute("data-delete-backup")); });
+      document.getElementById("confirmResetBtn").addEventListener("click", () => { sheetData = cloneData(DEFAULT_DATA); pmSelectedIds.clear(); renderSheet(); closeModal("resetModal"); scheduleAutoSave(); showToast("Restored default Call Sheet!", "success"); });
     }
 
     renderSheet();
