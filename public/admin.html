@@ -36,6 +36,32 @@
   <main id="adminContent" class="hidden max-w-6xl mx-auto p-5 space-y-6">
     <div id="toastBanner" class="hidden px-4 py-2.5 rounded-xl bg-emerald-950/80 border border-emerald-600/50 text-xs text-emerald-200 font-semibold"></div>
 
+    <!-- Tier Pricing Controls -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-sm uppercase tracking-wider text-cyan-300">Tier Pricing ($/yr)</h2>
+        <span class="text-xs text-slate-400">Live across platform</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end text-xs">
+        <div>
+          <label class="block text-slate-400 font-semibold mb-1">Free Tier ($/yr)</label>
+          <input id="priceFreeInput" type="number" min="0" step="1" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-bold">
+        </div>
+        <div>
+          <label class="block text-slate-400 font-semibold mb-1">Single Team ($/yr)</label>
+          <input id="priceSingleInput" type="number" min="0" step="1" value="20" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-bold">
+        </div>
+        <div>
+          <label class="block text-slate-400 font-semibold mb-1">Organization ($/yr)</label>
+          <input id="priceOrgInput" type="number" min="0" step="1" value="80" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-bold">
+        </div>
+        <button id="savePricingBtn" type="button" class="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold transition">
+          Save Pricing
+        </button>
+      </div>
+    </section>
+
+    <!-- Tier Upgrade Requests -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
         <h2 class="font-bold text-sm uppercase tracking-wider text-amber-300">Tier Upgrade Requests</h2>
@@ -44,19 +70,29 @@
       <div id="requestsList" class="space-y-2 text-xs"></div>
     </section>
 
+    <!-- Org Admin Requests -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
-        <h2 class="font-bold text-sm uppercase tracking-wider text-emerald-300">Organizations &amp; Paid Tiers</h2>
+        <h2 class="font-bold text-sm uppercase tracking-wider text-purple-300">Organization Admin Requests</h2>
+        <span id="adminReqCount" class="text-xs text-slate-400">0 requests</span>
+      </div>
+      <div id="adminRequestsList" class="space-y-2 text-xs"></div>
+    </section>
+
+    <!-- Organizations, Names, Admins, Paid Tiers & Expiry -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-sm uppercase tracking-wider text-emerald-300">Organizations, Admins, Tiers &amp; Expiry</h2>
         <span id="orgCount" class="text-xs text-slate-400">0 orgs</span>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left text-xs border-collapse">
           <thead>
             <tr class="border-b border-slate-800 text-slate-400">
-              <th class="py-2 pr-3">Organization</th>
-              <th class="py-2 pr-3">Org ID</th>
-              <th class="py-2 pr-3">Current Tier</th>
-              <th class="py-2 pr-3">Shift Tier</th>
+              <th class="py-2 pr-3">Organization Name (Editable)</th>
+              <th class="py-2 pr-3">Org Admins</th>
+              <th class="py-2 pr-3">Tier</th>
+              <th class="py-2 pr-3">Expiry Date</th>
             </tr>
           </thead>
           <tbody id="orgsTableBody"></tbody>
@@ -64,6 +100,7 @@
       </div>
     </section>
 
+    <!-- Every Signed-Up Person (Block + View As Support) -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
         <h2 class="font-bold text-sm uppercase tracking-wider text-sky-300">Every Signed-Up Person</h2>
@@ -73,10 +110,10 @@
         <table class="w-full text-left text-xs border-collapse">
           <thead>
             <tr class="border-b border-slate-800 text-slate-400">
-              <th class="py-2 pr-3">Email</th>
-              <th class="py-2 pr-3">UID</th>
+              <th class="py-2 pr-3">User / Contact</th>
               <th class="py-2 pr-3">Organization</th>
-              <th class="py-2 pr-3">Org Tier</th>
+              <th class="py-2 pr-3">Status</th>
+              <th class="py-2 pr-3">Actions</th>
             </tr>
           </thead>
           <tbody id="usersTableBody"></tbody>
@@ -106,6 +143,8 @@
       organization: { maxTeams: 999, maxSeats: 999 }
     };
 
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
     function normalizeTier(raw) {
       const v = String(raw || "free").trim().toLowerCase();
       if (v === "org" || v === "organization") return "organization";
@@ -124,11 +163,8 @@
     async function updateOrgTier(orgId, rawTier) {
       const newTier = normalizeTier(rawTier);
       const cfg = TIER_LIMITS[newTier];
-      const orgRef = db.collection("organizations").doc(orgId);
-      await orgRef.set({
-        tier: newTier,
-        maxTeams: cfg.maxTeams,
-        maxSeats: cfg.maxSeats,
+      await db.collection("organizations").doc(orgId).set({
+        tier: newTier, maxTeams: cfg.maxTeams, maxSeats: cfg.maxSeats,
         tierUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
@@ -138,38 +174,128 @@
       reqs.forEach((d) => batch.update(d.ref, { appliedTier: newTier, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }));
       if (!reqs.empty) await batch.commit();
 
-      notify(`Updated ${orgId} to ${newTier.replace("_", " ").toUpperCase()} across SquadOpEx.`);
+      notify(`Updated ${orgId} to ${newTier.replace("_", " ").toUpperCase()}.`);
       await loadDashboard();
     }
 
     async function loadDashboard() {
       $("adminStatus").textContent = "Loading platform data...";
-      const [orgsSnap, usersSnap, reqSnap] = await Promise.all([
+      const [orgsSnap, usersSnap, reqSnap, adminReqSnap, pricingSnap] = await Promise.all([
         db.collection("organizations").get(),
         db.collection("users").get(),
-        db.collection("upgrade_requests").get()
+        db.collection("upgrade_requests").get(),
+        db.collection("admin_requests").get(),
+        db.collection("platform_config").doc("pricing").get()
       ]);
 
-      const orgMap = {};
-      orgsSnap.forEach((doc) => { orgMap[doc.id] = { id: doc.id, ...doc.data() }; });
+      const pricing = pricingSnap.exists ? pricingSnap.data() : { free: 0, single_team: 20, organization: 80 };
+      const pFree = Number(pricing.free ?? 0);
+      const pSingle = Number(pricing.single_team ?? 20);
+      const pOrg = Number(pricing.organization ?? 80);
 
+      $("priceFreeInput").value = pFree;
+      $("priceSingleInput").value = pSingle;
+      $("priceOrgInput").value = pOrg;
+
+      const orgMap = {}, userMap = {};
+      orgsSnap.forEach((d) => { orgMap[d.id] = { id: d.id, ...d.data() }; });
+      usersSnap.forEach((d) => { userMap[d.id] = { id: d.id, ...d.data() }; });
+      const allUsersList = Object.values(userMap).sort((a, b) => (a.email || "").localeCompare(b.email || ""));
+      const todayIso = new Date().toLocaleDateString("en-CA");
+
+      // 1. Organizations Table
       $("orgCount").textContent = `${orgsSnap.size} orgs`;
       $("orgsTableBody").innerHTML = orgsSnap.docs.map((doc) => {
         const o = doc.data();
         const tier = normalizeTier(o.tier);
-        return `<tr class="border-b border-slate-800/70">
-          <td class="py-2 pr-3 font-semibold text-white">${o.name || doc.id}</td>
-          <td class="py-2 pr-3 text-slate-400 font-mono text-[11px]">${doc.id}</td>
-          <td class="py-2 pr-3"><span class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300 font-bold uppercase text-[10px]">${tier}</span></td>
-          <td class="py-2 pr-3">
+        const adminUids = Array.isArray(o.adminUids) ? o.adminUids : [];
+        const ownerLabel = userMap[o.ownerUid]?.email || o.ownerUid || "None";
+        const exp = o.expiresAt || "";
+        const isExpired = Boolean(exp && todayIso > exp);
+
+        const adminBadges = adminUids.map((uid) => {
+          const lbl = userMap[uid]?.email || uid;
+          return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-950 border border-purple-700/60 text-purple-200 text-[10px] mr-1 mb-1">${esc(lbl)}<button data-rm-admin-org="${doc.id}" data-rm-admin-uid="${uid}" class="rm-admin-btn text-red-400 hover:text-red-200 font-black ml-0.5">×</button></span>`;
+        }).join("");
+
+        return `<tr class="border-b border-slate-800/70 align-top">
+          <td class="py-2.5 pr-3">
+            <div class="flex items-center gap-1.5">
+              <input data-org-name-input="${doc.id}" type="text" value="${esc(o.name || doc.id)}" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white font-semibold w-44">
+              <button data-save-org-name="${doc.id}" class="save-org-name-btn px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold">Save</button>
+            </div>
+            <div class="text-slate-500 font-mono text-[10px] mt-0.5">${doc.id}</div>
+          </td>
+          <td class="py-2.5 pr-3">
+            <div class="text-[10px] text-slate-400 mb-1">Owner: <span class="text-slate-200 font-semibold">${esc(ownerLabel)}</span></div>
+            <div class="flex flex-wrap mb-1">${adminBadges || '<span class="text-[10px] text-slate-500 italic">No extra admins</span>'}</div>
+            <div class="flex items-center gap-1">
+              <select data-add-admin-select="${doc.id}" class="bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-[11px] text-white max-w-[160px]">
+                <option value="">+ Add Org Admin...</option>
+                ${allUsersList.map((u) => `<option value="${u.id}">${esc(u.email || u.id)}</option>`).join("")}
+              </select>
+              <button data-add-admin-btn="${doc.id}" class="add-admin-btn px-2 py-1 rounded bg-purple-600 hover:bg-purple-500 text-white text-[10px] font-bold">Add</button>
+            </div>
+          </td>
+          <td class="py-2.5 pr-3">
             <select data-org="${doc.id}" class="tier-select bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white">
-              <option value="free" ${tier === "free" ? "selected" : ""}>Free ($0 - No Save)</option>
-              <option value="single_team" ${tier === "single_team" ? "selected" : ""}>Single Team ($20/yr)</option>
-              <option value="organization" ${tier === "organization" ? "selected" : ""}>Organization ($80/yr)</option>
+              <option value="free" ${tier === "free" ? "selected" : ""}>Free ($${pFree})</option>
+              <option value="single_team" ${tier === "single_team" ? "selected" : ""}>Single Team ($${pSingle}/yr)</option>
+              <option value="organization" ${tier === "organization" ? "selected" : ""}>Organization ($${pOrg}/yr)</option>
             </select>
+          </td>
+          <td class="py-2.5 pr-3">
+            <div class="flex items-center gap-1">
+              <input data-org-expiry="${doc.id}" type="date" value="${esc(exp)}" class="bg-slate-950 border ${isExpired ? "border-red-500 text-red-300" : "border-slate-700 text-white"} rounded px-2 py-1 text-xs">
+              <button data-save-expiry="${doc.id}" class="save-expiry-btn px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-bold">Save</button>
+              ${exp ? `<button data-clear-expiry="${doc.id}" class="clear-expiry-btn px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold" title="Clear Expiry">✕</button>` : ""}
+            </div>
+            ${isExpired ? '<div class="text-[10px] font-bold text-red-400 mt-0.5 uppercase">Expired</div>' : ""}
           </td>
         </tr>`;
       }).join("");
+
+      document.querySelectorAll(".save-org-name-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const orgId = btn.dataset.saveOrgName;
+          const newName = document.querySelector(`[data-org-name-input="${orgId}"]`).value.trim();
+          if (!newName) return;
+          try {
+            await db.collection("organizations").doc(orgId).set({ name: newName, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+            notify(`Renamed organization to "${newName}".`);
+            await loadDashboard();
+          } catch (e) { notify(e.message, true); }
+        });
+      });
+
+      document.querySelectorAll(".add-admin-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const orgId = btn.dataset.addAdminBtn;
+          const uid = document.querySelector(`[data-add-admin-select="${orgId}"]`).value;
+          if (!uid) return;
+          try {
+            await db.collection("organizations").doc(orgId).set({
+              adminUids: firebase.firestore.FieldValue.arrayUnion(uid),
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+            notify(`Granted Org Admin to ${userMap[uid]?.email || uid}.`);
+            await loadDashboard();
+          } catch (e) { notify(e.message, true); }
+        });
+      });
+
+      document.querySelectorAll(".rm-admin-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          try {
+            await db.collection("organizations").doc(btn.dataset.rmAdminOrg).set({
+              adminUids: firebase.firestore.FieldValue.arrayRemove(btn.dataset.rmAdminUid),
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+            notify("Removed Org Admin.");
+            await loadDashboard();
+          } catch (e) { notify(e.message, true); }
+        });
+      });
 
       document.querySelectorAll(".tier-select").forEach((sel) => {
         sel.addEventListener("change", async () => {
@@ -178,27 +304,82 @@
         });
       });
 
+      document.querySelectorAll(".save-expiry-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const orgId = btn.dataset.saveExpiry;
+          const val = document.querySelector(`[data-org-expiry="${orgId}"]`).value.trim();
+          try {
+            await db.collection("organizations").doc(orgId).set({
+              expiresAt: val || "",
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+            notify(val ? `Set expiry date for ${orgId} to ${val}.` : `Cleared expiry date for ${orgId}.`);
+            await loadDashboard();
+          } catch (e) { notify(e.message, true); }
+        });
+      });
+
+      document.querySelectorAll(".clear-expiry-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const orgId = btn.dataset.clearExpiry;
+          try {
+            await db.collection("organizations").doc(orgId).set({
+              expiresAt: "",
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+            notify(`Cleared expiry date for ${orgId}.`);
+            await loadDashboard();
+          } catch (e) { notify(e.message, true); }
+        });
+      });
+
+      // 2. Users Table
       $("userCount").textContent = `${usersSnap.size} users`;
-      $("usersTableBody").innerHTML = usersSnap.docs.map((doc) => {
-        const u = doc.data();
+      $("usersTableBody").innerHTML = allUsersList.map((u) => {
         const org = orgMap[u.defaultOrgId];
+        const isBlocked = u.blocked === true;
+        const isSelf = (u.email || "").toLowerCase() === ADMIN_EMAIL;
         return `<tr class="border-b border-slate-800/70">
-          <td class="py-2 pr-3 text-white">${u.email || "(no email)"}</td>
-          <td class="py-2 pr-3 text-slate-400 font-mono text-[11px]">${doc.id}</td>
-          <td class="py-2 pr-3 text-slate-200">${org ? org.name : (u.defaultOrgId || "None")}</td>
-          <td class="py-2 pr-3 uppercase text-[10px] font-bold text-amber-300">${org ? normalizeTier(org.tier) : "--"}</td>
+          <td class="py-2 pr-3">
+            <div class="font-bold text-white">${esc(u.displayName || u.email || "(no email)")}</div>
+            <div class="text-[11px] text-slate-400">${esc(u.email || "")}${u.phone ? ` · ${esc(u.phone)}` : ""}</div>
+          </td>
+          <td class="py-2 pr-3 text-slate-200">${esc(org ? org.name : (u.defaultOrgId || "None"))} <span class="text-[10px] uppercase text-amber-300 font-bold">(${org ? normalizeTier(org.tier) : "--"})</span></td>
+          <td class="py-2 pr-3">
+            ${isBlocked
+              ? '<span class="px-2 py-0.5 rounded bg-red-950 border border-red-700/60 text-red-300 font-bold text-[10px] uppercase">Blocked</span>'
+              : '<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-700/60 text-emerald-300 font-bold text-[10px] uppercase">Active</span>'}
+          </td>
+          <td class="py-2 pr-3">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <a href="./app.html?impersonateUid=${encodeURIComponent(u.id)}" target="_blank" class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold">👁️ View As</a>
+              ${!isSelf ? `<button data-toggle-block="${u.id}" data-blocked="${isBlocked ? "1" : "0"}" class="toggle-block-btn px-2.5 py-1 rounded ${isBlocked ? "bg-emerald-700 hover:bg-emerald-600 text-white" : "bg-red-950/80 hover:bg-red-900 border border-red-700/60 text-red-200"} text-[11px] font-bold">${isBlocked ? "Unblock" : "Block"}</button>` : ""}
+            </div>
+          </td>
         </tr>`;
       }).join("");
 
+      document.querySelectorAll(".toggle-block-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const uid = btn.dataset.toggleBlock;
+          const nextBlocked = btn.dataset.blocked !== "1";
+          try {
+            await db.collection("users").doc(uid).set({ blocked: nextBlocked, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+            notify(nextBlocked ? `Blocked ${userMap[uid]?.email || uid}.` : `Unblocked ${userMap[uid]?.email || uid}.`);
+            await loadDashboard();
+          } catch (e) { notify(e.message, true); }
+        });
+      });
+
+      // 3. Tier Upgrade Requests
       const reqDocs = reqSnap.docs.sort((a, b) => (b.data().createdAt?.toMillis?.() || 0) - (a.data().createdAt?.toMillis?.() || 0));
       $("reqCount").textContent = `${reqDocs.length} requests`;
       $("requestsList").innerHTML = reqDocs.map((doc) => {
         const r = doc.data();
-        const status = r.status || "pending";
         return `<div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg p-3">
           <div>
-            <div class="font-bold text-white">${r.email || r.uid} <span class="text-amber-300 uppercase">→ ${normalizeTier(r.requestedTier)}</span></div>
-            <div class="text-slate-400 font-mono text-[11px]">Org: ${r.orgId || "none"} · Status: <span class="text-sky-300 uppercase">${status}</span></div>
+            <div class="font-bold text-white">${esc(r.email || r.uid)} <span class="text-amber-300 uppercase">→ ${normalizeTier(r.requestedTier)}</span></div>
+            <div class="text-slate-400 font-mono text-[11px]">Org: ${esc(r.orgId || "none")} · Status: <span class="text-sky-300 uppercase">${esc(r.status || "pending")}</span></div>
           </div>
           <div class="flex items-center space-x-2">
             <button data-proc-req="${doc.id}" class="proc-btn px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">Processing</button>
@@ -207,31 +388,60 @@
         </div>`;
       }).join("") || "<div class='text-slate-500'>No tier requests.</div>";
 
-      document.querySelectorAll(".proc-btn").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          try {
-            await db.collection("upgrade_requests").doc(btn.dataset.procReq).update({
-              status: "processing",
-              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
-            notify("Marked request as Processing.");
-            await loadDashboard();
-          } catch (e) { notify(e.message, true); }
-        });
-      });
+      document.querySelectorAll(".proc-btn").forEach((btn) => btn.addEventListener("click", async () => {
+        try { await db.collection("upgrade_requests").doc(btn.dataset.procReq).update({ status: "processing", updatedAt: firebase.firestore.FieldValue.serverTimestamp() }); notify("Marked Processing."); await loadDashboard(); } catch (e) { notify(e.message, true); }
+      }));
+      document.querySelectorAll(".clear-btn").forEach((btn) => btn.addEventListener("click", async () => {
+        try { await db.collection("upgrade_requests").doc(btn.dataset.clearReq).delete(); notify("Cleared request."); await loadDashboard(); } catch (e) { notify(e.message, true); }
+      }));
 
-      document.querySelectorAll(".clear-btn").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          try {
-            await db.collection("upgrade_requests").doc(btn.dataset.clearReq).delete();
-            notify("Cleared request.");
-            await loadDashboard();
-          } catch (e) { notify(e.message, true); }
-        });
-      });
+      // 4. Org Admin Requests
+      const adminReqs = adminReqSnap.docs.sort((a, b) => (b.data().createdAt?.toMillis?.() || 0) - (a.data().createdAt?.toMillis?.() || 0));
+      $("adminReqCount").textContent = `${adminReqs.length} requests`;
+      $("adminRequestsList").innerHTML = adminReqs.map((doc) => {
+        const r = doc.data();
+        return `<div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg p-3">
+          <div>
+            <div class="font-bold text-white">${esc(r.email || r.uid)} <span class="text-purple-300">→ Org Admin</span></div>
+            <div class="text-slate-400 text-[11px]">Org: ${esc(r.orgName || r.orgId)} (${esc(r.orgId)})</div>
+          </div>
+          <div class="flex items-center space-x-2">
+            <button data-approve-admin-req="${doc.id}" data-org="${esc(r.orgId)}" data-uid="${esc(r.uid)}" class="approve-admin-btn px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Approve Admin</button>
+            <button data-clear-admin-req="${doc.id}" class="clear-admin-btn px-2.5 py-1 rounded bg-red-950/80 hover:bg-red-900 border border-red-700/60 text-red-200 font-bold">Clear</button>
+          </div>
+        </div>`;
+      }).join("") || "<div class='text-slate-500'>No org admin requests.</div>";
+
+      document.querySelectorAll(".approve-admin-btn").forEach((btn) => btn.addEventListener("click", async () => {
+        try {
+          await db.collection("organizations").doc(btn.dataset.org).set({ adminUids: firebase.firestore.FieldValue.arrayUnion(btn.dataset.uid), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+          await db.collection("admin_requests").doc(btn.dataset.approveAdminReq).delete();
+          notify("Approved Org Admin request.");
+          await loadDashboard();
+        } catch (e) { notify(e.message, true); }
+      }));
+      document.querySelectorAll(".clear-admin-btn").forEach((btn) => btn.addEventListener("click", async () => {
+        try { await db.collection("admin_requests").doc(btn.dataset.clearAdminReq).delete(); notify("Cleared admin request."); await loadDashboard(); } catch (e) { notify(e.message, true); }
+      }));
 
       $("adminStatus").textContent = `Signed in as ${auth.currentUser.email}`;
     }
+
+    $("savePricingBtn").addEventListener("click", async () => {
+      const free = Math.max(0, Number($("priceFreeInput").value || 0));
+      const single_team = Math.max(0, Number($("priceSingleInput").value || 0));
+      const organization = Math.max(0, Number($("priceOrgInput").value || 0));
+      try {
+        await db.collection("platform_config").doc("pricing").set({
+          free,
+          single_team,
+          organization,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        notify(`Updated pricing: Free ($${free}), Single Team ($${single_team}/yr), Organization ($${organization}/yr).`);
+        await loadDashboard();
+      } catch (e) { notify(e.message, true); }
+    });
 
     $("refreshBtn").addEventListener("click", loadDashboard);
     $("signOutBtn").addEventListener("click", async () => { await auth.signOut(); window.location.href = "./index.html"; });
