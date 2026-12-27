@@ -34,7 +34,7 @@
 
     @media print {
       html, body { display: block !important; width: auto !important; height: auto !important; overflow: visible !important; background: white !important; color: black !important; margin: 0 !important; padding: 0 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-      header, aside, #mainAppWorkspace, #sidebarBackdrop, #bottomToolBar, #floatingCanvasControls, #mobileInspectorSheet, #mobileRouteSheet, #mobileMenuModal, #newPlayModal, #saveAsModal, #saveFormationModal, #jsonImportModal, #aiBuildPlayModal, #renamePlayModal, #toastMessage, #activeToolHUD, #subToolbar, .no-print, #printModalControls, #fieldViewContainer, #armBandViewContainer, #coachingNotesDrawer { display: none !important; }
+      header, aside, #mainAppWorkspace, #sidebarBackdrop, #bottomToolBar, #floatingCanvasControls, #mobileInspectorSheet, #mobileRouteSheet, #mobileMenuModal, #newPlayModal, #saveAsModal, #saveFormationModal, #jsonImportModal, #aiBuildPlayModal, #upgradeAiModal, #renamePlayModal, #toastMessage, #activeToolHUD, #subToolbar, .no-print, #printModalControls, #fieldViewContainer, #armBandViewContainer, #coachingNotesDrawer { display: none !important; }
       #printModal { position: static !important; display: block !important; background: white !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; width: 100% !important; inset: auto !important; }
       #printModalContent { box-shadow: none !important; border: none !important; max-width: 100% !important; width: 100% !important; margin: 0 !important; padding: 0 !important; background: white !important; }
       #printPreviewArea { display: block !important; padding: 0 !important; margin: 0 !important; width: 100% !important; }
@@ -404,24 +404,19 @@
       </div>
     </div>
   </div>
-
-  <!-- MODAL: AI PLAY BUILDER POP-OUT -->
+  <!-- MODAL: AI PLAY BUILDER POP-OUT (NO API KEY INPUT) -->
   <div id="aiBuildPlayModal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 shadow-2xl space-y-3.5 max-h-[94vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
         <div class="flex items-center space-x-2">
           <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i>
-          <h3 class="text-base font-bold text-white font-chalk">AI PLAY BUILDER (GEMINI AI)</h3>
+          <h3 class="text-base font-bold text-white font-chalk">AI PLAY BUILDER</h3>
         </div>
         <button id="closeAiBuildPlayBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div>
         <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Describe the Play (Routes, Blocks, Motion, Read)</label>
         <textarea id="aiPlayDescInput" rows="3" placeholder="e.g. Trips Right, Z runs a 9-yd post, H runs a 5-yd out, Y runs a drag, RB blocks edge, QB hits H or Z..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500"></textarea>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Gemini API Key</label>
-        <input id="aiPlayGeminiKeyInput" type="password" placeholder="Paste Google AI Studio key..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500">
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <div>
@@ -437,6 +432,25 @@
       <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-800">
         <button id="generateAiPlayBtn" type="button" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition">1. Generate on Canvas</button>
         <button id="saveAiPlayBtn" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">2. Save to Playbook</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FREE TIER UPGRADE POP-OUT FOR AI -->
+  <div id="upgradeAiModal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+    <div class="bg-slate-900 border border-amber-500/60 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4 text-center">
+      <div class="w-12 h-12 mx-auto rounded-xl bg-amber-500/20 border border-amber-500/50 text-amber-400 flex items-center justify-center text-xl">
+        <i class="fa-solid fa-crown"></i>
+      </div>
+      <div>
+        <h3 class="text-lg font-bold text-white font-chalk">UPGRADE TO UNLOCK AI PLAY BUILDER</h3>
+        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+          AI Play Builder &amp; Cloud Auto-Save are included with <strong>Single Team ($20/yr)</strong> and <strong>Organization ($80/yr)</strong> plans.
+        </p>
+      </div>
+      <div class="flex justify-center gap-2 pt-1">
+        <button id="closeUpgradeAiModalBtn" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">Not Now</button>
+        <a href="../index.html#pricing-modal" target="_top" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Upgrade Plan →</a>
       </div>
     </div>
   </div>
@@ -554,6 +568,14 @@
       measurementId: "G-ZF8JKF26R1"
     };
     const APP_KEY = "playmaker";
+    const ADMIN_EMAIL = "menaghattas@gmail.com";
+
+    function normalizeTier(raw) {
+      const v = String(raw || "free").trim().toLowerCase();
+      if (v === "org" || v === "organization") return "organization";
+      if (v === "single_team" || v === "single-team" || v === "team") return "single_team";
+      return "free";
+    }
 
     if (!firebase.apps.length) firebase.initializeApp(SQUADOPEX_CONFIG);
     const fbAuth = firebase.auth();
@@ -568,7 +590,6 @@
     const STORAGE_KEY_PLAYS = `squadopex_pm_plays_${SCOPE_KEY}`;
     const STORAGE_KEY_FORMATIONS = `squadopex_pm_forms_${SCOPE_KEY}`;
     const STORAGE_KEY_ARMBAND = `squadopex_pm_armband_${SCOPE_KEY}`;
-    const STORAGE_KEY_GEMINI = `squadopex_pm_gemini_key`;
 
     function setTeamScopeBadge(name) {
       const badge = document.getElementById('teamScopeBadge');
@@ -581,10 +602,7 @@
     setTeamScopeBadge(activeTeamName || (activeTeamId ? 'Team' : 'Local Playbook'));
 
     async function resolveTeamDisplayName(orgData) {
-      if (urlParams.get('teamName')) {
-        setTeamScopeBadge(urlParams.get('teamName'));
-        return;
-      }
+      if (urlParams.get('teamName')) { setTeamScopeBadge(urlParams.get('teamName')); return; }
       if (activeOrgId && activeTeamId) {
         try {
           const teamSnap = await fbDb.collection('organizations').doc(activeOrgId).collection('teams').doc(activeTeamId).get();
@@ -610,14 +628,10 @@
     function getScopedDocRef() {
       if (!activeOrgId) return null;
       const orgRef = fbDb.collection('organizations').doc(activeOrgId);
-      return activeTeamId
-        ? orgRef.collection('teams').doc(activeTeamId).collection('apps').doc(APP_KEY)
-        : orgRef.collection('apps').doc(APP_KEY);
+      return activeTeamId ? orgRef.collection('teams').doc(activeTeamId).collection('apps').doc(APP_KEY) : orgRef.collection('apps').doc(APP_KEY);
     }
-
     function getOrgFallbackDocRef() {
-      if (!activeOrgId) return null;
-      return fbDb.collection('organizations').doc(activeOrgId).collection('apps').doc(APP_KEY);
+      return activeOrgId ? fbDb.collection('organizations').doc(activeOrgId).collection('apps').doc(APP_KEY) : null;
     }
 
     // FORMATIONS & DEFENSES
@@ -665,9 +679,7 @@
       ];
     }
 
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
-    }
+    function escapeHtml(str) { return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s])); }
     function loadCustomFormations() { try { const r = localStorage.getItem(STORAGE_KEY_FORMATIONS); return r ? JSON.parse(r) : {}; } catch (e) { return {}; } }
     function saveCustomFormations(d) { try { localStorage.setItem(STORAGE_KEY_FORMATIONS, JSON.stringify(d)); } catch (e) {} }
     function getFormationName(key) { if (!key) return 'Offense'; if (FORMATION_PRESETS[key]) return FORMATION_PRESETS[key].name; const c = loadCustomFormations(); return c[key]?.name || key.replace(/^(form_|custom_)/i, '').replace(/_/g, ' '); }
@@ -675,23 +687,14 @@
     function loadSavedPlays() { try { const r = localStorage.getItem(STORAGE_KEY_PLAYS); if (r) { const l = JSON.parse(r); if (Array.isArray(l) && l.length) return l; } } catch (e) {} const d = getDefaultPlays(); savePlaysToStorage(d); return d; }
     function savePlaysToStorage(list) { try { localStorage.setItem(STORAGE_KEY_PLAYS, JSON.stringify(list)); } catch (e) {} }
     function syncArmBandCards(a) {
-      const sA = (a[0] || Array(12).fill(null)).map(p => p ? { ...p } : null);
-      const sB = (a[2] || Array(12).fill(null)).map(p => p ? { ...p } : null);
+      const sA = (a[0] || Array(12).fill(null)).map(p => p ? { ...p } : null), sB = (a[2] || Array(12).fill(null)).map(p => p ? { ...p } : null);
       a[0]=sA; a[1]=sA.map(p=>p?{...p}:null); a[4]=sA.map(p=>p?{...p}:null); a[5]=sA.map(p=>p?{...p}:null);
       a[2]=sB; a[3]=sB.map(p=>p?{...p}:null); a[6]=sB.map(p=>p?{...p}:null); a[7]=sB.map(p=>p?{...p}:null);
     }
-    function loadArmBandSlots() {
-      try { const r = localStorage.getItem(STORAGE_KEY_ARMBAND); if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length === 8) return d; } } catch (e) {}
-      const e = Array(8).fill(null).map(() => Array(12).fill(null));
-      saveArmBandSlots(e); return e;
-    }
+    function loadArmBandSlots() { try { const r = localStorage.getItem(STORAGE_KEY_ARMBAND); if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length === 8) return d; } } catch (e) {} const e = Array(8).fill(null).map(() => Array(12).fill(null)); saveArmBandSlots(e); return e; }
     function saveArmBandSlots(d) { try { localStorage.setItem(STORAGE_KEY_ARMBAND, JSON.stringify(d)); } catch (e) {} }
     function packArmBandForFirestore(d) { return (Array.isArray(d) && d.length === 8 ? d : Array(8).fill(null).map(() => Array(12).fill(null))).map(c => ({ slots: (Array.isArray(c) ? c : Array(12).fill(null)).slice(0, 12) })); }
-    function unpackArmBandFromFirestore(data) {
-      if (data?.armbandCards?.length === 8) return data.armbandCards.map(c => Array.isArray(c?.slots) ? c.slots : Array(12).fill(null));
-      if (data?.armband?.length === 8) return data.armband;
-      return null;
-    }
+    function unpackArmBandFromFirestore(data) { if (data?.armbandCards?.length === 8) return data.armbandCards.map(c => Array.isArray(c?.slots) ? c.slots : Array(12).fill(null)); if (data?.armband?.length === 8) return data.armband; return null; }
 
     let players = [], activeTool = 'select', selectedPlayer = null, isDrawing = false, isDragging = false, dragOffset = { x: 0, y: 0 }, fieldTheme = 'turf', historyStack = [], currentDrawingPoints = [], cursorWorldPos = null, currentPlayType = 'run', currentPlayNotes = '';
     let viewTransform = { scale: 1.0, offsetX: 0, offsetY: 0 }, isPanningCamera = false, panStart = { x: 0, y: 0 }, initialPinchDist = null, initialPinchTransform = null;
@@ -716,14 +719,10 @@
       const exec = () => {
         setCloudSyncStatus('saving', 'Saving...');
         const payload = JSON.parse(JSON.stringify({
-          data: { version: '9.1', updatedAt: Date.now(), updatedBy: currentUser.email || currentUser.uid, sessionId: clientSessionId, plays: loadSavedPlays(), customFormations: loadCustomFormations(), armbandCards: packArmBandForFirestore(loadArmBandSlots()) },
-          updatedBy: currentUser.uid,
-          updatedBySession: clientSessionId,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          data: { version: '9.3', updatedAt: Date.now(), updatedBy: currentUser.email || currentUser.uid, sessionId: clientSessionId, plays: loadSavedPlays(), customFormations: loadCustomFormations(), armbandCards: packArmBandForFirestore(loadArmBandSlots()) },
+          updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }));
-        getScopedDocRef().set(payload, { merge: true })
-          .then(() => setCloudSyncStatus('synced', 'Team Synced'))
-          .catch(() => setCloudSyncStatus('local', 'Save Error'));
+        getScopedDocRef().set(payload, { merge: true }).then(() => setCloudSyncStatus('synced', 'Team Synced')).catch(() => setCloudSyncStatus('local', 'Save Error'));
       };
       clearTimeout(cloudSaveTimer);
       if (immediate) exec(); else cloudSaveTimer = setTimeout(exec, 400);
@@ -739,18 +738,18 @@
       fbAuth.onAuthStateChanged(async (user) => {
         currentUser = user;
         if (firestoreUnsubscribe) { firestoreUnsubscribe(); firestoreUnsubscribe = null; }
-        if (!user || !activeOrgId) { setCloudSyncStatus('local', 'Local Mode'); return; }
+        if (!user || !activeOrgId) { canSaveToCloud = false; setCloudSyncStatus('local', 'Local Mode'); return; }
         try {
+          const isAdmin = (user.email || '').toLowerCase() === ADMIN_EMAIL;
           const orgSnap = await fbDb.collection('organizations').doc(activeOrgId).get();
           const orgData = orgSnap.data() || {};
           await resolveTeamDisplayName(orgData);
-          const tier = (orgData.tier || 'free').toLowerCase();
-          canSaveToCloud = tier === 'single_team' || tier === 'organization';
+          const tier = normalizeTier(orgData.tier);
+          canSaveToCloud = isAdmin || tier === 'single_team' || tier === 'organization';
           activeListenerScope = SCOPE_KEY;
           setCloudSyncStatus(canSaveToCloud ? 'synced' : 'local', canSaveToCloud ? 'Team Synced' : 'Free Tier (Local)');
 
-          const primaryRef = getScopedDocRef();
-          const snap0 = await primaryRef.get();
+          const primaryRef = getScopedDocRef(), snap0 = await primaryRef.get();
           if (!snap0.exists && activeTeamId) {
             const fb = await getOrgFallbackDocRef().get();
             if (fb.exists && fb.data()?.data?.plays?.length) {
@@ -762,7 +761,6 @@
               loadPlayIntoEditor(fd.plays[0], true);
             }
           }
-
           firestoreUnsubscribe = primaryRef.onSnapshot((docSnap) => {
             if (activeListenerScope !== SCOPE_KEY || !docSnap.exists || isDragging || isDrawing) return;
             const wrap = docSnap.data();
@@ -772,19 +770,13 @@
             if (d.customFormations) saveCustomFormations(d.customFormations);
             const ab = unpackArmBandFromFirestore(d); if (ab) saveArmBandSlots(ab);
             populateFormationDropdowns(); renderCustomFormations(); refreshSavedPlaysList(); setupArmBandEditor();
-            if (Array.isArray(d.plays) && d.plays.length) {
-              loadPlayIntoEditor(d.plays.find(p => p.id === currentPlayId) || d.plays[0], true);
-            }
+            if (Array.isArray(d.plays) && d.plays.length) loadPlayIntoEditor(d.plays.find(p => p.id === currentPlayId) || d.plays[0], true);
           });
-        } catch (err) {
-          setCloudSyncStatus('local', 'Offline Mode');
-        }
+        } catch (err) { setCloudSyncStatus('local', 'Offline Mode'); }
       });
     }
 
-    // =========================================================================
     // CORE CANVAS & RENDERING
-    // =========================================================================
     function getFieldMetrics(h) { const pxPerYard = Math.max(8.0, Math.min(16.5, h / 31.2)); return { pxPerYard, losY: Math.round(h - 10.5 * pxPerYard) }; }
     function getFieldCenter() { return { x: Math.round(canvas.width / 2), y: getFieldMetrics(canvas.height).losY }; }
     function resizeCanvas() {
@@ -812,426 +804,137 @@
     function drawField(rCtx, w, h, theme) {
       const { pxPerYard, losY } = getFieldMetrics(h);
       if (theme === 'ink_saver') {
-        rCtx.fillStyle = '#ffffff';
-        rCtx.fillRect(-1600, -1200, w + 3200, h + 2400);
-        for (let y = -25; y <= 10; y += 5) {
-          const yy = losY + y * pxPerYard;
-          rCtx.strokeStyle = y === 0 ? '#0284c7' : y === -10 ? '#d97706' : '#cbd5e1';
-          rCtx.lineWidth = y === 0 ? 3.5 : 1.5;
-          rCtx.beginPath(); rCtx.moveTo(-1600, yy); rCtx.lineTo(w + 1600, yy); rCtx.stroke();
-        }
+        rCtx.fillStyle = '#ffffff'; rCtx.fillRect(-1600, -1200, w + 3200, h + 2400);
+        for (let y = -25; y <= 10; y += 5) { const yy = losY + y * pxPerYard; rCtx.strokeStyle = y === 0 ? '#0284c7' : y === -10 ? '#d97706' : '#cbd5e1'; rCtx.lineWidth = y === 0 ? 3.5 : 1.5; rCtx.beginPath(); rCtx.moveTo(-1600, yy); rCtx.lineTo(w + 1600, yy); rCtx.stroke(); }
         return;
       }
-      rCtx.fillStyle = theme === 'chalkboard' ? '#0f172a' : '#14532d';
-      rCtx.fillRect(-1600, -1200, w + 3200, h + 2400);
-      if (theme !== 'chalkboard') {
-        for (let y = -25; y < 15; y += 5) {
-          rCtx.fillStyle = Math.abs(y / 5) % 2 === 0 ? '#15803d' : '#166534';
-          rCtx.fillRect(-1600, losY + y * pxPerYard, w + 3200, 5 * pxPerYard);
-        }
-      }
-      for (let y = -25; y <= 10; y += 5) {
-        const yy = losY + y * pxPerYard;
-        rCtx.strokeStyle = y === 0 ? '#38bdf8' : y === -10 ? '#facc15' : (theme === 'chalkboard' ? 'rgba(226,232,240,0.35)' : 'rgba(255,255,255,0.45)');
-        rCtx.lineWidth = y === 0 ? 3.5 : 1.5;
-        rCtx.beginPath(); rCtx.moveTo(-1600, yy); rCtx.lineTo(w + 1600, yy); rCtx.stroke();
-      }
+      rCtx.fillStyle = theme === 'chalkboard' ? '#0f172a' : '#14532d'; rCtx.fillRect(-1600, -1200, w + 3200, h + 2400);
+      if (theme !== 'chalkboard') { for (let y = -25; y < 15; y += 5) { rCtx.fillStyle = Math.abs(y / 5) % 2 === 0 ? '#15803d' : '#166534'; rCtx.fillRect(-1600, losY + y * pxPerYard, w + 3200, 5 * pxPerYard); } }
+      for (let y = -25; y <= 10; y += 5) { const yy = losY + y * pxPerYard; rCtx.strokeStyle = y === 0 ? '#38bdf8' : y === -10 ? '#facc15' : (theme === 'chalkboard' ? 'rgba(226,232,240,0.35)' : 'rgba(255,255,255,0.45)'); rCtx.lineWidth = y === 0 ? 3.5 : 1.5; rCtx.beginPath(); rCtx.moveTo(-1600, yy); rCtx.lineTo(w + 1600, yy); rCtx.stroke(); }
     }
 
     function drawRoute(rCtx, route, theme = fieldTheme) {
       if (!route?.points || route.points.length < 2) return;
-      const pts = route.points;
-      rCtx.save();
-      rCtx.beginPath();
-      rCtx.moveTo(pts[0].x, pts[0].y);
+      const pts = route.points; rCtx.save(); rCtx.beginPath(); rCtx.moveTo(pts[0].x, pts[0].y);
       for (let i = 1; i < pts.length; i++) rCtx.lineTo(pts[i].x, pts[i].y);
       const isInk = theme === 'ink_saver';
-      const stroke =
-        route.type === 'block' || route.type === 'motion_block' ? (isInk ? '#0369a1' : '#38bdf8') :
-        route.type === 'carrier' ? (isInk ? '#b45309' : '#facc15') :
-        route.type?.startsWith('motion') ? (isInk ? '#9333ea' : '#c084fc') :
-        route.type === 'rush' ? '#dc2626' :
-        route.type === 'zone' ? (isInk ? '#0891b2' : '#22d3ee') :
-        (isInk ? '#ea580c' : '#fb923c');
-      rCtx.strokeStyle = stroke;
-      rCtx.lineWidth = 3.5;
-      rCtx.lineCap = 'round';
-      rCtx.lineJoin = 'round';
+      const stroke = route.type === 'block' || route.type === 'motion_block' ? (isInk ? '#0369a1' : '#38bdf8') : route.type === 'carrier' ? (isInk ? '#b45309' : '#facc15') : route.type?.startsWith('motion') ? (isInk ? '#9333ea' : '#c084fc') : route.type === 'rush' ? '#dc2626' : route.type === 'zone' ? (isInk ? '#0891b2' : '#22d3ee') : (isInk ? '#ea580c' : '#fb923c');
+      rCtx.strokeStyle = stroke; rCtx.lineWidth = 3.5; rCtx.lineCap = 'round'; rCtx.lineJoin = 'round';
       if (route.type === 'motion' || route.type === 'zone' || route.type?.startsWith('motion_')) rCtx.setLineDash([7, 5]);
-      rCtx.stroke();
-      rCtx.setLineDash([]);
-
+      rCtx.stroke(); rCtx.setLineDash([]);
       const l = pts[pts.length - 1], pr = pts[pts.length - 2], ang = Math.atan2(l.y - pr.y, l.x - pr.x);
-      if (route.cap === 'tbar' || route.type === 'block' || route.type === 'motion_block') {
-        rCtx.strokeStyle = stroke;
-        rCtx.lineWidth = 4;
-        rCtx.beginPath();
-        rCtx.moveTo(l.x + 12 * Math.cos(ang + Math.PI / 2), l.y + 12 * Math.sin(ang + Math.PI / 2));
-        rCtx.lineTo(l.x + 12 * Math.cos(ang - Math.PI / 2), l.y + 12 * Math.sin(ang - Math.PI / 2));
-        rCtx.stroke();
-      } else if (route.cap === 'ball' || route.type === 'carrier' || route.type === 'motion_run') {
-        rCtx.fillStyle = '#b45309';
-        rCtx.strokeStyle = '#ffffff';
-        rCtx.lineWidth = 1.5;
-        rCtx.beginPath();
-        rCtx.ellipse(l.x, l.y, 9, 5.5, -Math.PI / 4, 0, Math.PI * 2);
-        rCtx.fill();
-        rCtx.stroke();
-      } else if (route.type === 'zone') {
-        rCtx.fillStyle = isInk ? 'rgba(8,145,178,0.18)' : 'rgba(34,211,238,0.22)';
-        rCtx.strokeStyle = stroke;
-        rCtx.lineWidth = 2;
-        rCtx.beginPath();
-        rCtx.ellipse(l.x, l.y, 34, 22, 0, 0, Math.PI * 2);
-        rCtx.fill();
-        rCtx.stroke();
-      } else {
-        rCtx.fillStyle = stroke;
-        rCtx.beginPath();
-        rCtx.moveTo(l.x, l.y);
-        rCtx.lineTo(l.x - 13 * Math.cos(ang - Math.PI / 6), l.y - 13 * Math.sin(ang - Math.PI / 6));
-        rCtx.lineTo(l.x - 13 * Math.cos(ang + Math.PI / 6), l.y - 13 * Math.sin(ang + Math.PI / 6));
-        rCtx.closePath();
-        rCtx.fill();
-      }
+      if (route.cap === 'tbar' || route.type === 'block' || route.type === 'motion_block') { rCtx.strokeStyle = stroke; rCtx.lineWidth = 4; rCtx.beginPath(); rCtx.moveTo(l.x + 12 * Math.cos(ang + Math.PI / 2), l.y + 12 * Math.sin(ang + Math.PI / 2)); rCtx.lineTo(l.x + 12 * Math.cos(ang - Math.PI / 2), l.y + 12 * Math.sin(ang - Math.PI / 2)); rCtx.stroke(); }
+      else if (route.cap === 'ball' || route.type === 'carrier' || route.type === 'motion_run') { rCtx.fillStyle = '#b45309'; rCtx.strokeStyle = '#ffffff'; rCtx.lineWidth = 1.5; rCtx.beginPath(); rCtx.ellipse(l.x, l.y, 9, 5.5, -Math.PI / 4, 0, Math.PI * 2); rCtx.fill(); rCtx.stroke(); }
+      else if (route.type === 'zone') { rCtx.fillStyle = isInk ? 'rgba(8,145,178,0.18)' : 'rgba(34,211,238,0.22)'; rCtx.strokeStyle = stroke; rCtx.lineWidth = 2; rCtx.beginPath(); rCtx.ellipse(l.x, l.y, 34, 22, 0, 0, Math.PI * 2); rCtx.fill(); rCtx.stroke(); }
+      else { rCtx.fillStyle = stroke; rCtx.beginPath(); rCtx.moveTo(l.x, l.y); rCtx.lineTo(l.x - 13 * Math.cos(ang - Math.PI / 6), l.y - 13 * Math.sin(ang - Math.PI / 6)); rCtx.lineTo(l.x - 13 * Math.cos(ang + Math.PI / 6), l.y - 13 * Math.sin(ang + Math.PI / 6)); rCtx.closePath(); rCtx.fill(); }
       rCtx.restore();
     }
 
     function drawPlayer(rCtx, p, ov = null, theme = fieldTheme, showSelection = true) {
-      const x = ov ? ov.x : p.x, y = ov ? ov.y : p.y;
-      rCtx.save();
-      if (showSelection && selectedPlayer?.id === p.id) {
-        rCtx.beginPath(); rCtx.arc(x, y, 18, 0, Math.PI * 2);
-        rCtx.strokeStyle = '#38bdf8'; rCtx.lineWidth = 2.5; rCtx.stroke();
-      }
+      const x = ov ? ov.x : p.x, y = ov ? ov.y : p.y; rCtx.save();
+      if (showSelection && selectedPlayer?.id === p.id) { rCtx.beginPath(); rCtx.arc(x, y, 18, 0, Math.PI * 2); rCtx.strokeStyle = '#38bdf8'; rCtx.lineWidth = 2.5; rCtx.stroke(); }
       rCtx.beginPath(); rCtx.arc(x, y, 13, 0, Math.PI * 2);
-      if (theme === 'ink_saver') {
-        rCtx.fillStyle = p.type === 'offense' ? (p.isLine ? '#0f172a' : '#047857') : '#b91c1c';
-        rCtx.fill();
-        rCtx.strokeStyle = '#ffffff';
-      } else {
-        rCtx.fillStyle = p.type === 'offense' ? (p.isLine ? '#0369a1' : '#059669') : '#dc2626';
-        rCtx.fill();
-        rCtx.strokeStyle = '#ffffff';
-      }
-      rCtx.lineWidth = 2; rCtx.stroke();
-      rCtx.fillStyle = '#ffffff';
-      rCtx.font = "bold 10px 'Oswald',sans-serif";
-      rCtx.textAlign = 'center'; rCtx.textBaseline = 'middle';
-      rCtx.fillText(p.label || p.role, x, y);
+      rCtx.fillStyle = theme === 'ink_saver' ? (p.type === 'offense' ? (p.isLine ? '#0f172a' : '#047857') : '#b91c1c') : (p.type === 'offense' ? (p.isLine ? '#0369a1' : '#059669') : '#dc2626');
+      rCtx.fill(); rCtx.strokeStyle = '#ffffff'; rCtx.lineWidth = 2; rCtx.stroke();
+      rCtx.fillStyle = '#ffffff'; rCtx.font = "bold 10px 'Oswald',sans-serif"; rCtx.textAlign = 'center'; rCtx.textBaseline = 'middle'; rCtx.fillText(p.label || p.role, x, y);
       rCtx.restore();
     }
 
     function getSimulatedPos(player, progress) {
       if (!player.route?.points || player.route.points.length < 2 || progress <= 0) return { x: player.x, y: player.y };
-      const pts = player.route.points;
-      let totalLen = 0;
-      const segs = [];
-      for (let i = 1; i < pts.length; i++) {
-        const len = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
-        segs.push({ a: pts[i - 1], b: pts[i], len });
-        totalLen += len;
-      }
+      const pts = player.route.points; let totalLen = 0; const segs = [];
+      for (let i = 1; i < pts.length; i++) { const len = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); segs.push({ a: pts[i - 1], b: pts[i], len }); totalLen += len; }
       if (totalLen <= 0.01) return { x: player.x, y: player.y };
-      const targetDist = Math.min(1, Math.max(0, progress)) * totalLen;
-      let acc = 0;
-      for (const s of segs) {
-        if (acc + s.len >= targetDist) {
-          const t = s.len > 0 ? (targetDist - acc) / s.len : 0;
-          return { x: s.a.x + (s.b.x - s.a.x) * t, y: s.a.y + (s.b.y - s.a.y) * t };
-        }
-        acc += s.len;
-      }
-      const last = pts[pts.length - 1];
-      return { x: last.x, y: last.y };
+      const targetDist = Math.min(1, Math.max(0, progress)) * totalLen; let acc = 0;
+      for (const s of segs) { if (acc + s.len >= targetDist) { const t = s.len > 0 ? (targetDist - acc) / s.len : 0; return { x: s.a.x + (s.b.x - s.a.x) * t, y: s.a.y + (s.b.y - s.a.y) * t }; } acc += s.len; }
+      const last = pts[pts.length - 1]; return { x: last.x, y: last.y };
     }
 
     function render() {
       if (!canvas.width || !canvas.height) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.save();
-      ctx.translate(viewTransform.offsetX, viewTransform.offsetY);
-      ctx.scale(viewTransform.scale, viewTransform.scale);
+      ctx.save(); ctx.translate(viewTransform.offsetX, viewTransform.offsetY); ctx.scale(viewTransform.scale, viewTransform.scale);
       drawField(ctx, canvas.width, canvas.height, fieldTheme);
       players.forEach(p => drawRoute(ctx, p.route, fieldTheme));
-      if (isDrawing && currentDrawingPoints.length && selectedPlayer) {
-        const pts = cursorWorldPos ? [...currentDrawingPoints, cursorWorldPos] : currentDrawingPoints;
-        drawRoute(ctx, { type: activeTool, points: pts }, fieldTheme);
-      }
-      players.forEach(p => {
-        const ov = (isSimulating || simProgress > 0) ? getSimulatedPos(p, simProgress) : null;
-        drawPlayer(ctx, p, ov, fieldTheme, !isSimulating);
-      });
+      if (isDrawing && currentDrawingPoints.length && selectedPlayer) { const pts = cursorWorldPos ? [...currentDrawingPoints, cursorWorldPos] : currentDrawingPoints; drawRoute(ctx, { type: activeTool, points: pts }, fieldTheme); }
+      players.forEach(p => drawPlayer(ctx, p, (isSimulating || simProgress > 0) ? getSimulatedPos(p, simProgress) : null, fieldTheme, !isSimulating));
       ctx.restore();
     }
 
-    // =========================================================================
-    // SIMULATION (RUN PLAY & RESET PLAY)
-    // =========================================================================
+    // SIMULATION, TOOLBAR, THEME, ZOOM, NOTES & INSPECTOR
     function updateRunPlayButtonsUI() {
-      const btn = document.getElementById('runPlayBtn');
-      const mobBtn = document.getElementById('mobileRunPlayBtn');
-      if (btn) {
-        btn.innerHTML = isSimulating
-          ? '<i class="fa-solid fa-stop text-[10px]"></i><span class="hidden sm:inline">Stop</span>'
-          : '<i class="fa-solid fa-play text-[10px]"></i><span class="hidden sm:inline">Run Play</span>';
-        btn.className = isSimulating
-          ? 'px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center space-x-1 transition'
-          : 'px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center space-x-1 transition';
-      }
-      if (mobBtn) {
-        mobBtn.innerHTML = isSimulating
-          ? '<i class="fa-solid fa-stop text-sm mb-0.5 text-red-400"></i><span class="text-[9px] font-bold text-red-400">Stop</span>'
-          : '<i class="fa-solid fa-play text-sm mb-0.5"></i><span class="text-[9px] font-bold">Run</span>';
-      }
+      const btn = document.getElementById('runPlayBtn'), mobBtn = document.getElementById('mobileRunPlayBtn');
+      if (btn) { btn.innerHTML = isSimulating ? '<i class="fa-solid fa-stop text-[10px]"></i><span class="hidden sm:inline">Stop</span>' : '<i class="fa-solid fa-play text-[10px]"></i><span class="hidden sm:inline">Run Play</span>'; btn.className = isSimulating ? 'px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-bold flex items-center space-x-1 transition' : 'px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center space-x-1 transition'; }
+      if (mobBtn) mobBtn.innerHTML = isSimulating ? '<i class="fa-solid fa-stop text-sm mb-0.5 text-red-400"></i><span class="text-[9px] font-bold text-red-400">Stop</span>' : '<i class="fa-solid fa-play text-sm mb-0.5"></i><span class="text-[9px] font-bold">Run</span>';
     }
-
-    function stopSimulation(resetToStart = false) {
-      isSimulating = false;
-      if (simAnimFrame) { cancelAnimationFrame(simAnimFrame); simAnimFrame = null; }
-      if (resetToStart) simProgress = 0;
-      updateRunPlayButtonsUI();
-      render();
-    }
-
+    function stopSimulation(resetToStart = false) { isSimulating = false; if (simAnimFrame) { cancelAnimationFrame(simAnimFrame); simAnimFrame = null; } if (resetToStart) simProgress = 0; updateRunPlayButtonsUI(); render(); }
     function startSimulation() {
       if (isDrawing) finishDrawingRoute();
       if (isSimulating) { stopSimulation(false); return; }
-      const hasAnyRoute = players.some(p => p.route?.points?.length >= 2);
-      if (!hasAnyRoute) { showToast('Draw at least one route or block to run the play.'); return; }
-      isSimulating = true;
-      simProgress = 0;
-      simStartTime = performance.now();
-      updateRunPlayButtonsUI();
-      const durationMs = 2400;
-      const step = (now) => {
-        if (!isSimulating) return;
-        simProgress = Math.min(1, (now - simStartTime) / durationMs);
-        render();
-        if (simProgress < 1) {
-          simAnimFrame = requestAnimationFrame(step);
-        } else {
-          isSimulating = false;
-          simAnimFrame = null;
-          updateRunPlayButtonsUI();
-        }
-      };
+      if (!players.some(p => p.route?.points?.length >= 2)) { showToast('Draw at least one route or block to run the play.'); return; }
+      isSimulating = true; simProgress = 0; simStartTime = performance.now(); updateRunPlayButtonsUI();
+      const step = (now) => { if (!isSimulating) return; simProgress = Math.min(1, (now - simStartTime) / 2400); render(); if (simProgress < 1) simAnimFrame = requestAnimationFrame(step); else { isSimulating = false; simAnimFrame = null; updateRunPlayButtonsUI(); } };
       simAnimFrame = requestAnimationFrame(step);
     }
 
-    // =========================================================================
-    // TOOLBAR, THEME, ZOOM, NOTES & INSPECTOR
-    // =========================================================================
-    const TOOL_LABELS = {
-      select: 'Move & Select', route: 'Pass Route', block: 'Block', carrier: 'Ball Carrier',
-      motion: 'Motion', motion_run: 'Motion Run', motion_route: 'Motion Route',
-      motion_block: 'Motion Block', rush: 'Blitz / Rush', zone: 'Zone Coverage', erase: 'Erase Route'
-    };
-
+    const TOOL_LABELS = { select: 'Move & Select', route: 'Pass Route', block: 'Block', carrier: 'Ball Carrier', motion: 'Motion', motion_run: 'Motion Run', motion_route: 'Motion Route', motion_block: 'Motion Block', rush: 'Blitz / Rush', zone: 'Zone Coverage', erase: 'Erase Route' };
     function setActiveTool(tool) {
       if (isDrawing) cancelDrawingRoute();
       activeTool = tool || 'select';
       document.querySelectorAll('.tool-btn').forEach(btn => {
-        const isActive = btn.dataset.tool === activeTool;
-        btn.classList.toggle('bg-emerald-600', isActive);
-        btn.classList.toggle('text-white', isActive);
-        btn.classList.toggle('shadow', isActive);
-        btn.classList.toggle('border-emerald-500', isActive);
-        btn.classList.toggle('bg-slate-800', !isActive);
-        btn.classList.toggle('text-slate-300', !isActive);
-        btn.classList.toggle('border-slate-700', !isActive);
-        btn.classList.toggle('hover:bg-slate-700', !isActive);
+        const a = btn.dataset.tool === activeTool;
+        btn.classList.toggle('bg-emerald-600', a); btn.classList.toggle('text-white', a); btn.classList.toggle('shadow', a); btn.classList.toggle('border-emerald-500', a);
+        btn.classList.toggle('bg-slate-800', !a); btn.classList.toggle('text-slate-300', !a); btn.classList.toggle('border-slate-700', !a); btn.classList.toggle('hover:bg-slate-700', !a);
       });
-      document.querySelectorAll('.mobile-tool-btn').forEach(btn => {
-        const isActive = btn.dataset.tool === activeTool;
-        btn.classList.toggle('text-emerald-400', isActive);
-        btn.classList.toggle('text-slate-400', !isActive);
-      });
+      document.querySelectorAll('.mobile-tool-btn').forEach(btn => { const a = btn.dataset.tool === activeTool; btn.classList.toggle('text-emerald-400', a); btn.classList.toggle('text-slate-400', !a); });
       canvas.style.cursor = activeTool === 'select' ? 'grab' : activeTool === 'erase' ? 'cell' : 'crosshair';
       updateHUDStatus();
     }
-
     function setFieldTheme(theme) {
       fieldTheme = theme === 'chalkboard' ? 'chalkboard' : 'turf';
-      const turfBtn = document.getElementById('themeTurfBtn');
-      const chalkBtn = document.getElementById('themeChalkboardBtn');
-      if (turfBtn && chalkBtn) {
-        const isTurf = fieldTheme === 'turf';
-        turfBtn.className = isTurf ? 'px-2 py-1 rounded font-bold bg-emerald-700 text-white text-[11px] transition' : 'px-2 py-1 rounded font-bold text-slate-400 hover:text-white text-[11px] transition';
-        chalkBtn.className = !isTurf ? 'px-2 py-1 rounded font-bold bg-slate-700 text-white text-[11px] transition' : 'px-2 py-1 rounded font-bold text-slate-400 hover:text-white text-[11px] transition';
-      }
+      const turfBtn = document.getElementById('themeTurfBtn'), chalkBtn = document.getElementById('themeChalkboardBtn');
+      if (turfBtn && chalkBtn) { const t = fieldTheme === 'turf'; turfBtn.className = t ? 'px-2 py-1 rounded font-bold bg-emerald-700 text-white text-[11px] transition' : 'px-2 py-1 rounded font-bold text-slate-400 hover:text-white text-[11px] transition'; chalkBtn.className = !t ? 'px-2 py-1 rounded font-bold bg-slate-700 text-white text-[11px] transition' : 'px-2 py-1 rounded font-bold text-slate-400 hover:text-white text-[11px] transition'; }
       render();
     }
-
-    function updateZoomBadge() {
-      const el = document.getElementById('zoomPercentBadge');
-      if (el) el.textContent = `${Math.round(viewTransform.scale * 100)}%`;
-    }
-
-    function zoomCanvas(factor) {
-      const oldScale = viewTransform.scale;
-      const newScale = Math.max(0.5, Math.min(2.5, oldScale * factor));
-      const cx = canvas.width / 2, cy = canvas.height / 2;
-      viewTransform.offsetX = cx - (cx - viewTransform.offsetX) * (newScale / oldScale);
-      viewTransform.offsetY = cy - (cy - viewTransform.offsetY) * (newScale / oldScale);
-      viewTransform.scale = newScale;
-      updateZoomBadge();
-      render();
-    }
-
-    function resetZoom() {
-      viewTransform = { scale: 1.0, offsetX: 0, offsetY: 0 };
-      updateZoomBadge();
-      render();
-    }
-
+    function updateZoomBadge() { const el = document.getElementById('zoomPercentBadge'); if (el) el.textContent = `${Math.round(viewTransform.scale * 100)}%`; }
+    function zoomCanvas(factor) { const oldScale = viewTransform.scale, newScale = Math.max(0.5, Math.min(2.5, oldScale * factor)), cx = canvas.width / 2, cy = canvas.height / 2; viewTransform.offsetX = cx - (cx - viewTransform.offsetX) * (newScale / oldScale); viewTransform.offsetY = cy - (cy - viewTransform.offsetY) * (newScale / oldScale); viewTransform.scale = newScale; updateZoomBadge(); render(); }
+    function resetZoom() { viewTransform = { scale: 1.0, offsetX: 0, offsetY: 0 }; updateZoomBadge(); render(); }
     function saveHistory() { if (historyStack.length > 25) historyStack.shift(); historyStack.push(JSON.stringify(players)); }
     function showToast(msg) { const t = document.getElementById('toastMessage'); if (!t) return; t.textContent = msg; t.classList.remove('opacity-0'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.add('opacity-0'), 2200); }
     function updatePlayTypeUI() { const s = document.getElementById('activePlayTypeSelect'); if (s) s.value = currentPlayType; }
-    function updateNotesIndicators() {
-      const h = currentPlayNotes.length > 0;
-      document.getElementById('notesIndicatorDot')?.classList.toggle('hidden', !h);
-      document.getElementById('mobileNotesIndicatorDot')?.classList.toggle('hidden', !h);
-      const cnt = document.getElementById('notesCharCounter');
-      if (cnt) cnt.textContent = `${(document.getElementById('playNotesTextarea')?.value || '').length} characters`;
-    }
+    function updateNotesIndicators() { const h = currentPlayNotes.length > 0; document.getElementById('notesIndicatorDot')?.classList.toggle('hidden', !h); document.getElementById('mobileNotesIndicatorDot')?.classList.toggle('hidden', !h); const cnt = document.getElementById('notesCharCounter'); if (cnt) cnt.textContent = `${(document.getElementById('playNotesTextarea')?.value || '').length} characters`; }
     function setPlayNotes(t) { currentPlayNotes = (t || '').trim(); const ta = document.getElementById('playNotesTextarea'); if (ta) ta.value = currentPlayNotes; updateNotesIndicators(); }
-
-    function updateInspector() {
-      const s = document.getElementById('mobileInspectorSheet'); if (!s) return;
-      if (!selectedPlayer) { s.classList.add('hidden'); return; }
-      document.getElementById('inspRoleTag').textContent = selectedPlayer.label;
-      document.getElementById('inspRoleInput').value = selectedPlayer.label;
-      document.getElementById('inspTeamLabel').textContent = selectedPlayer.type === 'defense' ? 'Defense' : 'Offense';
-      document.getElementById('quickRoutePlayerBadge').textContent = selectedPlayer.label;
-      s.classList.remove('hidden');
-    }
-
-    function updateHUDStatus() {
-      const h = document.getElementById('activeToolHUDText'), f = document.getElementById('hudFinishRouteBtn');
-      if (f) f.classList.toggle('hidden', !isDrawing);
-      if (h) h.textContent = isDrawing ? 'Click to add cut • Click FINISH / R-Click • Esc to cancel' : `Mode: ${TOOL_LABELS[activeTool] || activeTool.toUpperCase()}`;
-    }
-
+    function updateInspector() { const s = document.getElementById('mobileInspectorSheet'); if (!s) return; if (!selectedPlayer) { s.classList.add('hidden'); return; } document.getElementById('inspRoleTag').textContent = selectedPlayer.label; document.getElementById('inspRoleInput').value = selectedPlayer.label; document.getElementById('inspTeamLabel').textContent = selectedPlayer.type === 'defense' ? 'Defense' : 'Offense'; document.getElementById('quickRoutePlayerBadge').textContent = selectedPlayer.label; s.classList.remove('hidden'); }
+    function updateHUDStatus() { const h = document.getElementById('activeToolHUDText'), f = document.getElementById('hudFinishRouteBtn'); if (f) f.classList.toggle('hidden', !isDrawing); if (h) h.textContent = isDrawing ? 'Click to add cut • Click FINISH / R-Click • Esc to cancel' : `Mode: ${TOOL_LABELS[activeTool] || activeTool.toUpperCase()}`; }
     function findClosestPlayer(pos) { let c = null, m = 32; players.forEach(p => { const d = Math.hypot(p.x - pos.x, p.y - pos.y); if (d < m) { m = d; c = p; } }); return c; }
+    function finishDrawingRoute() { if (isDrawing && selectedPlayer && currentDrawingPoints.length >= 2) { saveHistory(); const cap = (activeTool === 'block' || activeTool === 'motion_block') ? 'tbar' : (activeTool === 'carrier' || activeTool === 'motion_run') ? 'ball' : 'arrow'; selectedPlayer.route = { type: activeTool, cap, points: [...currentDrawingPoints] }; scheduleAutoSave(false); } isDrawing = false; currentDrawingPoints = []; cursorWorldPos = null; updateHUDStatus(); render(); }
+    function cancelDrawingRoute() { isDrawing = false; currentDrawingPoints = []; cursorWorldPos = null; updateHUDStatus(); render(); }
 
-    function finishDrawingRoute() {
-      if (isDrawing && selectedPlayer && currentDrawingPoints.length >= 2) {
-        saveHistory();
-        const cap = (activeTool === 'block' || activeTool === 'motion_block') ? 'tbar' : (activeTool === 'carrier' || activeTool === 'motion_run') ? 'ball' : 'arrow';
-        selectedPlayer.route = { type: activeTool, cap, points: [...currentDrawingPoints] };
-        scheduleAutoSave(false);
-      }
-      isDrawing = false; currentDrawingPoints = []; cursorWorldPos = null; updateHUDStatus(); render();
-    }
-
-    function cancelDrawingRoute() {
-      isDrawing = false; currentDrawingPoints = []; cursorWorldPos = null; updateHUDStatus(); render();
-    }
-
-    // Canvas Mouse Events
+    // CANVAS MOUSE, TOUCH & KEYBOARD EVENTS
     canvas.addEventListener('mousedown', (e) => {
       if (isSimulating || simProgress > 0) stopSimulation(true);
       if (e.button === 2) { e.preventDefault(); finishDrawingRoute(); return; }
       const pos = getCanvasCoords(e), hit = findClosestPlayer(pos);
       if (activeTool === 'erase' && hit) { saveHistory(); hit.route = null; scheduleAutoSave(false); render(); return; }
-      if (activeTool === 'select') {
-        selectedPlayer = hit || null; updateInspector();
-        if (hit) {
-          saveHistory(); isDragging = true; didDragPlayer = false;
-          dragOffset = { x: hit.x - pos.x, y: hit.y - pos.y };
-        } else {
-          isPanningCamera = true; panStart = { x: pos.canvasX - viewTransform.offsetX, y: pos.canvasY - viewTransform.offsetY };
-        }
-        render(); return;
-      }
-      if (!isDrawing && hit) {
-        selectedPlayer = hit; updateInspector();
-        isDrawing = true; currentDrawingPoints = [{ x: hit.x, y: hit.y }];
-        updateHUDStatus();
-      } else if (isDrawing) {
-        currentDrawingPoints.push({ x: pos.x, y: pos.y });
-      }
+      if (activeTool === 'select') { selectedPlayer = hit || null; updateInspector(); if (hit) { saveHistory(); isDragging = true; didDragPlayer = false; dragOffset = { x: hit.x - pos.x, y: hit.y - pos.y }; } else { isPanningCamera = true; panStart = { x: pos.canvasX - viewTransform.offsetX, y: pos.canvasY - viewTransform.offsetY }; } render(); return; }
+      if (!isDrawing && hit) { selectedPlayer = hit; updateInspector(); isDrawing = true; currentDrawingPoints = [{ x: hit.x, y: hit.y }]; updateHUDStatus(); }
+      else if (isDrawing) currentDrawingPoints.push({ x: pos.x, y: pos.y });
       render();
     });
     canvas.addEventListener('dblclick', (e) => { if (isDrawing) { e.preventDefault(); finishDrawingRoute(); } });
     canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); finishDrawingRoute(); });
-    canvas.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      zoomCanvas(e.deltaY < 0 ? 1.1 : 0.9);
-    }, { passive: false });
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomCanvas(e.deltaY < 0 ? 1.1 : 0.9); }, { passive: false });
+    window.addEventListener('mousemove', (e) => { const pos = getCanvasCoords(e); if (isPanningCamera) { viewTransform.offsetX = pos.canvasX - panStart.x; viewTransform.offsetY = pos.canvasY - panStart.y; render(); } else if (isDragging && selectedPlayer) { const dx = (pos.x + dragOffset.x) - selectedPlayer.x, dy = (pos.y + dragOffset.y) - selectedPlayer.y; selectedPlayer.x += dx; selectedPlayer.y += dy; selectedPlayer.route?.points?.forEach(pt => { pt.x += dx; pt.y += dy; }); didDragPlayer = true; render(); } else if (isDrawing) { cursorWorldPos = pos; render(); } });
+    window.addEventListener('mouseup', () => { isPanningCamera = false; if (isDragging) { isDragging = false; if (didDragPlayer) scheduleAutoSave(false); } });
+    canvas.addEventListener('touchstart', (e) => { if (isSimulating || simProgress > 0) stopSimulation(true); if (e.touches.length === 2) { initialPinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); initialPinchTransform = { ...viewTransform }; return; } const pos = getCanvasCoords(e, true), hit = findClosestPlayer(pos); if (activeTool === 'erase' && hit) { saveHistory(); hit.route = null; scheduleAutoSave(false); render(); return; } if (activeTool === 'select') { selectedPlayer = hit || null; updateInspector(); if (hit) { saveHistory(); isDragging = true; didDragPlayer = false; dragOffset = { x: hit.x - pos.x, y: hit.y - pos.y }; } else { isPanningCamera = true; panStart = { x: pos.canvasX - viewTransform.offsetX, y: pos.canvasY - viewTransform.offsetY }; } } else if (!isDrawing && hit) { selectedPlayer = hit; updateInspector(); isDrawing = true; currentDrawingPoints = [{ x: hit.x, y: hit.y }]; updateHUDStatus(); } else if (isDrawing) currentDrawingPoints.push({ x: pos.x, y: pos.y }); render(); }, { passive: true });
+    canvas.addEventListener('touchmove', (e) => { if (e.touches.length === 2 && initialPinchDist) { const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); viewTransform.scale = Math.max(0.5, Math.min(2.5, initialPinchTransform.scale * (dist / initialPinchDist))); updateZoomBadge(); render(); return; } const pos = getCanvasCoords(e, true); if (isPanningCamera) { viewTransform.offsetX = pos.canvasX - panStart.x; viewTransform.offsetY = pos.canvasY - panStart.y; render(); } else if (isDragging && selectedPlayer) { const dx = (pos.x + dragOffset.x) - selectedPlayer.x, dy = (pos.y + dragOffset.y) - selectedPlayer.y; selectedPlayer.x += dx; selectedPlayer.y += dy; selectedPlayer.route?.points?.forEach(pt => { pt.x += dx; pt.y += dy; }); didDragPlayer = true; render(); } else if (isDrawing) { cursorWorldPos = pos; render(); } }, { passive: true });
+    canvas.addEventListener('touchend', () => { initialPinchDist = null; isPanningCamera = false; if (isDragging) { isDragging = false; if (didDragPlayer) scheduleAutoSave(false); } });
 
-    window.addEventListener('mousemove', (e) => {
-      const pos = getCanvasCoords(e);
-      if (isPanningCamera) { viewTransform.offsetX = pos.canvasX - panStart.x; viewTransform.offsetY = pos.canvasY - panStart.y; render(); }
-      else if (isDragging && selectedPlayer) {
-        const dx = (pos.x + dragOffset.x) - selectedPlayer.x, dy = (pos.y + dragOffset.y) - selectedPlayer.y;
-        selectedPlayer.x += dx; selectedPlayer.y += dy;
-        selectedPlayer.route?.points?.forEach(pt => { pt.x += dx; pt.y += dy; });
-        didDragPlayer = true; render();
-      }
-      else if (isDrawing) { cursorWorldPos = pos; render(); }
-    });
-    window.addEventListener('mouseup', () => {
-      isPanningCamera = false;
-      if (isDragging) { isDragging = false; if (didDragPlayer) scheduleAutoSave(false); }
-    });
-
-    // Canvas Touch Events (Single-finger move/draw + 2-finger pinch zoom)
-    canvas.addEventListener('touchstart', (e) => {
-      if (isSimulating || simProgress > 0) stopSimulation(true);
-      if (e.touches.length === 2) {
-        initialPinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-        initialPinchTransform = { ...viewTransform };
-        return;
-      }
-      const pos = getCanvasCoords(e, true), hit = findClosestPlayer(pos);
-      if (activeTool === 'erase' && hit) { saveHistory(); hit.route = null; scheduleAutoSave(false); render(); return; }
-      if (activeTool === 'select') {
-        selectedPlayer = hit || null; updateInspector();
-        if (hit) { saveHistory(); isDragging = true; didDragPlayer = false; dragOffset = { x: hit.x - pos.x, y: hit.y - pos.y }; }
-        else { isPanningCamera = true; panStart = { x: pos.canvasX - viewTransform.offsetX, y: pos.canvasY - viewTransform.offsetY }; }
-      } else if (!isDrawing && hit) {
-        selectedPlayer = hit; updateInspector(); isDrawing = true; currentDrawingPoints = [{ x: hit.x, y: hit.y }]; updateHUDStatus();
-      } else if (isDrawing) {
-        currentDrawingPoints.push({ x: pos.x, y: pos.y });
-      }
-      render();
-    }, { passive: true });
-
-    canvas.addEventListener('touchmove', (e) => {
-      if (e.touches.length === 2 && initialPinchDist) {
-        const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-        viewTransform.scale = Math.max(0.5, Math.min(2.5, initialPinchTransform.scale * (dist / initialPinchDist)));
-        updateZoomBadge(); render(); return;
-      }
-      const pos = getCanvasCoords(e, true);
-      if (isPanningCamera) { viewTransform.offsetX = pos.canvasX - panStart.x; viewTransform.offsetY = pos.canvasY - panStart.y; render(); }
-      else if (isDragging && selectedPlayer) {
-        const dx = (pos.x + dragOffset.x) - selectedPlayer.x, dy = (pos.y + dragOffset.y) - selectedPlayer.y;
-        selectedPlayer.x += dx; selectedPlayer.y += dy;
-        selectedPlayer.route?.points?.forEach(pt => { pt.x += dx; pt.y += dy; });
-        didDragPlayer = true; render();
-      }
-      else if (isDrawing) { cursorWorldPos = pos; render(); }
-    }, { passive: true });
-
-    canvas.addEventListener('touchend', () => {
-      initialPinchDist = null; isPanningCamera = false;
-      if (isDragging) { isDragging = false; if (didDragPlayer) scheduleAutoSave(false); }
-    });
-
-    // Keyboard Shortcuts (ESC, ENTER, CTRL+Z)
     window.addEventListener('keydown', (e) => {
-      const tag = (e.target?.tagName || '').toLowerCase();
-      const inInput = tag === 'input' || tag === 'textarea' || tag === 'select';
+      const tag = (e.target?.tagName || '').toLowerCase(), inInput = tag === 'input' || tag === 'textarea' || tag === 'select';
       if (e.key === 'Escape') {
-        const openModals = ['aiBuildPlayModal', 'newPlayModal', 'saveAsModal', 'saveFormationModal', 'jsonImportModal', 'printModal', 'renamePlayModal', 'mobileMenuModal', 'coachingNotesDrawer', 'mobileRouteSheet'];
-        let closedAny = false;
-        openModals.forEach(id => {
-          const el = document.getElementById(id);
-          if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); closedAny = true; }
-        });
+        const openModals = ['aiBuildPlayModal', 'upgradeAiModal', 'newPlayModal', 'saveAsModal', 'saveFormationModal', 'jsonImportModal', 'printModal', 'renamePlayModal', 'mobileMenuModal', 'coachingNotesDrawer', 'mobileRouteSheet'];
+        let closedAny = false; openModals.forEach(id => { const el = document.getElementById(id); if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); closedAny = true; } });
         if (closedAny) return;
         if (isDrawing) { cancelDrawingRoute(); showToast('Drawing cancelled'); return; }
         if (isSimulating || simProgress > 0) { stopSimulation(true); return; }
@@ -1241,15 +944,9 @@
       }
       if (inInput) return;
       if (e.key === 'Enter' && isDrawing) { e.preventDefault(); finishDrawingRoute(); return; }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        if (historyStack.length) { players = JSON.parse(historyStack.pop()); scheduleAutoSave(false); render(); showToast('Undo'); }
-      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (historyStack.length) { players = JSON.parse(historyStack.pop()); scheduleAutoSave(false); render(); showToast('Undo'); } }
     });
-
-    // =========================================================================
     // FORMATIONS, DEFENSES, QUICK O-LINE & 1-TAP ROUTE TREE
-    // =========================================================================
     function loadFormation(key) {
       stopSimulation(true);
       const c = getFieldCenter(), preset = FORMATION_PRESETS[key] || loadCustomFormations()[key] || FORMATION_PRESETS.single_wing_beast;
@@ -1259,37 +956,26 @@
       players = [...off, ...(def.length ? def : DEFENSE_PRESETS['5-3'].players.map(p => ({ ...p, x: c.x + p.x, y: c.y + p.y, route: null })))];
       render();
     }
-
     function loadDefense(key) {
       stopSimulation(true);
       const c = getFieldCenter(), p = DEFENSE_PRESETS[key] || DEFENSE_PRESETS['5-3'];
       players = [...players.filter(x => x.type === 'offense'), ...p.players.map(x => ({ ...x, x: c.x + x.x, y: c.y + x.y, route: null }))];
-      scheduleAutoSave(false);
-      render();
+      scheduleAutoSave(false); render();
     }
-
     function applyQuickOLine(mode) {
-      stopSimulation(true);
-      saveHistory();
-      const linemen = players.filter(p => p.type === 'offense' && p.isLine);
-      linemen.forEach(p => {
+      stopSimulation(true); saveHistory();
+      players.filter(p => p.type === 'offense' && p.isLine).forEach(p => {
         if (mode === 'pass') p.route = { type: 'block', cap: 'tbar', points: [{ x: p.x, y: p.y }, { x: p.x, y: p.y + 18 }] };
         else if (mode === 'zone_l') p.route = { type: 'block', cap: 'tbar', points: [{ x: p.x, y: p.y }, { x: p.x - 22, y: p.y - 24 }] };
         else if (mode === 'zone_r') p.route = { type: 'block', cap: 'tbar', points: [{ x: p.x, y: p.y }, { x: p.x + 22, y: p.y - 24 }] };
       });
-      scheduleAutoSave(false);
-      render();
+      scheduleAutoSave(false); render();
     }
-
     function applyQuickRoutePreset(presetKey) {
       if (!selectedPlayer) { showToast('Tap a player first.'); return; }
-      stopSimulation(true);
-      saveHistory();
-      const p = selectedPlayer, c = getFieldCenter();
-      const inDir = p.x >= c.x ? -1 : 1; // towards middle
-      const outDir = -inDir;              // towards sideline
-      const { pxPerYard } = getFieldMetrics(canvas.height);
-      const yd = (n) => n * pxPerYard;
+      stopSimulation(true); saveHistory();
+      const p = selectedPlayer, c = getFieldCenter(), inDir = p.x >= c.x ? -1 : 1, outDir = -inDir;
+      const { pxPerYard } = getFieldMetrics(canvas.height), yd = (n) => n * pxPerYard;
       const presets = {
         hitch: { type: 'route', cap: 'arrow', pts: [[0, -yd(6)], [inDir * yd(1.5), -yd(4.8)]] },
         flat: { type: 'route', cap: 'arrow', pts: [[0, -yd(2)], [outDir * yd(6), -yd(3)]] },
@@ -1308,20 +994,12 @@
         motion_route: { type: 'motion_route', cap: 'arrow', pts: [[inDir * yd(7), yd(1)], [inDir * yd(7), -yd(8)]] },
         motion_block: { type: 'motion_block', cap: 'tbar', pts: [[inDir * yd(7), yd(1)], [inDir * yd(7), -yd(2)]] }
       };
-      const cfg = presets[presetKey];
-      if (!cfg) return;
-      p.route = {
-        type: cfg.type,
-        cap: cfg.cap,
-        points: [{ x: p.x, y: p.y }, ...cfg.pts.map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy }))]
-      };
-      scheduleAutoSave(false);
-      render();
+      const cfg = presets[presetKey]; if (!cfg) return;
+      p.route = { type: cfg.type, cap: cfg.cap, points: [{ x: p.x, y: p.y }, ...cfg.pts.map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy }))] };
+      scheduleAutoSave(false); render();
     }
 
-    // =========================================================================
-    // PLAY STORAGE, RENAME/MOVE, DRAG-AND-DROP REORDER & CUSTOM FORMATIONS
-    // =========================================================================
+    // PLAY STORAGE, RENAME/MOVE & DRAG-AND-DROP
     function getRelativePlayData(nameOverride = null, formKeyOverride = null, idOverride = null) {
       const c = getFieldCenter();
       return {
@@ -1329,8 +1007,7 @@
         name: nameOverride || document.getElementById('activePlayNameHeader').textContent || 'Untitled',
         formationKey: formKeyOverride || currentFormationKey,
         formationName: getFormationName(formKeyOverride || currentFormationKey),
-        type: currentPlayType,
-        notes: currentPlayNotes,
+        type: currentPlayType, notes: currentPlayNotes,
         players: players.map(p => ({ id: p.id, label: p.label, role: p.role, type: p.type, isLine: !!p.isLine, x: p.x - c.x, y: p.y - c.y, route: p.route ? { type: p.route.type, cap: p.route.cap, points: p.route.points.map(pt => ({ x: pt.x - c.x, y: pt.y - c.y })) } : null }))
       };
     }
@@ -1352,24 +1029,16 @@
       currentFormationName = resolvePlayFormationName(pd); currentPlayType = pd.type || 'run'; setPlayNotes(pd.notes || ''); updatePlayTypeUI();
       players = (pd.players || []).map(p => ({ ...p, x: c.x + p.x, y: c.y + p.y, route: p.route ? { ...p.route, points: p.route.points.map(pt => ({ x: c.x + pt.x, y: c.y + pt.y })) } : null }));
       document.getElementById('activePlayNameHeader').textContent = pd.name;
-      selectedPlayer = null; updateInspector();
-      refreshSavedPlaysList(); render();
+      selectedPlayer = null; updateInspector(); refreshSavedPlaysList(); render();
       if (!silent) showToast(`Loaded "${pd.name}"`);
     }
 
     function populateFormationDropdowns() {
       const all = { ...FORMATION_PRESETS, ...loadCustomFormations() }, plays = loadSavedPlays();
       const fs = document.getElementById('formationFilterSelect');
-      if (fs) {
-        fs.innerHTML = `<option value="ALL">All Formations (${plays.length})</option>` + Object.keys(all).map(k => `<option value="${k}">${escapeHtml(getFormationName(k))} (${plays.filter(p => p.formationKey === k).length})</option>`).join('');
-        fs.value = activeFormationFilter;
-      }
+      if (fs) { fs.innerHTML = `<option value="ALL">All Formations (${plays.length})</option>` + Object.keys(all).map(k => `<option value="${k}">${escapeHtml(getFormationName(k))} (${plays.filter(p => p.formationKey === k).length})</option>`).join(''); fs.value = activeFormationFilter; }
       const qbFs = document.getElementById('qbFormationFilterSelect');
-      if (qbFs) {
-        const prevVal = qbFs.value || 'ALL';
-        qbFs.innerHTML = `<option value="ALL">All Formations (${plays.length})</option>` + Object.keys(all).map(k => `<option value="${k}">${escapeHtml(getFormationName(k))} (${plays.filter(p => p.formationKey === k).length})</option>`).join('');
-        qbFs.value = prevVal;
-      }
+      if (qbFs) { const pv = qbFs.value || 'ALL'; qbFs.innerHTML = `<option value="ALL">All Formations (${plays.length})</option>` + Object.keys(all).map(k => `<option value="${k}">${escapeHtml(getFormationName(k))} (${plays.filter(p => p.formationKey === k).length})</option>`).join(''); qbFs.value = pv; }
       ['newPlayFormationSelect', 'saveAsFormationSelect', 'renamePlayFormationSelect', 'aiPlayFormationSelect', 'printFormationSelect'].forEach(id => {
         const el = document.getElementById(id); if (!el) return;
         const prev = el.value;
@@ -1379,21 +1048,14 @@
     }
 
     function bindFormationDropTarget(el, formKey) {
-      el.addEventListener('dragover', (e) => {
-        if (!draggedPlayId) return;
-        e.preventDefault();
-        el.classList.add('formation-drop-target');
-      });
+      el.addEventListener('dragover', (e) => { if (!draggedPlayId) return; e.preventDefault(); el.classList.add('formation-drop-target'); });
       el.addEventListener('dragleave', () => el.classList.remove('formation-drop-target'));
       el.addEventListener('drop', (e) => {
-        e.preventDefault();
-        el.classList.remove('formation-drop-target');
+        e.preventDefault(); el.classList.remove('formation-drop-target');
         if (!draggedPlayId) return;
-        const plays = loadSavedPlays();
-        const target = plays.find(p => p.id === draggedPlayId);
+        const plays = loadSavedPlays(), target = plays.find(p => p.id === draggedPlayId);
         if (target) {
-          target.formationKey = formKey;
-          target.formationName = getFormationName(formKey);
+          target.formationKey = formKey; target.formationName = getFormationName(formKey);
           savePlaysToStorage(plays);
           if (currentPlayId === target.id) { currentFormationKey = formKey; currentFormationName = target.formationName; }
           populateFormationDropdowns(); refreshSavedPlaysList(); pushPlaybookToCloud(true);
@@ -1404,39 +1066,22 @@
     }
 
     function renderCustomFormations() {
-      const container = document.getElementById('customFormationsContainer');
-      if (!container) return;
-      const custom = loadCustomFormations();
-      const keys = Object.keys(custom);
+      const container = document.getElementById('customFormationsContainer'); if (!container) return;
+      const custom = loadCustomFormations(), keys = Object.keys(custom);
       if (!keys.length) { container.innerHTML = ''; return; }
-      container.innerHTML = keys.map(k => `
-        <div data-formation="${k}" class="custom-formation-btn flex items-center justify-between p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-sky-700/50 cursor-pointer text-xs transition">
-          <div class="truncate"><span class="font-bold text-sky-300 text-[11px]">${escapeHtml(custom[k].name)}</span> <span class="text-[9px] text-slate-400">Custom</span></div>
-          <button class="del-custom-form text-slate-500 hover:text-red-400 px-1" title="Delete Custom Formation"><i class="fa-solid fa-trash text-[10px]"></i></button>
-        </div>
-      `).join('');
+      container.innerHTML = keys.map(k => `<div data-formation="${k}" class="custom-formation-btn flex items-center justify-between p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-sky-700/50 cursor-pointer text-xs transition"><div class="truncate"><span class="font-bold text-sky-300 text-[11px]">${escapeHtml(custom[k].name)}</span> <span class="text-[9px] text-slate-400">Custom</span></div><button class="del-custom-form text-slate-500 hover:text-red-400 px-1" title="Delete Custom Formation"><i class="fa-solid fa-trash text-[10px]"></i></button></div>`).join('');
       container.querySelectorAll('.custom-formation-btn').forEach(el => {
         const key = el.dataset.formation;
-        el.onclick = (e) => {
-          if (e.target.closest('.del-custom-form')) return;
-          loadFormation(key); scheduleAutoSave(false); showToast(`Loaded ${getFormationName(key)}`);
-        };
-        el.querySelector('.del-custom-form').onclick = (e) => {
-          e.stopPropagation();
-          const c = loadCustomFormations(); delete c[key]; saveCustomFormations(c);
-          populateFormationDropdowns(); renderCustomFormations(); pushPlaybookToCloud(true);
-          showToast('Deleted custom formation');
-        };
+        el.onclick = (e) => { if (e.target.closest('.del-custom-form')) return; loadFormation(key); scheduleAutoSave(false); showToast(`Loaded ${getFormationName(key)}`); };
+        el.querySelector('.del-custom-form').onclick = (e) => { e.stopPropagation(); const c = loadCustomFormations(); delete c[key]; saveCustomFormations(c); populateFormationDropdowns(); renderCustomFormations(); pushPlaybookToCloud(true); showToast('Deleted custom formation'); };
         bindFormationDropTarget(el, key);
       });
     }
 
     function openRenamePlayModal(playId = currentPlayId) {
-      const plays = loadSavedPlays();
-      const target = plays.find(p => p.id === playId) || plays.find(p => p.id === currentPlayId);
+      const plays = loadSavedPlays(), target = plays.find(p => p.id === playId) || plays.find(p => p.id === currentPlayId);
       if (!target) return;
-      pendingRenamePlayId = target.id;
-      populateFormationDropdowns();
+      pendingRenamePlayId = target.id; populateFormationDropdowns();
       document.getElementById('renamePlayInput').value = target.name || '';
       document.getElementById('renamePlayFormationSelect').value = target.formationKey || currentFormationKey;
       document.getElementById('renamePlayModal').classList.remove('hidden');
@@ -1448,129 +1093,65 @@
       const plays = loadSavedPlays(), list = activeFormationFilter === 'ALL' ? plays : plays.filter(p => p.formationKey === activeFormationFilter);
       document.getElementById('filterFormationNameText').textContent = activeFormationFilter === 'ALL' ? 'All Formations' : getFormationName(activeFormationFilter);
       document.getElementById('filteredPlaysCountBadge').textContent = `${list.length} ${list.length === 1 ? 'play' : 'plays'}`;
-      c.innerHTML = list.map(p => `
-        <div draggable="true" class="play-card-item p-2 rounded-lg ${p.id === currentPlayId ? 'bg-emerald-950/50 border-emerald-500/70' : 'bg-slate-800 border-slate-700 hover:border-slate-600'} border flex items-center justify-between gap-1.5 cursor-pointer" data-id="${p.id}">
-          <div class="flex items-center space-x-2 min-w-0 flex-1">
-            <span class="drag-handle text-slate-500 hover:text-slate-300 px-0.5 shrink-0" title="Drag to reorder or drop on a formation"><i class="fa-solid fa-grip-vertical text-[11px]"></i></span>
-            <div class="truncate">
-              <div class="font-bold text-white text-xs truncate">${escapeHtml(p.name)}</div>
-              <div class="text-[10px] text-slate-400 truncate">${escapeHtml(resolvePlayFormationName(p))}</div>
-            </div>
-          </div>
-          <div class="flex items-center space-x-1 shrink-0">
-            <button class="edit-play-btn text-slate-400 hover:text-amber-300 px-1 text-[11px]" title="Rename or Move"><i class="fa-solid fa-pen"></i></button>
-            <button class="del-btn text-slate-500 hover:text-red-400 px-1 text-xs" title="Delete Play"><i class="fa-solid fa-trash"></i></button>
-          </div>
-        </div>
-      `).join('');
+      c.innerHTML = list.map(p => `<div draggable="true" class="play-card-item p-2 rounded-lg ${p.id === currentPlayId ? 'bg-emerald-950/50 border-emerald-500/70' : 'bg-slate-800 border-slate-700 hover:border-slate-600'} border flex items-center justify-between gap-1.5 cursor-pointer" data-id="${p.id}"><div class="flex items-center space-x-2 min-w-0 flex-1"><span class="drag-handle text-slate-500 hover:text-slate-300 px-0.5 shrink-0" title="Drag to reorder"><i class="fa-solid fa-grip-vertical text-[11px]"></i></span><div class="truncate"><div class="font-bold text-white text-xs truncate">${escapeHtml(p.name)}</div><div class="text-[10px] text-slate-400 truncate">${escapeHtml(resolvePlayFormationName(p))}</div></div></div><div class="flex items-center space-x-1 shrink-0"><button class="edit-play-btn text-slate-400 hover:text-amber-300 px-1 text-[11px]" title="Rename or Move"><i class="fa-solid fa-pen"></i></button><button class="del-btn text-slate-500 hover:text-red-400 px-1 text-xs" title="Delete Play"><i class="fa-solid fa-trash"></i></button></div></div>`).join('');
 
       c.querySelectorAll('.play-card-item').forEach(el => {
         const pid = el.dataset.id;
-        el.onclick = (e) => {
-          if (e.target.closest('.del-btn') || e.target.closest('.edit-play-btn')) return;
-          const p = loadSavedPlays().find(x => x.id === pid);
-          if (p) loadPlayIntoEditor(p);
-        };
+        el.onclick = (e) => { if (e.target.closest('.del-btn') || e.target.closest('.edit-play-btn')) return; const p = loadSavedPlays().find(x => x.id === pid); if (p) loadPlayIntoEditor(p); };
         el.querySelector('.edit-play-btn').onclick = (e) => { e.stopPropagation(); openRenamePlayModal(pid); };
         el.querySelector('.del-btn').onclick = (e) => {
           e.stopPropagation();
           const remaining = loadSavedPlays().filter(x => x.id !== pid);
           savePlaysToStorage(remaining.length ? remaining : getDefaultPlays());
-          if (currentPlayId === pid) {
-            const next = loadSavedPlays()[0];
-            if (next) loadPlayIntoEditor(next, true);
-          }
+          if (currentPlayId === pid) { const next = loadSavedPlays()[0]; if (next) loadPlayIntoEditor(next, true); }
           populateFormationDropdowns(); refreshSavedPlaysList(); setupArmBandEditor(); pushPlaybookToCloud(true);
         };
-
-        // Drag-and-Drop Reordering
-        el.addEventListener('dragstart', (e) => {
-          draggedPlayId = pid;
-          el.classList.add('play-card-dragging');
-          e.dataTransfer.effectAllowed = 'move';
-          e.dataTransfer.setData('text/plain', pid);
-        });
+        el.addEventListener('dragstart', (e) => { draggedPlayId = pid; el.classList.add('play-card-dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', pid); });
         el.addEventListener('dragover', (e) => {
           if (!draggedPlayId || draggedPlayId === pid) return;
-          e.preventDefault();
-          e.dataTransfer.dropEffect = 'move';
-          const rect = el.getBoundingClientRect();
-          const isTop = (e.clientY - rect.top) < rect.height / 2;
-          el.classList.toggle('play-drag-over-top', isTop);
-          el.classList.toggle('play-drag-over-bottom', !isTop);
+          e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+          const rect = el.getBoundingClientRect(), isTop = (e.clientY - rect.top) < rect.height / 2;
+          el.classList.toggle('play-drag-over-top', isTop); el.classList.toggle('play-drag-over-bottom', !isTop);
         });
-        el.addEventListener('dragleave', () => {
-          el.classList.remove('play-drag-over-top', 'play-drag-over-bottom');
-        });
+        el.addEventListener('dragleave', () => el.classList.remove('play-drag-over-top', 'play-drag-over-bottom'));
         el.addEventListener('drop', (e) => {
           e.preventDefault();
           const isTop = el.classList.contains('play-drag-over-top');
           el.classList.remove('play-drag-over-top', 'play-drag-over-bottom');
           if (!draggedPlayId || draggedPlayId === pid) return;
-          const allPlays = loadSavedPlays();
-          const fromIdx = allPlays.findIndex(x => x.id === draggedPlayId);
+          const allPlays = loadSavedPlays(), fromIdx = allPlays.findIndex(x => x.id === draggedPlayId);
           if (fromIdx < 0) return;
-          const [moved] = allPlays.splice(fromIdx, 1);
-          const toIdx = allPlays.findIndex(x => x.id === pid);
-          if (toIdx < 0) { allPlays.push(moved); }
-          else { allPlays.splice(isTop ? toIdx : toIdx + 1, 0, moved); }
-          savePlaysToStorage(allPlays);
-          refreshSavedPlaysList();
-          pushPlaybookToCloud(true);
+          const [moved] = allPlays.splice(fromIdx, 1), toIdx = allPlays.findIndex(x => x.id === pid);
+          if (toIdx < 0) allPlays.push(moved); else allPlays.splice(isTop ? toIdx : toIdx + 1, 0, moved);
+          savePlaysToStorage(allPlays); refreshSavedPlaysList(); pushPlaybookToCloud(true);
         });
         el.addEventListener('dragend', () => {
-          draggedPlayId = null;
-          el.classList.remove('play-card-dragging');
+          draggedPlayId = null; el.classList.remove('play-card-dragging');
           c.querySelectorAll('.play-card-item').forEach(x => x.classList.remove('play-drag-over-top', 'play-drag-over-bottom'));
           document.querySelectorAll('.formation-drop-target').forEach(x => x.classList.remove('formation-drop-target'));
         });
       });
     }
 
-    // =========================================================================
     // QB ARM BAND EDITOR + LIVE PREVIEW
-    // =========================================================================
     function buildArmBandCardHTML(cardIdx, slots) {
-      const isB = [2, 3, 6, 7].includes(cardIdx);
-      const start = isB ? 13 : 1;
-      const leftCol = slots.slice(0, 6);
-      const rightCol = slots.slice(6, 12);
+      const isB = [2, 3, 6, 7].includes(cardIdx), start = isB ? 13 : 1;
       const renderRow = (item, num) => {
         const badgeColor = item?.type === 'pass' ? '#0284c7' : item?.type === 'rpo' ? '#7c3aed' : item?.type === 'screen' ? '#0d9488' : '#059669';
-        return `<div style="display:flex;align-items:center;gap:4px;border-bottom:1px solid #e2e8f0;padding:2px 0;min-height:19px;">
-          <span style="min-width:18px;text-align:center;font-weight:800;font-size:9px;background:${isB ? '#0284c7' : '#f59e0b'};color:#fff;border-radius:3px;padding:1px 2px;">${num}</span>
-          <div style="flex:1;min-width:0;overflow:hidden;line-height:1.1;">
-            <div style="font-weight:700;font-size:9px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item ? escapeHtml(item.name) : '<span style="color:#94a3b8;font-weight:400;">—</span>'}</div>
-            ${item ? `<div style="font-size:7.5px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.formation || '')}</div>` : ''}
-          </div>
-          ${item ? `<span style="font-size:7px;font-weight:800;text-transform:uppercase;color:${badgeColor};">${escapeHtml(item.type || 'RUN')}</span>` : ''}
-        </div>`;
+        return `<div style="display:flex;align-items:center;gap:4px;border-bottom:1px solid #e2e8f0;padding:2px 0;min-height:19px;"><span style="min-width:18px;text-align:center;font-weight:800;font-size:9px;background:${isB ? '#0284c7' : '#f59e0b'};color:#fff;border-radius:3px;padding:1px 2px;">${num}</span><div style="flex:1;min-width:0;overflow:hidden;line-height:1.1;"><div style="font-weight:700;font-size:9px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item ? escapeHtml(item.name) : '<span style="color:#94a3b8;font-weight:400;">—</span>'}</div>${item ? `<div style="font-size:7.5px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.formation || '')}</div>` : ''}</div>${item ? `<span style="font-size:7px;font-weight:800;text-transform:uppercase;color:${badgeColor};">${escapeHtml(item.type || 'RUN')}</span>` : ''}</div>`;
       };
-      return `
-        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:3px;margin-bottom:4px;">
-          <span style="font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;letter-spacing:0.04em;color:#0f172a;">${escapeHtml(activeTeamName || 'PLAYMAKER')} &bull; CARD #${cardIdx + 1}</span>
-          <span style="font-size:8.5px;font-weight:700;color:#475569;">PLAYS ${start}–${start + 11}</span>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div>${leftCol.map((it, i) => renderRow(it, start + i)).join('')}</div>
-          <div>${rightCol.map((it, i) => renderRow(it, start + 6 + i)).join('')}</div>
-        </div>
-      `;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:3px;margin-bottom:4px;"><span style="font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;letter-spacing:0.04em;color:#0f172a;">${escapeHtml(activeTeamName || 'PLAYMAKER')} &bull; CARD #${cardIdx + 1}</span><span style="font-size:8.5px;font-weight:700;color:#475569;">PLAYS ${start}–${start + 11}</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div>${slots.slice(0, 6).map((it, i) => renderRow(it, start + i)).join('')}</div><div>${slots.slice(6, 12).map((it, i) => renderRow(it, start + 6 + i)).join('')}</div></div>`;
     }
 
     function renderArmBandPreview() {
-      const preview = document.getElementById('qbCardPreviewDisplay');
-      const sel = document.getElementById('qbCardSelector');
+      const preview = document.getElementById('qbCardPreviewDisplay'), sel = document.getElementById('qbCardSelector');
       if (!preview || !sel) return;
-      const idx = parseInt(sel.value, 10) || 0;
-      const ab = loadArmBandSlots();
-      const srcIdx = [2, 3, 6, 7].includes(idx) ? 2 : 0;
+      const idx = parseInt(sel.value, 10) || 0, ab = loadArmBandSlots(), srcIdx = [2, 3, 6, 7].includes(idx) ? 2 : 0;
       preview.innerHTML = buildArmBandCardHTML(idx, ab[srcIdx] || Array(12).fill(null));
     }
 
     function setupArmBandEditor() {
-      const c = document.getElementById('qbBandSlotsContainer'), sel = document.getElementById('qbCardSelector');
-      if (!c || !sel) return;
+      const c = document.getElementById('qbBandSlotsContainer'), sel = document.getElementById('qbCardSelector'); if (!c || !sel) return;
       const idx = parseInt(sel.value, 10) || 0, isB = [2, 3, 6, 7].includes(idx), start = isB ? 13 : 1, srcIdx = isB ? 2 : 0;
       const ab = loadArmBandSlots(), cur = ab[srcIdx] || Array(12).fill(null), allPlays = loadSavedPlays();
       const formFilter = document.getElementById('qbFormationFilterSelect')?.value || 'ALL';
@@ -1580,19 +1161,9 @@
 
       c.innerHTML = cur.map((item, i) => {
         const opts = [...filteredPlays];
-        if (item?.playId && !opts.some(p => p.id === item.playId)) {
-          const existing = allPlays.find(p => p.id === item.playId);
-          if (existing) opts.unshift(existing);
-        }
-        return `<div class="flex items-center space-x-2 bg-slate-950/70 p-1.5 rounded-lg border border-slate-800">
-          <div class="w-7 h-6 rounded ${isB ? 'bg-sky-500' : 'bg-amber-500'} text-slate-950 font-black text-xs flex items-center justify-center font-chalk">${start + i}</div>
-          <select data-slot="${i}" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white">
-            <option value="">-- Open --</option>
-            ${opts.map(p => `<option value="${p.id}" ${item?.playId === p.id ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(resolvePlayFormationName(p))})</option>`).join('')}
-          </select>
-        </div>`;
+        if (item?.playId && !opts.some(p => p.id === item.playId)) { const ex = allPlays.find(p => p.id === item.playId); if (ex) opts.unshift(ex); }
+        return `<div class="flex items-center space-x-2 bg-slate-950/70 p-1.5 rounded-lg border border-slate-800"><div class="w-7 h-6 rounded ${isB ? 'bg-sky-500' : 'bg-amber-500'} text-slate-950 font-black text-xs flex items-center justify-center font-chalk">${start + i}</div><select data-slot="${i}" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white"><option value="">-- Open --</option>${opts.map(p => `<option value="${p.id}" ${item?.playId === p.id ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(resolvePlayFormationName(p))})</option>`).join('')}</select></div>`;
       }).join('');
-
       c.querySelectorAll('select').forEach(s => s.onchange = (e) => {
         const f = allPlays.find(p => p.id === e.target.value);
         cur[+s.dataset.slot] = f ? { playId: f.id, name: f.name, formation: resolvePlayFormationName(f), type: f.type } : null;
@@ -1601,101 +1172,56 @@
       renderArmBandPreview();
     }
 
-    // =========================================================================
-    // PRINT ENGINE (PLAYS & 8-CARD ARMBAND)
-    // =========================================================================
+    // PRINT ENGINE
     function renderPlayToDataUrl(play, themeMode = 'ink_saver') {
-      const off = document.createElement('canvas');
-      off.width = 1000; off.height = 580;
-      const oCtx = off.getContext('2d');
-      const renderTheme = themeMode === 'color_turf' ? 'turf' : 'ink_saver';
+      const off = document.createElement('canvas'); off.width = 1000; off.height = 580;
+      const oCtx = off.getContext('2d'), renderTheme = themeMode === 'color_turf' ? 'turf' : 'ink_saver';
       drawField(oCtx, off.width, off.height, renderTheme);
       const center = { x: Math.round(off.width / 2), y: getFieldMetrics(off.height).losY };
-      const mapped = (play.players || []).map(p => ({
-        ...p,
-        x: center.x + p.x,
-        y: center.y + p.y,
-        route: p.route ? { ...p.route, points: (p.route.points || []).map(pt => ({ x: center.x + pt.x, y: center.y + pt.y })) } : null
-      }));
+      const mapped = (play.players || []).map(p => ({ ...p, x: center.x + p.x, y: center.y + p.y, route: p.route ? { ...p.route, points: (p.route.points || []).map(pt => ({ x: center.x + pt.x, y: center.y + pt.y })) } : null }));
       mapped.forEach(p => drawRoute(oCtx, p.route, renderTheme));
       mapped.forEach(p => drawPlayer(oCtx, p, null, renderTheme, false));
       return off.toDataURL('image/png');
     }
 
     function renderPrintPreview() {
-      const area = document.getElementById('printPreviewArea');
-      if (!area) return;
-      const scope = document.getElementById('printScopeSelect').value;
-      const formKey = document.getElementById('printFormationSelect').value;
-      const orient = document.getElementById('printOrientationSelect').value;
-      const layout = document.getElementById('printLayoutSelect').value;
-      const theme = document.getElementById('printThemeSelect').value;
-
+      const area = document.getElementById('printPreviewArea'); if (!area) return;
+      const scope = document.getElementById('printScopeSelect').value, formKey = document.getElementById('printFormationSelect').value;
+      const orient = document.getElementById('printOrientationSelect').value, layout = document.getElementById('printLayoutSelect').value, theme = document.getElementById('printThemeSelect').value;
       const isArmband = scope === 'armband';
       document.getElementById('printFormationSelect').classList.toggle('hidden', scope !== 'formation');
       document.getElementById('printLayoutSelect').classList.toggle('hidden', isArmband);
       document.getElementById('printThemeSelect').classList.toggle('hidden', isArmband);
-
-      const pageOrient = isArmband ? 'portrait' : orient;
       const styleEl = document.getElementById('printPageOrientationStyle');
-      if (styleEl) styleEl.textContent = `@media print { @page { size: letter ${pageOrient}; margin: 0.3in; } }`;
+      if (styleEl) styleEl.textContent = `@media print { @page { size: letter ${isArmband ? 'portrait' : orient}; margin: 0.3in; } }`;
 
       if (isArmband) {
-        const ab = loadArmBandSlots();
-        syncArmBandCards(ab);
-        area.innerHTML = `<div class="armband-print-sheet grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-4 rounded-xl text-black">
-          ${ab.map((slots, idx) => `<div class="armband-card-print border border-dashed border-slate-500 p-2 bg-white text-black rounded">${buildArmBandCardHTML(idx, slots || Array(12).fill(null))}</div>`).join('')}
-        </div>`;
+        const ab = loadArmBandSlots(); syncArmBandCards(ab);
+        area.innerHTML = `<div class="armband-print-sheet grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-4 rounded-xl text-black">${ab.map((slots, idx) => `<div class="armband-card-print border border-dashed border-slate-500 p-2 bg-white text-black rounded">${buildArmBandCardHTML(idx, slots || Array(12).fill(null))}</div>`).join('')}</div>`;
         return;
       }
-
       const allPlays = loadSavedPlays();
-      let list = [];
-      if (scope === 'current') list = [getRelativePlayData()];
-      else if (scope === 'formation') list = allPlays.filter(p => p.formationKey === formKey);
-      else list = allPlays;
-
-      if (!list.length) {
-        area.innerHTML = `<div class="p-8 text-center text-slate-400 text-sm bg-slate-950 rounded-xl border border-slate-800">No plays found for the selected filter.</div>`;
-        return;
-      }
-
-      area.innerHTML = `<div class="${layout === '2up' ? 'print-grid-2up' : 'print-grid-1up'} space-y-4">
-        ${list.map(p => {
-          const imgUrl = renderPlayToDataUrl(p, theme);
-          return `<div class="print-play-card bg-white text-slate-900 rounded-xl p-4 border border-slate-300 shadow">
-            <div class="flex items-center justify-between border-b border-slate-300 pb-2 mb-2">
-              <div>
-                <div class="text-base font-black font-chalk text-slate-900">${escapeHtml(p.name)}</div>
-                <div class="text-xs font-semibold text-slate-600">${escapeHtml(activeTeamName || 'Playbook')} &bull; ${escapeHtml(resolvePlayFormationName(p))}</div>
-              </div>
-              <span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-black uppercase">${escapeHtml(p.type || 'RUN')}</span>
-            </div>
-            <img src="${imgUrl}" alt="${escapeHtml(p.name)}" class="print-play-diagram w-full rounded border border-slate-200 block" />
-            ${p.notes ? `<div class="mt-2 p-2 bg-slate-100 rounded text-xs text-slate-800 border border-slate-200"><strong>Coaching Notes:</strong> ${escapeHtml(p.notes)}</div>` : ''}
-          </div>`;
-        }).join('')}
-      </div>`;
+      let list = scope === 'current' ? [getRelativePlayData()] : scope === 'formation' ? allPlays.filter(p => p.formationKey === formKey) : allPlays;
+      if (!list.length) { area.innerHTML = `<div class="p-8 text-center text-slate-400 text-sm bg-slate-950 rounded-xl border border-slate-800">No plays found for the selected filter.</div>`; return; }
+      area.innerHTML = `<div class="${layout === '2up' ? 'print-grid-2up' : 'print-grid-1up'} space-y-4">${list.map(p => `<div class="print-play-card bg-white text-slate-900 rounded-xl p-4 border border-slate-300 shadow"><div class="flex items-center justify-between border-b border-slate-300 pb-2 mb-2"><div><div class="text-base font-black font-chalk text-slate-900">${escapeHtml(p.name)}</div><div class="text-xs font-semibold text-slate-600">${escapeHtml(activeTeamName || 'Playbook')} &bull; ${escapeHtml(resolvePlayFormationName(p))}</div></div><span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-black uppercase">${escapeHtml(p.type || 'RUN')}</span></div><img src="${renderPlayToDataUrl(p, theme)}" alt="${escapeHtml(p.name)}" class="print-play-diagram w-full rounded border border-slate-200 block" />${p.notes ? `<div class="mt-2 p-2 bg-slate-100 rounded text-xs text-slate-800 border border-slate-200"><strong>Coaching Notes:</strong> ${escapeHtml(p.notes)}</div>` : ''}</div>`).join('')}</div>`;
     }
 
     function openPrintModal(defaultScope = 'formation') {
-      saveCurrentPlay(true);
-      populateFormationDropdowns();
+      saveCurrentPlay(true); populateFormationDropdowns();
       document.getElementById('printScopeSelect').value = defaultScope;
       document.getElementById('printFormationSelect').value = currentFormationKey;
       document.getElementById('printModal').classList.remove('hidden');
       renderPrintPreview();
     }
 
-    // =========================================================================
-    // AI BUILD PLAY POP-OUT (WITH MODEL FALLBACK CHAIN TO PREVENT 404)
-    // =========================================================================
+    // AI BUILD PLAY POP-OUT (FIREBASE AI LOGIC + FREE TIER UPGRADE GATE)
     function openAiBuildPlayModal() {
-      populateFormationDropdowns();
-      const savedKey = localStorage.getItem(STORAGE_KEY_GEMINI) || '';
-      if (savedKey && !document.getElementById('aiPlayGeminiKeyInput').value) {
-        document.getElementById('aiPlayGeminiKeyInput').value = savedKey;
+      const isAdmin = (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
+      if (!canSaveToCloud && !isAdmin) {
+        document.getElementById('upgradeAiModal').classList.remove('hidden');
+        return;
       }
+      populateFormationDropdowns();
       document.getElementById('aiPlayStatus').textContent = '';
       document.getElementById('aiBuildPlayModal').classList.remove('hidden');
     }
@@ -1704,56 +1230,38 @@
     document.getElementById('mobileAiBuildBtn')?.addEventListener('click', openAiBuildPlayModal);
     document.getElementById('mobActionAiBuild')?.addEventListener('click', () => { document.getElementById('mobileMenuModal').classList.add('hidden'); openAiBuildPlayModal(); });
     document.getElementById('closeAiBuildPlayBtn')?.addEventListener('click', () => document.getElementById('aiBuildPlayModal').classList.add('hidden'));
+    document.getElementById('closeUpgradeAiModalBtn')?.addEventListener('click', () => document.getElementById('upgradeAiModal').classList.add('hidden'));
 
     document.getElementById('generateAiPlayBtn')?.addEventListener('click', async () => {
       const desc = document.getElementById('aiPlayDescInput').value.trim();
-      const key = document.getElementById('aiPlayGeminiKeyInput').value.trim();
       const st = document.getElementById('aiPlayStatus');
-      if (!desc || !key) { st.textContent = 'Enter both a play description and your Gemini API key.'; return; }
-      localStorage.setItem(STORAGE_KEY_GEMINI, key);
-
-      const modelCandidates = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-2.5-flash-lite'];
-      const promptText = `Create a football play JSON for: "${desc}". Return ONLY valid JSON with this schema: {"name":"Play Name","type":"run|pass|rpo|screen","notes":"Short coaching note","players":[{"id":"c","label":"C","role":"C","type":"offense","isLine":true,"x":0,"y":15,"route":{"type":"block|route|carrier|motion|motion_run|motion_route|motion_block","cap":"tbar|arrow|ball","points":[{"x":0,"y":15},{"x":0,"y":-20}]}}]}. Include all 11 offensive players. x ranges -230..230, y=15 is LOS, negative y is downfield, positive y is backfield.`;
-
-      let lastErr = '';
-      for (const model of modelCandidates) {
-        st.textContent = `Generating play diagram with ${model}...`;
-        try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: promptText }] }],
-              generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
-            })
-          });
-          if (res.status === 404) { lastErr = `Model ${model} returned 404`; continue; }
-          if (!res.ok) {
-            const errJson = await res.json().catch(() => ({}));
-            throw new Error(errJson?.error?.message || `Gemini error (${res.status})`);
-          }
-          const jsonRes = await res.json();
-          let rawText = jsonRes?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          rawText = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-          const data = JSON.parse(rawText);
-          data.id = 'ai_' + Date.now();
-          data.formationKey = document.getElementById('aiPlayFormationSelect').value || currentFormationKey;
-          data.formationName = getFormationName(data.formationKey);
-          const hasDefense = Array.isArray(data.players) && data.players.some(p => p.type === 'defense');
-          if (!hasDefense) {
-            const defPreset = DEFENSE_PRESETS['5-3'].players.map(p => ({ ...p, route: null }));
-            data.players = [...(data.players || []), ...defPreset];
-          }
-          document.getElementById('aiPlayNameInput').value = data.name || 'AI Play';
-          loadPlayIntoEditor(data, true);
-          st.textContent = `Loaded on canvas via ${model}! Review routes, then click "2. Save to Playbook".`;
-          return;
-        } catch (e) {
-          lastErr = e.message;
-          break;
-        }
+      const btn = document.getElementById('generateAiPlayBtn');
+      if (!desc) { st.textContent = 'Enter a play description first.'; return; }
+      if (typeof window.generatePlayWithFirebaseAI !== 'function') {
+        st.textContent = 'Firebase AI is still initializing. Try again in a second.';
+        return;
       }
-      st.textContent = `AI Generation failed: ${lastErr || 'Check your Gemini API key and try again.'}`;
+      btn.disabled = true;
+      st.textContent = 'Generating play diagram with Firebase AI...';
+      try {
+        const promptText = `Create a football play JSON for: "${desc}". Return ONLY valid JSON with this schema: {"name":"Play Name","type":"run|pass|rpo|screen","notes":"Short coaching note","players":[{"id":"c","label":"C","role":"C","type":"offense","isLine":true,"x":0,"y":15,"route":{"type":"block|route|carrier|motion|motion_run|motion_route|motion_block","cap":"tbar|arrow|ball","points":[{"x":0,"y":15},{"x":0,"y":-20}]}}]}. Include all 11 offensive players. x ranges -230..230, y=15 is LOS, negative y is downfield, positive y is backfield.`;
+        let rawText = await window.generatePlayWithFirebaseAI(promptText);
+        rawText = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        const data = JSON.parse(rawText);
+        data.id = 'ai_' + Date.now();
+        data.formationKey = document.getElementById('aiPlayFormationSelect').value || currentFormationKey;
+        data.formationName = getFormationName(data.formationKey);
+        if (!Array.isArray(data.players) || !data.players.some(p => p.type === 'defense')) {
+          data.players = [...(data.players || []), ...DEFENSE_PRESETS['5-3'].players.map(p => ({ ...p, route: null }))];
+        }
+        document.getElementById('aiPlayNameInput').value = data.name || 'AI Play';
+        loadPlayIntoEditor(data, true);
+        st.textContent = 'Loaded on canvas! Review routes, then click "2. Save to Playbook".';
+      } catch (e) {
+        st.textContent = `AI Generation failed: ${e.message}`;
+      } finally {
+        btn.disabled = false;
+      }
     });
 
     document.getElementById('saveAiPlayBtn')?.addEventListener('click', () => {
@@ -1766,85 +1274,50 @@
       document.getElementById('aiBuildPlayModal').classList.add('hidden');
     });
 
-    // =========================================================================
     // WIRE ALL UI BUTTONS & MODALS
-    // =========================================================================
-    // Drawing tools & HUD
     document.querySelectorAll('.tool-btn, .mobile-tool-btn').forEach(b => b.onclick = () => setActiveTool(b.dataset.tool));
     document.getElementById('hudFinishRouteBtn').onclick = finishDrawingRoute;
     document.getElementById('hudSwitchMoveBtn').onclick = () => { if (isDrawing) finishDrawingRoute(); setActiveTool('select'); };
 
-    // Tabs (Field / Arm Band)
     function switchMainTab(tab) {
       const isField = tab === 'field';
       document.getElementById('fieldViewContainer').classList.toggle('hidden', !isField);
       document.getElementById('armBandViewContainer').classList.toggle('hidden', isField);
-      document.getElementById('tabFieldBtn').className = isField
-        ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white shadow transition flex items-center space-x-1.5'
-        : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition flex items-center space-x-1.5';
-      document.getElementById('tabArmBandBtn').className = !isField
-        ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white shadow transition flex items-center space-x-1.5'
-        : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition flex items-center space-x-1.5';
+      document.getElementById('tabFieldBtn').className = isField ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white shadow transition flex items-center space-x-1.5' : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition flex items-center space-x-1.5';
+      document.getElementById('tabArmBandBtn').className = !isField ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white shadow transition flex items-center space-x-1.5' : 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition flex items-center space-x-1.5';
       if (isField) resizeCanvas(); else setupArmBandEditor();
     }
     document.getElementById('tabFieldBtn').onclick = () => switchMainTab('field');
     document.getElementById('tabArmBandBtn').onclick = () => switchMainTab('armband');
 
-    // Header Play Scheme & Rename
     document.getElementById('activePlayTypeSelect').onchange = (e) => { currentPlayType = e.target.value; scheduleAutoSave(false); };
     document.getElementById('renameActivePlayBtn').onclick = () => openRenamePlayModal(currentPlayId);
     document.getElementById('activePlayNameHeader').onclick = () => openRenamePlayModal(currentPlayId);
     document.getElementById('cancelRenamePlayBtn').onclick = document.getElementById('cancelRenamePlayBtn2').onclick = () => document.getElementById('renamePlayModal').classList.add('hidden');
     document.getElementById('confirmRenamePlayBtn').onclick = () => {
-      const newName = document.getElementById('renamePlayInput').value.trim();
-      const newFormKey = document.getElementById('renamePlayFormationSelect').value;
+      const newName = document.getElementById('renamePlayInput').value.trim(), newFormKey = document.getElementById('renamePlayFormationSelect').value;
       if (!newName) { showToast('Enter a play name.'); return; }
-      const plays = loadSavedPlays();
-      const target = plays.find(p => p.id === (pendingRenamePlayId || currentPlayId));
+      const plays = loadSavedPlays(), target = plays.find(p => p.id === (pendingRenamePlayId || currentPlayId));
       if (target) {
-        target.name = newName;
-        target.formationKey = newFormKey;
-        target.formationName = getFormationName(newFormKey);
+        target.name = newName; target.formationKey = newFormKey; target.formationName = getFormationName(newFormKey);
         savePlaysToStorage(plays);
-        if (target.id === currentPlayId) {
-          currentFormationKey = newFormKey;
-          currentFormationName = target.formationName;
-          document.getElementById('activePlayNameHeader').textContent = newName;
-        }
-        // Update matching Arm Band slots
-        const ab = loadArmBandSlots();
-        let abChanged = false;
-        ab.forEach(card => card?.forEach(slot => {
-          if (slot && slot.playId === target.id) { slot.name = newName; slot.formation = target.formationName; abChanged = true; }
-        }));
+        if (target.id === currentPlayId) { currentFormationKey = newFormKey; currentFormationName = target.formationName; document.getElementById('activePlayNameHeader').textContent = newName; }
+        const ab = loadArmBandSlots(); let abChanged = false;
+        ab.forEach(card => card?.forEach(slot => { if (slot && slot.playId === target.id) { slot.name = newName; slot.formation = target.formationName; abChanged = true; } }));
         if (abChanged) { syncArmBandCards(ab); saveArmBandSlots(ab); setupArmBandEditor(); }
-        populateFormationDropdowns(); refreshSavedPlaysList(); pushPlaybookToCloud(true);
-        showToast(`Updated "${newName}"`);
+        populateFormationDropdowns(); refreshSavedPlaysList(); pushPlaybookToCloud(true); showToast(`Updated "${newName}"`);
       }
       document.getElementById('renamePlayModal').classList.add('hidden');
     };
 
-    // Sidebar Toggle & Backdrop
-    function closeSidebar() {
-      document.getElementById('sidebarDrawer').classList.add('-translate-x-full');
-      document.getElementById('sidebarBackdrop').classList.add('hidden');
-    }
-    document.getElementById('sidebarToggleBtn').onclick = () => {
-      document.getElementById('sidebarDrawer').classList.toggle('-translate-x-full');
-      document.getElementById('sidebarBackdrop').classList.toggle('hidden');
-    };
+    function closeSidebar() { document.getElementById('sidebarDrawer').classList.add('-translate-x-full'); document.getElementById('sidebarBackdrop').classList.add('hidden'); }
+    document.getElementById('sidebarToggleBtn').onclick = () => { document.getElementById('sidebarDrawer').classList.toggle('-translate-x-full'); document.getElementById('sidebarBackdrop').classList.toggle('hidden'); };
     document.getElementById('closeSidebarBtn').onclick = closeSidebar;
     document.getElementById('sidebarBackdrop').onclick = closeSidebar;
 
-    // Save, Flip, Simulation & Theme
     document.getElementById('savePlayBtn').onclick = () => saveCurrentPlay(false);
     document.getElementById('mobileSaveBtn').onclick = () => saveCurrentPlay(false);
-    document.getElementById('flipPlayBtn').onclick = () => {
-      stopSimulation(true); saveHistory();
-      const c = getFieldCenter();
-      players.forEach(p => { p.x = c.x - (p.x - c.x); p.route?.points?.forEach(pt => pt.x = c.x - (pt.x - c.x)); });
-      render(); scheduleAutoSave(false); showToast('Flipped play');
-    };
+    document.getElementById('flipPlayBtn').onclick = () => { stopSimulation(true); saveHistory(); const c = getFieldCenter(); players.forEach(p => { p.x = c.x - (p.x - c.x); p.route?.points?.forEach(pt => pt.x = c.x - (pt.x - c.x)); }); render(); scheduleAutoSave(false); showToast('Flipped play'); };
     document.getElementById('floatingFlipBtn').onclick = () => document.getElementById('flipPlayBtn').click();
     document.getElementById('runPlayBtn').onclick = startSimulation;
     document.getElementById('mobileRunPlayBtn').onclick = startSimulation;
@@ -1852,103 +1325,56 @@
     document.getElementById('themeTurfBtn').onclick = () => setFieldTheme('turf');
     document.getElementById('themeChalkboardBtn').onclick = () => setFieldTheme('chalkboard');
 
-    // Quick O-Line Presets
     document.getElementById('quickPassProBtn').onclick = () => applyQuickOLine('pass');
     document.getElementById('quickRunBlockLeftBtn').onclick = () => applyQuickOLine('zone_l');
     document.getElementById('quickRunBlockRightBtn').onclick = () => applyQuickOLine('zone_r');
-    document.getElementById('quickClearAllRoutesBtn').onclick = () => {
-      stopSimulation(true); saveHistory();
-      players.forEach(p => { p.route = null; });
-      scheduleAutoSave(false); render(); showToast('Cleared all routes');
-    };
+    document.getElementById('quickClearAllRoutesBtn').onclick = () => { stopSimulation(true); saveHistory(); players.forEach(p => { p.route = null; }); scheduleAutoSave(false); render(); showToast('Cleared all routes'); };
 
-    // New Play Modal
-    function openNewPlayModal() {
-      populateFormationDropdowns();
-      document.getElementById('newPlayNameInput').value = '';
-      document.getElementById('newPlayNotesInput').value = '';
-      document.getElementById('newPlayModal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('newPlayNameInput').focus(), 40);
-    }
+    function openNewPlayModal() { populateFormationDropdowns(); document.getElementById('newPlayNameInput').value = ''; document.getElementById('newPlayNotesInput').value = ''; document.getElementById('newPlayModal').classList.remove('hidden'); setTimeout(() => document.getElementById('newPlayNameInput').focus(), 40); }
     document.getElementById('newPlayBtn').onclick = openNewPlayModal;
     document.getElementById('sidebarNewPlayBtn').onclick = openNewPlayModal;
     document.getElementById('cancelNewPlayBtn').onclick = document.getElementById('cancelNewPlayBtn2').onclick = () => document.getElementById('newPlayModal').classList.add('hidden');
     document.getElementById('confirmNewPlayBtn').onclick = () => {
-      currentPlayId = 'play_' + Date.now();
-      currentPlayType = document.getElementById('newPlayTypeSelect').value || 'run';
-      updatePlayTypeUI();
+      currentPlayId = 'play_' + Date.now(); currentPlayType = document.getElementById('newPlayTypeSelect').value || 'run'; updatePlayTypeUI();
       setPlayNotes(document.getElementById('newPlayNotesInput').value || '');
-      loadFormation(document.getElementById('newPlayFormationSelect').value);
-      loadDefense(document.getElementById('newPlayDefenseSelect').value);
+      loadFormation(document.getElementById('newPlayFormationSelect').value); loadDefense(document.getElementById('newPlayDefenseSelect').value);
       document.getElementById('activePlayNameHeader').textContent = document.getElementById('newPlayNameInput').value.trim() || 'New Play';
-      document.getElementById('newPlayModal').classList.add('hidden');
-      saveCurrentPlay(false);
+      document.getElementById('newPlayModal').classList.add('hidden'); saveCurrentPlay(false);
     };
 
-    // Save As Modal
     function openSaveAsModal() {
       populateFormationDropdowns();
       document.getElementById('saveAsNameInput').value = (document.getElementById('activePlayNameHeader').textContent || 'Play') + ' Copy';
-      document.getElementById('saveAsTypeSelect').value = currentPlayType;
-      document.getElementById('saveAsFormationSelect').value = currentFormationKey;
-      document.getElementById('saveAsNotesInput').value = currentPlayNotes;
-      document.getElementById('saveAsFlipCheckbox').checked = false;
+      document.getElementById('saveAsTypeSelect').value = currentPlayType; document.getElementById('saveAsFormationSelect').value = currentFormationKey;
+      document.getElementById('saveAsNotesInput').value = currentPlayNotes; document.getElementById('saveAsFlipCheckbox').checked = false;
       document.getElementById('saveAsModal').classList.remove('hidden');
     }
     document.getElementById('saveAsBtn').onclick = openSaveAsModal;
     document.getElementById('cancelSaveAsBtn').onclick = document.getElementById('cancelSaveAsBtn2').onclick = () => document.getElementById('saveAsModal').classList.add('hidden');
     document.getElementById('confirmSaveAsBtn').onclick = () => {
-      const name = document.getElementById('saveAsNameInput').value.trim() || 'Play Copy';
-      const formKey = document.getElementById('saveAsFormationSelect').value || currentFormationKey;
-      const flip = document.getElementById('saveAsFlipCheckbox').checked;
-      currentPlayType = document.getElementById('saveAsTypeSelect').value || currentPlayType;
-      updatePlayTypeUI();
+      const name = document.getElementById('saveAsNameInput').value.trim() || 'Play Copy', formKey = document.getElementById('saveAsFormationSelect').value || currentFormationKey;
+      currentPlayType = document.getElementById('saveAsTypeSelect').value || currentPlayType; updatePlayTypeUI();
       setPlayNotes(document.getElementById('saveAsNotesInput').value || '');
-      if (flip) {
-        const c = getFieldCenter();
-        players.forEach(p => { p.x = c.x - (p.x - c.x); p.route?.points?.forEach(pt => pt.x = c.x - (pt.x - c.x)); });
-      }
-      currentPlayId = 'play_' + Date.now();
-      currentFormationKey = formKey; currentFormationName = getFormationName(formKey);
+      if (document.getElementById('saveAsFlipCheckbox').checked) { const c = getFieldCenter(); players.forEach(p => { p.x = c.x - (p.x - c.x); p.route?.points?.forEach(pt => pt.x = c.x - (pt.x - c.x)); }); }
+      currentPlayId = 'play_' + Date.now(); currentFormationKey = formKey; currentFormationName = getFormationName(formKey);
       document.getElementById('activePlayNameHeader').textContent = name;
-      document.getElementById('saveAsModal').classList.add('hidden');
-      saveCurrentPlay(false); render();
+      document.getElementById('saveAsModal').classList.add('hidden'); saveCurrentPlay(false); render();
     };
 
-    // Save Custom Formation Modal
-    document.getElementById('saveAsFormationBtn').onclick = () => {
-      document.getElementById('newFormationNameInput').value = '';
-      document.getElementById('saveFormationModal').classList.remove('hidden');
-    };
+    document.getElementById('saveAsFormationBtn').onclick = () => { document.getElementById('newFormationNameInput').value = ''; document.getElementById('saveFormationModal').classList.remove('hidden'); };
     document.getElementById('cancelSaveFormationBtn').onclick = document.getElementById('cancelSaveFormationBtn2').onclick = () => document.getElementById('saveFormationModal').classList.add('hidden');
     document.getElementById('confirmSaveFormationBtn').onclick = () => {
-      const name = document.getElementById('newFormationNameInput').value.trim();
-      if (!name) { showToast('Enter a formation name.'); return; }
-      const c = getFieldCenter();
-      const offPlayers = players.filter(p => p.type === 'offense').map(p => ({ id: p.id, label: p.label, role: p.role, type: 'offense', isLine: !!p.isLine, x: Math.round(p.x - c.x), y: Math.round(p.y - c.y) }));
-      const key = 'custom_' + Date.now();
-      const custom = loadCustomFormations();
-      custom[key] = { name, players: offPlayers };
-      saveCustomFormations(custom);
-      populateFormationDropdowns(); renderCustomFormations(); pushPlaybookToCloud(true);
-      document.getElementById('saveFormationModal').classList.add('hidden');
-      showToast(`Saved formation "${name}"`);
+      const name = document.getElementById('newFormationNameInput').value.trim(); if (!name) { showToast('Enter a formation name.'); return; }
+      const c = getFieldCenter(), offPlayers = players.filter(p => p.type === 'offense').map(p => ({ id: p.id, label: p.label, role: p.role, type: 'offense', isLine: !!p.isLine, x: Math.round(p.x - c.x), y: Math.round(p.y - c.y) }));
+      const key = 'custom_' + Date.now(), custom = loadCustomFormations(); custom[key] = { name, players: offPlayers }; saveCustomFormations(custom);
+      populateFormationDropdowns(); renderCustomFormations(); pushPlaybookToCloud(true); document.getElementById('saveFormationModal').classList.add('hidden'); showToast(`Saved formation "${name}"`);
     };
 
-    // JSON Backup & Import
     function downloadJsonBackup() {
       saveCurrentPlay(true);
-      const data = {
-        version: '9.1', exportedAt: new Date().toISOString(), teamName: activeTeamName,
-        plays: loadSavedPlays(), customFormations: loadCustomFormations(), armbandCards: loadArmBandSlots()
-      };
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${(activeTeamName || 'playmaker').toLowerCase().replace(/[^a-z0-9]+/g, '_')}_playbook.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      showToast('Playbook backup downloaded');
+      const data = { version: '9.3', exportedAt: new Date().toISOString(), teamName: activeTeamName, plays: loadSavedPlays(), customFormations: loadCustomFormations(), armbandCards: loadArmBandSlots() };
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      a.download = `${(activeTeamName || 'playmaker').toLowerCase().replace(/[^a-z0-9]+/g, '_')}_playbook.json`; a.click(); showToast('Playbook backup downloaded');
     }
     document.getElementById('backupJsonBtn').onclick = downloadJsonBackup;
     document.getElementById('openJsonBtn').onclick = () => document.getElementById('jsonFileInput').click();
@@ -1957,27 +1383,22 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const parsed = JSON.parse(reader.result);
-          if (!Array.isArray(parsed.plays)) throw new Error('Invalid playbook JSON');
+          const parsed = JSON.parse(reader.result); if (!Array.isArray(parsed.plays)) throw new Error('Invalid playbook JSON');
           pendingImportData = parsed;
           document.getElementById('jsonImportStatsText').textContent = `Found ${parsed.plays.length} plays and ${Object.keys(parsed.customFormations || {}).length} custom formations.`;
           document.getElementById('jsonImportModal').classList.remove('hidden');
         } catch (err) { showToast('Invalid JSON playbook file.'); }
       };
-      reader.readAsText(file);
-      e.target.value = '';
+      reader.readAsText(file); e.target.value = '';
     };
     document.getElementById('cancelJsonImportBtn').onclick = () => { pendingImportData = null; document.getElementById('jsonImportModal').classList.add('hidden'); };
     document.getElementById('confirmMergeJsonBtn').onclick = () => {
       if (!pendingImportData) return;
-      const cur = loadSavedPlays();
-      const existingIds = new Set(cur.map(p => p.id));
-      const merged = [...cur, ...pendingImportData.plays.map(p => existingIds.has(p.id) ? { ...p, id: 'play_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) } : p)];
-      savePlaysToStorage(merged);
+      const cur = loadSavedPlays(), existingIds = new Set(cur.map(p => p.id));
+      savePlaysToStorage([...cur, ...pendingImportData.plays.map(p => existingIds.has(p.id) ? { ...p, id: 'play_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) } : p)]);
       if (pendingImportData.customFormations) saveCustomFormations({ ...loadCustomFormations(), ...pendingImportData.customFormations });
       populateFormationDropdowns(); renderCustomFormations(); refreshSavedPlaysList(); setupArmBandEditor(); pushPlaybookToCloud(true);
-      document.getElementById('jsonImportModal').classList.add('hidden'); pendingImportData = null;
-      showToast('Merged playbook!');
+      document.getElementById('jsonImportModal').classList.add('hidden'); pendingImportData = null; showToast('Merged playbook!');
     };
     document.getElementById('confirmReplaceJsonBtn').onclick = () => {
       if (!pendingImportData) return;
@@ -1986,123 +1407,62 @@
       if (Array.isArray(pendingImportData.armbandCards) && pendingImportData.armbandCards.length === 8) saveArmBandSlots(pendingImportData.armbandCards);
       populateFormationDropdowns(); renderCustomFormations(); refreshSavedPlaysList(); setupArmBandEditor();
       loadPlayIntoEditor(loadSavedPlays()[0], true); pushPlaybookToCloud(true);
-      document.getElementById('jsonImportModal').classList.add('hidden'); pendingImportData = null;
-      showToast('Replaced playbook!');
+      document.getElementById('jsonImportModal').classList.add('hidden'); pendingImportData = null; showToast('Replaced playbook!');
     };
 
-    // Print Controls
     document.getElementById('printPlaybookBtn').onclick = () => openPrintModal('formation');
     document.getElementById('printArmBandDirectBtn').onclick = () => openPrintModal('armband');
     document.getElementById('confirmPrintBtn').onclick = () => window.print();
     document.getElementById('closePrintModalBtn').onclick = () => document.getElementById('printModal').classList.add('hidden');
-    ['printScopeSelect', 'printFormationSelect', 'printOrientationSelect', 'printLayoutSelect', 'printThemeSelect'].forEach(id => {
-      document.getElementById(id)?.addEventListener('change', renderPrintPreview);
-    });
+    ['printScopeSelect', 'printFormationSelect', 'printOrientationSelect', 'printLayoutSelect', 'printThemeSelect'].forEach(id => document.getElementById(id)?.addEventListener('change', renderPrintPreview));
 
-    // Formation Filter, Preset Formations & Defenses
     document.getElementById('formationFilterSelect').onchange = (e) => { activeFormationFilter = e.target.value; refreshSavedPlaysList(); };
-    document.getElementById('showAllPlaysBtn').onclick = () => {
-      activeFormationFilter = 'ALL';
-      document.getElementById('formationFilterSelect').value = 'ALL';
-      refreshSavedPlaysList();
-    };
-    document.querySelectorAll('.formation-btn').forEach(b => {
-      b.onclick = () => { loadFormation(b.dataset.formation); scheduleAutoSave(false); };
-      bindFormationDropTarget(b, b.dataset.formation);
-    });
-    document.getElementById('def43Btn').onclick = () => loadDefense('4-3');
-    document.getElementById('def34Btn').onclick = () => loadDefense('3-4');
-    document.getElementById('def53Btn').onclick = () => loadDefense('5-3');
-    document.getElementById('def62Btn').onclick = () => loadDefense('6-2');
-    document.getElementById('defNickelBtn').onclick = () => loadDefense('nickel');
-    document.getElementById('defGoalLineBtn').onclick = () => loadDefense('goalline');
+    document.getElementById('showAllPlaysBtn').onclick = () => { activeFormationFilter = 'ALL'; document.getElementById('formationFilterSelect').value = 'ALL'; refreshSavedPlaysList(); };
+    document.querySelectorAll('.formation-btn').forEach(b => { b.onclick = () => { loadFormation(b.dataset.formation); scheduleAutoSave(false); }; bindFormationDropTarget(b, b.dataset.formation); });
+    document.getElementById('def43Btn').onclick = () => loadDefense('4-3'); document.getElementById('def34Btn').onclick = () => loadDefense('3-4');
+    document.getElementById('def53Btn').onclick = () => loadDefense('5-3'); document.getElementById('def62Btn').onclick = () => loadDefense('6-2');
+    document.getElementById('defNickelBtn').onclick = () => loadDefense('nickel'); document.getElementById('defGoalLineBtn').onclick = () => loadDefense('goalline');
 
-    // Floating Controls & Zoom
-    document.getElementById('floatingUndoBtn').onclick = () => {
-      if (historyStack.length) { players = JSON.parse(historyStack.pop()); scheduleAutoSave(false); render(); showToast('Undo'); }
-    };
+    document.getElementById('floatingUndoBtn').onclick = () => { if (historyStack.length) { players = JSON.parse(historyStack.pop()); scheduleAutoSave(false); render(); showToast('Undo'); } };
     document.getElementById('floatingZoomInBtn').onclick = () => zoomCanvas(1.15);
     document.getElementById('floatingZoomOutBtn').onclick = () => zoomCanvas(0.85);
     document.getElementById('floatingZoomResetBtn').onclick = resetZoom;
 
-    // Coaching Notes Drawer
-    const toggleNotesDrawer = () => {
-      const d = document.getElementById('coachingNotesDrawer');
-      d.classList.toggle('hidden');
-      if (!d.classList.contains('hidden')) updateNotesIndicators();
-    };
-    document.getElementById('floatingNotesBtn').onclick = toggleNotesDrawer;
-    document.getElementById('headerNotesToggleBtn').onclick = toggleNotesDrawer;
-    document.getElementById('mobileNotesToggleBtn').onclick = toggleNotesDrawer;
+    const toggleNotesDrawer = () => { const d = document.getElementById('coachingNotesDrawer'); d.classList.toggle('hidden'); if (!d.classList.contains('hidden')) updateNotesIndicators(); };
+    document.getElementById('floatingNotesBtn').onclick = toggleNotesDrawer; document.getElementById('headerNotesToggleBtn').onclick = toggleNotesDrawer; document.getElementById('mobileNotesToggleBtn').onclick = toggleNotesDrawer;
     document.getElementById('closeNotesDrawerBtn').onclick = () => document.getElementById('coachingNotesDrawer').classList.add('hidden');
     document.getElementById('playNotesTextarea').oninput = updateNotesIndicators;
     document.getElementById('clearNotesBtn').onclick = () => { document.getElementById('playNotesTextarea').value = ''; updateNotesIndicators(); };
     document.getElementById('saveNotesDrawerBtn').onclick = () => { setPlayNotes(document.getElementById('playNotesTextarea').value); saveCurrentPlay(false); document.getElementById('coachingNotesDrawer').classList.add('hidden'); };
 
-    // Player Inspector & 1-Tap Route Tree
-    document.getElementById('inspRoleInput').oninput = (e) => {
-      if (!selectedPlayer) return;
-      selectedPlayer.label = e.target.value.toUpperCase();
-      document.getElementById('inspRoleTag').textContent = selectedPlayer.label;
-      document.getElementById('quickRoutePlayerBadge').textContent = selectedPlayer.label;
-      render(); scheduleAutoSave(false);
-    };
+    document.getElementById('inspRoleInput').oninput = (e) => { if (!selectedPlayer) return; selectedPlayer.label = e.target.value.toUpperCase(); document.getElementById('inspRoleTag').textContent = selectedPlayer.label; document.getElementById('quickRoutePlayerBadge').textContent = selectedPlayer.label; render(); scheduleAutoSave(false); };
     document.getElementById('closeInspectorBtn').onclick = () => { selectedPlayer = null; updateInspector(); render(); };
-    document.getElementById('inspClearRouteBtn').onclick = () => {
-      if (!selectedPlayer) return;
-      saveHistory(); selectedPlayer.route = null; scheduleAutoSave(false); render();
-    };
-    document.getElementById('inspOpenQuickRoutesBtn').onclick = () => {
-      document.getElementById('mobileInspectorSheet').classList.add('hidden');
-      document.getElementById('mobileRouteSheet').classList.remove('hidden');
-    };
-    document.getElementById('mobileRouteTreeBtn').onclick = () => {
-      if (!selectedPlayer) { showToast('Tap a player on the field first.'); return; }
-      document.getElementById('mobileInspectorSheet').classList.add('hidden');
-      document.getElementById('mobileRouteSheet').classList.toggle('hidden');
-    };
+    document.getElementById('inspClearRouteBtn').onclick = () => { if (!selectedPlayer) return; saveHistory(); selectedPlayer.route = null; scheduleAutoSave(false); render(); };
+    document.getElementById('inspOpenQuickRoutesBtn').onclick = () => { document.getElementById('mobileInspectorSheet').classList.add('hidden'); document.getElementById('mobileRouteSheet').classList.remove('hidden'); };
+    document.getElementById('mobileRouteTreeBtn').onclick = () => { if (!selectedPlayer) { showToast('Tap a player on the field first.'); return; } document.getElementById('mobileInspectorSheet').classList.add('hidden'); document.getElementById('mobileRouteSheet').classList.toggle('hidden'); };
     document.getElementById('closeQuickRouteBtn').onclick = () => document.getElementById('mobileRouteSheet').classList.add('hidden');
-    document.getElementById('sheetClearRouteBtn').onclick = () => {
-      if (!selectedPlayer) return;
-      saveHistory(); selectedPlayer.route = null; scheduleAutoSave(false); render();
-    };
+    document.getElementById('sheetClearRouteBtn').onclick = () => { if (!selectedPlayer) return; saveHistory(); selectedPlayer.route = null; scheduleAutoSave(false); render(); };
     document.querySelectorAll('.quick-route-chip').forEach(btn => btn.onclick = () => applyQuickRoutePreset(btn.dataset.quick));
 
-    // Arm Band Controls
     document.getElementById('qbCardSelector').onchange = setupArmBandEditor;
     document.getElementById('qbFormationFilterSelect').onchange = setupArmBandEditor;
     document.getElementById('clearArmBandBtn').onclick = () => {
-      const idx = parseInt(document.getElementById('qbCardSelector').value, 10) || 0;
-      const srcIdx = [2, 3, 6, 7].includes(idx) ? 2 : 0;
-      const ab = loadArmBandSlots();
-      ab[srcIdx] = Array(12).fill(null);
-      syncArmBandCards(ab); saveArmBandSlots(ab); setupArmBandEditor(); pushPlaybookToCloud(true);
-      showToast('Cleared card set');
+      const idx = parseInt(document.getElementById('qbCardSelector').value, 10) || 0, srcIdx = [2, 3, 6, 7].includes(idx) ? 2 : 0, ab = loadArmBandSlots();
+      ab[srcIdx] = Array(12).fill(null); syncArmBandCards(ab); saveArmBandSlots(ab); setupArmBandEditor(); pushPlaybookToCloud(true); showToast('Cleared card set');
     };
     document.getElementById('autoFillArmBandBtn').onclick = () => {
-      const idx = parseInt(document.getElementById('qbCardSelector').value, 10) || 0;
-      const srcIdx = [2, 3, 6, 7].includes(idx) ? 2 : 0;
-      const formFilter = document.getElementById('qbFormationFilterSelect').value || 'ALL';
-      const all = loadSavedPlays();
-      const pool = formFilter === 'ALL' ? all : all.filter(p => p.formationKey === formFilter);
-      const ab = loadArmBandSlots();
+      const idx = parseInt(document.getElementById('qbCardSelector').value, 10) || 0, srcIdx = [2, 3, 6, 7].includes(idx) ? 2 : 0;
+      const formFilter = document.getElementById('qbFormationFilterSelect').value || 'ALL', all = loadSavedPlays(), pool = formFilter === 'ALL' ? all : all.filter(p => p.formationKey === formFilter), ab = loadArmBandSlots();
       ab[srcIdx] = Array(12).fill(null).map((_, i) => pool[i] ? { playId: pool[i].id, name: pool[i].name, formation: resolvePlayFormationName(pool[i]), type: pool[i].type } : null);
-      syncArmBandCards(ab); saveArmBandSlots(ab); setupArmBandEditor(); pushPlaybookToCloud(true);
-      showToast('Filled card set');
+      syncArmBandCards(ab); saveArmBandSlots(ab); setupArmBandEditor(); pushPlaybookToCloud(true); showToast('Filled card set');
     };
     document.getElementById('distributeArmBandBtn').onclick = () => {
-      const formFilter = document.getElementById('qbFormationFilterSelect').value || 'ALL';
-      const all = loadSavedPlays();
-      const pool = formFilter === 'ALL' ? all : all.filter(p => p.formationKey === formFilter);
-      const ab = loadArmBandSlots();
+      const formFilter = document.getElementById('qbFormationFilterSelect').value || 'ALL', all = loadSavedPlays(), pool = formFilter === 'ALL' ? all : all.filter(p => p.formationKey === formFilter), ab = loadArmBandSlots();
       const toSlot = (p) => p ? { playId: p.id, name: p.name, formation: resolvePlayFormationName(p), type: p.type } : null;
-      ab[0] = Array(12).fill(null).map((_, i) => toSlot(pool[i]));
-      ab[2] = Array(12).fill(null).map((_, i) => toSlot(pool[i + 12]));
-      syncArmBandCards(ab); saveArmBandSlots(ab); setupArmBandEditor(); pushPlaybookToCloud(true);
-      showToast('Auto-distributed plays 1–24');
+      ab[0] = Array(12).fill(null).map((_, i) => toSlot(pool[i])); ab[2] = Array(12).fill(null).map((_, i) => toSlot(pool[i + 12]));
+      syncArmBandCards(ab); saveArmBandSlots(ab); setupArmBandEditor(); pushPlaybookToCloud(true); showToast('Auto-distributed plays 1–24');
     };
 
-    // Mobile Menu Actions
     const closeMobMenu = () => document.getElementById('mobileMenuModal').classList.add('hidden');
     document.getElementById('mobileMenuBtn').onclick = () => document.getElementById('mobileMenuModal').classList.remove('hidden');
     document.getElementById('closeMobileMenuBtn').onclick = closeMobMenu;
@@ -2114,18 +1474,45 @@
     document.getElementById('mobActionArmBand').onclick = () => { closeMobMenu(); switchMainTab('armband'); };
     document.getElementById('mobActionBackup').onclick = () => { closeMobMenu(); downloadJsonBackup(); };
 
-    // Init
     window.addEventListener('load', () => {
-      populateFormationDropdowns();
-      renderCustomFormations();
-      resizeCanvas();
-      const plays = loadSavedPlays();
-      if (plays.length) loadPlayIntoEditor(plays[0], true);
-      setupArmBandEditor();
-      setActiveTool('select');
-      setFieldTheme('turf');
+      populateFormationDropdowns(); renderCustomFormations(); resizeCanvas();
+      const plays = loadSavedPlays(); if (plays.length) loadPlayIntoEditor(plays[0], true);
+      setupArmBandEditor(); setActiveTool('select'); setFieldTheme('turf');
       initSquadOpExFirebase();
     });
+  </script>
+
+  <!-- FIREBASE AI LOGIC + APP CHECK (RECAPTCHA ENTERPRISE) -->
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+    import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-ai.js";
+    import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
+
+    const modApp = getApps().find((a) => a.name === "pm-ai-mod") || initializeApp(SQUADOPEX_CONFIG, "pm-ai-mod");
+    initializeAppCheck(modApp, {
+      provider: new ReCaptchaEnterpriseProvider("6LeoqVEuAAAAALpkThdUbeFtWrIYPgUR0SQ8aT7Z"),
+      isTokenAutoRefreshEnabled: true
+    });
+    const modAi = getAI(modApp, { backend: new GoogleAIBackend() });
+
+    window.generatePlayWithFirebaseAI = async (promptText) => {
+      let lastErr = "";
+      for (const modelName of ["gemini-3.5-flash-lite", "gemini-3.8-flash"]) {
+        try {
+          const model = getGenerativeModel(modAi, {
+            model: modelName,
+            generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+          });
+          const res = await model.generateContent(promptText);
+          return res.response.text();
+        } catch (err) {
+          lastErr = err.message || String(err);
+          const lower = lastErr.toLowerCase();
+          if (!lower.includes("404") && !lower.includes("not found") && !lower.includes("unavailable")) throw err;
+        }
+      }
+      throw new Error(lastErr || "Firebase AI Logic failed. Make sure AI Logic is enabled in Firebase Console.");
+    };
   </script>
 </body>
 </html>
