@@ -210,14 +210,27 @@
     </div>
   </div>
 
-  <!-- Help Me Modal -->
+  <!-- Help Me Modal (Includes Searchable Help Center Button) -->
   <div id="helpModal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4">
       <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-        <h2 class="text-base font-bold text-white font-chalk">HELP ME — REQUEST CALLBACK</h2>
+        <h2 class="text-base font-bold text-white font-chalk">HELP ME — GUIDES &amp; SUPPORT</h2>
         <button id="closeHelpModalBtn" type="button" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
+
+      <!-- Searchable Help Center Banner -->
+      <div class="bg-slate-950 border border-emerald-600/50 rounded-xl p-3 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-bold text-emerald-300">Need quick answers?</div>
+          <div class="text-[11px] text-slate-400">Search step-by-step guides for every app.</div>
+        </div>
+        <button id="openHelpCenterBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold whitespace-nowrap">
+          <i class="fa-solid fa-book-open mr-1"></i>Help Center
+        </button>
+      </div>
+
       <form id="helpRequestForm" class="space-y-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Or Request a Direct Callback</div>
         <select id="helpTopicSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
           <option value="playmaker">Playmaker</option>
           <option value="cheatsheet">Game-Day Call Sheet</option>
@@ -582,10 +595,22 @@
       $("inviteEmailInput").value = ""; $("staffStatusMsg").textContent = `Invite sent to ${email}.`;
     });
 
+    // HELP ME & HELP CENTER LOGIC
     $("helpMeBtn").addEventListener("click", () => {
       $("helpStatusMsg").textContent = "";
       if (effectiveUserDoc.phone && !$("helpPhoneInput").value) $("helpPhoneInput").value = effectiveUserDoc.phone;
       $("helpModal").classList.remove("hidden");
+    });
+    $("openHelpCenterBtn").addEventListener("click", () => {
+      $("helpModal").classList.add("hidden");
+      const src = `./apps/help.html?_t=${Date.now()}`;
+      $("appFrame").src = "about:blank";
+      requestAnimationFrame(() => { $("appFrame").src = src; });
+      $("popoutAppLink").href = "./apps/help.html";
+      $("workspaceTitle").textContent = "Help Center & Guides";
+      $("headerBreadcrumb").textContent = "Help Center";
+      $("dashboardView").classList.add("hidden");
+      $("workspaceView").classList.remove("hidden");
     });
     $("closeHelpModalBtn").addEventListener("click", () => $("helpModal").classList.add("hidden"));
     $("cancelHelpBtn").addEventListener("click", () => $("helpModal").classList.add("hidden"));
