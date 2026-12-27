@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SquadOpEx — Help Center &amp; Guides</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background: #070b14; color: #f8fafc; }
+    .font-chalk { font-family: 'Oswald', sans-serif; letter-spacing: 0.04em; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 pb-16">
+
+  <!-- Admin-Only Auto-Update Bar -->
+  <div id="adminHelpBar" class="hidden bg-purple-950/90 border-b border-purple-500/50 px-4 py-2.5">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-black uppercase text-[10px]">Admin</span>
+        <span id="adminSyncStatus" class="text-purple-100 font-semibold">Auto-Scan ready — reads all live app files and updates Help Center for everyone.</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="scanAppsAiBtn" type="button" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-extrabold shadow flex items-center gap-1.5 transition disabled:opacity-50">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Scan All Apps &amp; Update Help</span>
+        </button>
+        <button id="resetDefaultHelpBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold transition" title="Restore built-in default guides">
+          Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Search Header -->
+  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-30 shadow-lg">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-emerald-500 flex items-center justify-center text-white text-sm shadow">
+            <i class="fa-solid fa-book-open"></i>
+          </div>
+          <div>
+            <h1 class="font-chalk text-lg sm:text-xl font-bold text-white uppercase leading-tight">SquadOpEx Help Center</h1>
+            <p id="helpMetaSubtitle" class="text-[11px] text-slate-400">Searchable guides for every coaching app, sync rule &amp; printable tool</p>
+          </div>
+        </div>
+        <span id="articleCountBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-emerald-400">0 guides</span>
+      </div>
+
+      <!-- Search Input -->
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 text-sm"></i>
+        <input
+          id="helpSearchInput"
+          type="text"
+          placeholder="Search anything... (e.g. wristband, AI play, bulk paste, org admin, print, practice plan)"
+          class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl pl-10 pr-10 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none transition"
+        />
+        <button id="clearSearchBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-bold">✕</button>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div id="categoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5 text-xs"></div>
+    </div>
+  </header>
+
+  <!-- Main Guides Container -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+
+    <!-- Quick App Integration Map -->
+    <section id="integrationBanner" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5">
+      <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-400 mb-2">How Your SquadOpEx Apps Connect</div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="font-bold text-emerald-400 mb-1">🏈 Playmaker → ⚡ Call Sheet</div>
+          <p class="text-slate-400 leading-relaxed">Plays and wristband numbers saved in Playmaker feed directly into your Game-Day Call Sheet.</p>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="font-bold text-teal-400 mb-1">🛡️ Roster ↔ 📊 Coaches Survey</div>
+          <p class="text-slate-400 leading-relaxed">Roster feeds your player list to the Survey Matrix; Survey calculates Recommended Fit and sends it back to Roster Overview.</p>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="font-bold text-amber-400 mb-1">⏱️ Drills → 📅 Practice Planner</div>
+          <p class="text-slate-400 leading-relaxed">Pull entire circuits or individual drills into multi-week practice plans and save reusable time slots.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search Results / Articles List -->
+    <section id="articlesContainer" class="space-y-3"></section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center space-y-3">
+      <i class="fa-solid fa-circle-question text-slate-500 text-3xl"></i>
+      <h3 class="text-base font-bold text-white">No matching help guides found</h3>
+      <p class="text-xs text-slate-400">Try a broader keyword like <strong>print</strong>, <strong>AI</strong>, <strong>team</strong>, <strong>sync</strong>, or <strong>wristband</strong>.</p>
+      <button id="resetFiltersBtn" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Show All Guides</button>
+    </div>
+
+  </main>
+
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+    import { getFirestore, initializeFirestore, doc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+    import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-ai.js";
+    import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
+
+    const SQUADOPEX_CONFIG = {
+      apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
+      authDomain: "squadopex-5c5f4.firebaseapp.com",
+      projectId: "squadopex-5c5f4",
+      storageBucket: "squadopex-5c5f4.firebasestorage.app",
+      messagingSenderId: "588337882692",
+      appId: "1:588337882692:web:8c07be8b94b14a83243e11",
+      measurementId: "G-ZF8JKF26R1"
+    };
+
+    const ADMIN_EMAIL = "menaghattas@gmail.com";
+    const RECAPTCHA_SITE_KEY = "6LeoqVEuAAAAALpkThdUbeFtWrIYPgUR0SQ8aT7Z";
+    const AI_MODEL_CHAIN = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+
+    // Apps scanned when Admin clicks "Scan All Apps & Update Help"
+    const APP_FILES_TO_SCAN = [
+      { key: "landing", label: "Landing & Pricing (index.html)", path: "../index.html" },
+      { key: "dashboard", label: "Coaching Dashboard (app.html)", path: "../app.html" },
+      { key: "playmaker", label: "Playmaker & Wristbands (apps/playmaker.html)", path: "./playmaker.html" },
+      { key: "cheatsheet", label: "Game-Day Call Sheet (apps/cheatsheet.html)", path: "./cheatsheet.html" },
+      { key: "drills", label: "Drills & Weekly Planner (apps/drills.html)", path: "./drills.html" },
+      { key: "survey", label: "Coaches Survey & Matrix (apps/survey.html)", path: "./survey.html" },
+      { key: "roster", label: "Roster & Depth Chart (apps/roster.html)", path: "./roster.html" }
+    ];
+
+    const app = getApps().length ? getApps()[0] : initializeApp(SQUADOPEX_CONFIG);
+    initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
+      isTokenAutoRefreshEnabled: true
+    });
+    const auth = getAuth(app);
+    const ai = getAI(app, { backend: new GoogleAIBackend() });
+    let db;
+    try { db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true }); }
+    catch (e) { db = getFirestore(app); }
+
+    const CATEGORIES = [
+      { id: "all", label: "All Topics", icon: "fa-layer-group", badgeColor: "text-slate-300 bg-slate-800 border-slate-700" },
+      { id: "getting_started", label: "Account & Teams", icon: "fa-user-gear", badgeColor: "text-sky-300 bg-sky-950 border-sky-700/60" },
+      { id: "playmaker", label: "Playmaker", icon: "fa-football", badgeColor: "text-emerald-300 bg-emerald-950 border-emerald-700/60" },
+      { id: "cheatsheet", label: "Call Sheet", icon: "fa-bolt", badgeColor: "text-amber-300 bg-amber-950 border-amber-700/60" },
+      { id: "drills", label: "Drills & Planner", icon: "fa-stopwatch", badgeColor: "text-sky-300 bg-sky-950 border-sky-700/60" },
+      { id: "survey", label: "Coaches Survey", icon: "fa-clipboard-check", badgeColor: "text-purple-300 bg-purple-950 border-purple-700/60" },
+      { id: "roster", label: "Roster & Depth", icon: "fa-users-gear", badgeColor: "text-teal-300 bg-teal-950 border-teal-700/60" },
+      { id: "billing", label: "Plans & Sync", icon: "fa-cloud", badgeColor: "text-amber-300 bg-amber-950 border-amber-700/60" }
+    ];
+
+    const DEFAULT_HELP_ARTICLES = [
+      {
+        id: "gs-profile", category: "getting_started", badge: "Account & Teams",
+        title: "Updating Your Profile & Renaming Your Organization",
+        keywords: "profile name phone number organization admin request rename",
+        summary: "Set your coach display name, phone number, and organization name from the dashboard header.",
+        steps: [
+          "Click the **Profile** button in the top-right header of the Dashboard.",
+          "Update your **Full Name** (auto-filled from Google Sign-In) and **Phone Number**, then click **Save Profile**.",
+          "If you are an **Org Admin**, you can also edit the **Organization Name** directly.",
+          "If you are a regular member, click **Request Admin** inside the Profile modal to send an approval request."
+        ]
+      },
+      {
+        id: "gs-teams", category: "getting_started", badge: "Account & Teams",
+        title: "Managing Multiple Teams (Organization Mode)",
+        keywords: "organization mode team switcher add team isolated data",
+        summary: "Organization plans let you run multiple teams under one program with isolated playbooks, rosters, and drills.",
+        steps: [
+          "On the Dashboard, use **Organization Teams** to add a team (e.g., JV Offense or 10U Gold) and click **+ Add Team**.",
+          "Click any team card to make it **Active** before opening an app.",
+          "Inside Roster, Coaches Survey, and Drills, switch teams anytime with the green **Team Switcher** dropdown in the top header."
+        ]
+      },
+      {
+        id: "gs-staff", category: "getting_started", badge: "Account & Teams",
+        title: "Inviting Assistant Coaches to Your Program",
+        keywords: "staff invite assistant coach head coach join program email",
+        summary: "Share your live playbooks, rosters, and practice plans with your coaching staff.",
+        steps: [
+          "Click **Staff** in the top header of the Dashboard.",
+          "Enter your assistant coach's email, pick their role (**Coach** or **Head Coach**), and click **Send Staff Invite**.",
+          "When they sign in with that email, a green **Join Program** banner appears at the top of their Dashboard."
+        ]
+      },
+      {
+        id: "pm-draw", category: "playmaker", badge: "Playmaker",
+        title: "Drawing Plays, Motion Paths & 1-Tap Route Trees",
+        keywords: "playmaker draw route block carrier motion run motion route blitz zone undo flip",
+        summary: "Diagram 11-on-11 plays with custom routes, dotted-to-solid motion paths, and live play animation.",
+        steps: [
+          "Use **Move** to drag players, drag empty turf to pan, and scroll/pinch to zoom.",
+          "Pick **Route**, **Block**, **Carrier**, or **Motion**, click a player, click break points, and right-click (or press **Enter** / **FINISH**).",
+          "Tap any player in Move mode and open **Route Tree** for instant 1-tap routes and blocks.",
+          "Click **Run Play** to animate, **Flip** to mirror left-to-right, or press **Ctrl+Z / Cmd+Z** to undo."
+        ]
+      },
+      {
+        id: "pm-ai", category: "playmaker", badge: "Playmaker",
+        title: "Using the AI Play Builder",
+        keywords: "ai play builder generate canvas diagram prompt gemini",
+        summary: "Describe a play in plain English and have AI draw all 11 offensive players and routes on the canvas.",
+        steps: [
+          "Click **AI Build Play** in the top toolbar (available on Single Team and Organization plans).",
+          "Describe the formation, routes, blocks, and reads.",
+          "Click **1. Generate on Canvas** to review, tweak any route if needed, then click **2. Save to Playbook**."
+        ]
+      },
+      {
+        id: "pm-wristband", category: "playmaker", badge: "Playmaker",
+        title: "Organizing Formations, Printing & QB Arm Bands",
+        keywords: "arm band wristband 3x5 print pdf formation drag reorder backup json",
+        summary: "Reorder plays, move them between formations, and print 8-card QB wristband sheets.",
+        steps: [
+          "Drag the grip handle on any play to reorder it, or drag a play onto an **Offensive Set** button to move formations.",
+          "Switch to the **Arm Band** tab to assign plays 1–24 into 12-play 3\"×5\" cards or click **Auto-Distribute 1–24**.",
+          "Click **Print** for 1-up/2-up Ink Saver playbooks or **8-Card Wristband** cut sheets."
+        ]
+      },
+      {
+        id: "cs-overview", category: "cheatsheet", badge: "Call Sheet",
+        title: "Building Your 1-Page Sideline Call Sheet",
+        keywords: "call sheet cheatsheet sideline defensive looks wristband numbers ai counter",
+        summary: "Link your Playmaker plays directly into a laminatable 1-page game-day call sheet.",
+        steps: [
+          "Open **Game-Day Call Sheet** from the Dashboard—it pulls your team's saved Playmaker plays and wristband numbers automatically.",
+          "Use the **Gameplay Plan** pop-out to organize plays by down, distance, field zone, and defensive looks.",
+          "Use the AI tools to generate situational scripts and setup/counter-punch combos, then print on one page."
+        ]
+      },
+      {
+        id: "dr-circuits", category: "drills", badge: "Drills & Planner",
+        title: "Customizing Practice Circuits & Turf Diagrams",
+        keywords: "drills circuits tackling rb linemen lb cb catching agility games diagram swap duplicate",
+        summary: "Manage 6 positional circuits plus full-team skill games with an interactive vector diagram studio.",
+        steps: [
+          "Use circuit tabs and search to browse core stations, swap-in alternates, and full-team games.",
+          "Click **⇄ Swap** on any alternate to rotate it into an active station, or **⧉ Duplicate** to copy a drill.",
+          "Click any green turf diagram to open the **Diagram Studio** and drag players, cones, bags, and curved lines."
+        ]
+      },
+      {
+        id: "dr-ai", category: "drills", badge: "Drills & Planner",
+        title: "2-Mode AI Drill Generator",
+        keywords: "ai drill generator describe target skill suggest options approve diagram",
+        summary: "Generate brand-new drills with custom turf diagrams and coaching points in two ways.",
+        steps: [
+          "Click **✨ AI Drill Generator** in the Swap-In Alternates bar of any circuit.",
+          "**Option 1 (Describe a Drill):** Type how your drill works and click **Generate Drill & Turf Diagram**.",
+          "**Option 2 (Target a Skill):** Enter a weakness or focus area, click **Suggest Drills**, and pick one of the 4 options to draw.",
+          "Review the diagram and cues, then click **Approve & Add to Alternates**."
+        ]
+      },
+      {
+        id: "dr-planner", category: "drills", badge: "Drills & Planner",
+        title: "Weekly & 3-Month Practice Planner + Reusable Slots",
+        keywords: "practice plan calendar week dates duplicate week reusable slots print coach sheet",
+        summary: "Build a full season of practice schedules pulling directly from your circuits and drills.",
+        steps: [
+          "Click **📅 Weekly Practice Planner** at the top of the Drills app.",
+          "Pick a date in **Week Of** and check your practice days (Mon–Sun)—exact dates populate automatically.",
+          "Click **+ Add Slot** to pull a full circuit, specific drill, custom block, or saved reusable slot.",
+          "Click **⧉ Duplicate to Next Week** to build multi-week plans fast, and **🖨️ Print Coach Week Sheet** for staff."
+        ]
+      },
+      {
+        id: "sv-survey", category: "survey", badge: "Coaches Survey",
+        title: "Weekly Staff Diagnostics & Player Attribute Matrix",
+        keywords: "survey riser struggler miscast scheme matrix courage speed leverage iq timestamp",
+        summary: "Log weekly observations under your signed-in coach name and score players 1–5 to calculate position fits.",
+        steps: [
+          "In **Survey**, log The Riser, The Struggler, The Miscast Player, and Scheme Check—your signed-in name is attached automatically.",
+          "Open **Matrix** to score players synced from the Roster app on Courage, Speed, Leverage, and Football IQ.",
+          "Every player card stamps **who updated it and when**, and syncs **Recommended Fit** back to Roster Overview."
+        ]
+      },
+      {
+        id: "sv-ai", category: "survey", badge: "Coaches Survey",
+        title: "1-Click AI Coaching Staff Brief",
+        keywords: "ai brief meeting summary insights survey matrix",
+        summary: "Turn your staff's weekly surveys and matrix ratings into a 1-page coaches meeting brief.",
+        steps: [
+          "Open the **AI Brief** tab in Coaches Survey.",
+          "Click **✨ Generate AI Coaching Brief** (paid plans).",
+          "Review the 4-part brief and click **📋 Copy Brief** to share with your coaching staff."
+        ]
+      },
+      {
+        id: "rs-roster", category: "roster", badge: "Roster & Depth",
+        title: "Managing Your Roster, Bulk Paste & Live Survey Fit",
+        keywords: "roster bulk paste excel sheets sort number recommended fit overview",
+        summary: "Maintain one master roster that feeds your depth charts, game sheets, and Coaches Survey.",
+        steps: [
+          "Click **✏️ Edit** to manage players, or **📋 Bulk Paste** to paste from Excel/Google Sheets (Number, First Name, Last Name).",
+          "**Roster Overview** shows every player's depth assignments alongside their live **Recommended Fit** from Coaches Survey.",
+          "Click **🔢 #** to sort by jersey number."
+        ]
+      },
+      {
+        id: "rs-print", category: "roster", badge: "Roster & Depth",
+        title: "Depth Charts, Game Participation & Printable Cards",
+        keywords: "depth chart offense defense special teams master 2 per page player cards 10 per page 300 dpi",
+        summary: "Assign 4 strings per unit and print laminated-ready sideline cards.",
+        steps: [
+          "Select **Offense**, **Defense**, **Kickoff**, **Kick Return**, **Punt Return**, or **Punt Team** to assign 1st, 2nd, 3rd, and Diamond strings.",
+          "Use **Game Participation** for a 2-half press-box spotter sheet with IN/OUT tracking.",
+          "Use **Roster (Letter)**, **Master 2/Pg**, **Cards (10/Pg)**, or **📷 300 DPI** for quick printing."
+        ]
+      },
+      {
+        id: "bl-tiers", category: "billing", badge: "Plans & Sync",
+        title: "Free Tier vs. Paid Plans, Cloud Sync & Renewals",
+        keywords: "free tier single team organization pricing cloud save expired subscription renew",
+        summary: "Understand what saves to the cloud, how AI access works, and how to upgrade or renew.",
+        steps: [
+          "**Free Tier:** Explore all 5 apps using local browser storage. Cloud Auto-Save and AI tools require a paid plan.",
+          "**Single Team:** Unlocks real-time cloud sync, AI tools, and up to 6 coaching seats for one team.",
+          "**Organization:** Unlocks unlimited teams with isolated data, unlimited staff seats, and the in-app Team Switcher.",
+          "To upgrade or renew an expired subscription, click **Request Upgrade** from the banner or Pricing modal."
+        ]
+      }
+    ];
+
+    let liveArticles = [...DEFAULT_HELP_ARTICLES];
+    let activeCategory = "all";
+    let searchQuery = "";
+    let isPlatformAdmin = false;
+
+    const escapeHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const formatSafeBold = (s) => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, "<strong class='text-white font-semibold'>$1</strong>");
+    const getCategoryMeta = (catId) => CATEGORIES.find((c) => c.id === catId) || CATEGORIES[0];
+
+    function renderCategories() {
+      const container = document.getElementById("categoryPills");
+      container.innerHTML = CATEGORIES.map((c) => {
+        const isActive = c.id === activeCategory;
+        return `<button type="button" data-cat="${c.id}" class="cat-pill shrink-0 px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 ${isActive ? "bg-emerald-600 text-white shadow" : "bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"}">
+          <i class="fa-solid ${c.icon} text-[11px]"></i>
+          <span>${c.label}</span>
+        </button>`;
+      }).join("");
+
+      container.querySelectorAll(".cat-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeCategory = btn.dataset.cat;
+          renderCategories();
+          renderArticles();
+        });
+      });
+    }
+
+    function renderArticles() {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = liveArticles.filter((a) => {
+        const catMatch = activeCategory === "all" || a.category === activeCategory;
+        if (!catMatch) return false;
+        if (!q) return true;
+        const hay = `${a.title} ${a.badge} ${a.keywords || ""} ${a.summary} ${(a.steps || []).join(" ")}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      document.getElementById("articleCountBadge").textContent = `${filtered.length} ${filtered.length === 1 ? "guide" : "guides"}`;
+      document.getElementById("integrationBanner").classList.toggle("hidden", Boolean(q) || activeCategory !== "all");
+      document.getElementById("emptyState").classList.toggle("hidden", filtered.length > 0);
+
+      document.getElementById("articlesContainer").innerHTML = filtered.map((a) => {
+        const meta = getCategoryMeta(a.category);
+        return `<article class="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-4 sm:p-5 transition">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded border ${meta.badgeColor}">${escapeHtml(a.badge || meta.label)}</span>
+          </div>
+          <h2 class="text-sm sm:text-base font-bold text-white">${escapeHtml(a.title)}</h2>
+          <p class="text-xs text-slate-400 mt-1 mb-3">${formatSafeBold(a.summary)}</p>
+          <ol class="space-y-1.5 text-xs text-slate-200 list-decimal pl-4 leading-relaxed">
+            ${(a.steps || []).map((s) => `<li>${formatSafeBold(s)}</li>`).join("")}
+          </ol>
+        </article>`;
+      }).join("");
+    }
+
+    // =========================================================================
+    // ADMIN AUTO-SCAN: FETCHES ALL LIVE APPS & REWRITES HELP VIA FIREBASE AI
+    // =========================================================================
+    function extractUiDigest(htmlText, appLabel) {
+      const parsed = new DOMParser().parseFromString(htmlText, "text/html");
+      parsed.querySelectorAll("script, style, svg, noscript").forEach((el) => el.remove());
+
+      const collect = (selector, maxItems = 40) => {
+        const set = new Set();
+        parsed.querySelectorAll(selector).forEach((el) => {
+          const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+          if (txt && txt.length >= 2 && txt.length <= 120) set.add(txt);
+        });
+        return Array.from(set).slice(0, maxItems);
+      };
+
+      const placeholders = Array.from(new Set(
+        Array.from(parsed.querySelectorAll("input[placeholder], textarea[placeholder]"))
+          .map((el) => (el.getAttribute("placeholder") || "").trim())
+          .filter((p) => p.length >= 3 && p.length <= 90)
+      )).slice(0, 20);
+
+      const title = parsed.querySelector("title")?.textContent?.trim() || appLabel;
+      const headings = collect("h1, h2, h3, h4", 25);
+      const controls = collect("button, a, label, th", 45);
+      const paragraphs = collect("p", 18);
+
+      return [
+        `=== ${appLabel} (${title}) ===`,
+        `Headings: ${headings.join(" | ")}`,
+        `Buttons/Tabs/Labels: ${controls.join(" | ")}`,
+        `Descriptions: ${paragraphs.join(" | ")}`,
+        placeholders.length ? `Inputs: ${placeholders.join(" | ")}` : ""
+      ].filter(Boolean).join("\n").slice(0, 2800);
+    }
+
+    async function scanAllAppsAndUpdateHelp() {
+      if (!isPlatformAdmin) return;
+      const btn = document.getElementById("scanAppsAiBtn");
+      const status = document.getElementById("adminSyncStatus");
+      btn.disabled = true;
+
+      try {
+        status.textContent = "1/3 Scanning all live SquadOpEx HTML files...";
+        const digests = [];
+        let scannedCount = 0;
+
+        for (const item of APP_FILES_TO_SCAN) {
+          try {
+            const res = await fetch(`${item.path}?_scan=${Date.now()}`, { cache: "no-store" });
+            if (res.ok) {
+              const html = await res.text();
+              digests.push(extractUiDigest(html, item.label));
+              scannedCount++;
+            }
+          } catch (e) {
+            console.warn(`Could not fetch ${item.path}:`, e);
+          }
+        }
+
+        if (scannedCount === 0) {
+          throw new Error("Could not fetch app files. Make sure you are running on your hosted GitHub Pages URL (not file://).");
+        }
+
+        status.textContent = `2/3 Read ${scannedCount} apps. Generating updated help guides with AI...`;
+
+        const prompt = `You are writing the official searchable Help Center for SquadOpEx, a youth tackle football coaching web platform.
+Below is a live UI scan extracted directly from the platform's HTML files:
+
+${digests.join("\n\n")}
+
+Generate 14 to 18 crisp, practical help articles covering every major feature, button, tab, AI tool, cross-app sync (Playmaker->Call Sheet, Roster<->Survey, Drills->Weekly Planner), printing option, profile/org-admin workflow, and subscription/sync rule found in the scan.
+
+Return ONLY valid JSON with this exact schema:
+{
+  "articles": [
+    {
+      "id": "unique-slug",
+      "category": "getting_started|playmaker|cheatsheet|drills|survey|roster|billing",
+      "badge": "Short Category Label",
+      "title": "Clear How-To Title",
+      "keywords": "space separated lowercase search terms",
+      "summary": "1 concise sentence explaining what this feature does.",
+      "steps": ["Step 1 using **bold** for button names.", "Step 2...", "Step 3..."]
+    }
+  ]
+}
+Rules:
+- Only use the 7 exact category IDs listed above.
+- Keep steps concrete, accurate to the scanned UI labels, and easy for a busy youth football coach to follow.
+- Do not mention internal code, HTML, Firestore, or file names.`;
+
+        let generated = null;
+        let lastErr = "";
+        for (const modelName of AI_MODEL_CHAIN) {
+          status.textContent = `2/3 Generating guides with ${modelName}...`;
+          try {
+            const model = getGenerativeModel(ai, {
+              model: modelName,
+              generationConfig: { responseMimeType: "application/json" }
+            });
+            const resp = await model.generateContent(prompt);
+            let raw = (resp.response.text() || "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.articles) && parsed.articles.length >= 5) {
+              generated = parsed.articles;
+              break;
+            }
+          } catch (err) {
+            lastErr = err.message || String(err);
+            const lower = lastErr.toLowerCase();
+            if (!lower.includes("404") && !lower.includes("not found") && !lower.includes("unavailable")) throw err;
+          }
+        }
+
+        if (!generated) throw new Error(lastErr || "AI did not return valid help articles.");
+
+        status.textContent = "3/3 Publishing updated Help Center to all users...";
+        await setDoc(doc(db, "platform_config", "help_articles"), {
+          articles: generated,
+          scannedAppsCount: scannedCount,
+          updatedBy: auth.currentUser?.email || ADMIN_EMAIL,
+          updatedAt: serverTimestamp(),
+          updatedAtMs: Date.now()
+        }, { merge: true });
+
+        status.textContent = `✓ Updated ${generated.length} help guides from ${scannedCount} live apps!`;
+      } catch (err) {
+        status.textContent = `Update failed: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // Firestore Real-Time Listener for Live Help Guides
+    onSnapshot(doc(db, "platform_config", "help_articles"), (snap) => {
+      if (snap.exists() && Array.isArray(snap.data()?.articles) && snap.data().articles.length) {
+        const d = snap.data();
+        liveArticles = d.articles;
+        if (d.updatedAtMs) {
+          const dt = new Date(d.updatedAtMs).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+          document.getElementById("helpMetaSubtitle").textContent = `Searchable guides for every coaching app • Last synced ${dt}`;
+        }
+      } else {
+        liveArticles = [...DEFAULT_HELP_ARTICLES];
+      }
+      renderArticles();
+    }, () => {
+      liveArticles = [...DEFAULT_HELP_ARTICLES];
+      renderArticles();
+    });
+
+    // Auth Check for Admin Button Visibility
+    onAuthStateChanged(auth, (user) => {
+      isPlatformAdmin = Boolean(user && (user.email || "").toLowerCase() === ADMIN_EMAIL);
+      document.getElementById("adminHelpBar").classList.toggle("hidden", !isPlatformAdmin);
+    });
+
+    // Event Wiring
+    document.getElementById("scanAppsAiBtn").addEventListener("click", scanAllAppsAndUpdateHelp);
+    document.getElementById("resetDefaultHelpBtn").addEventListener("click", async () => {
+      if (!isPlatformAdmin || !confirm("Reset published Help Center back to built-in default guides?")) return;
+      try {
+        await setDoc(doc(db, "platform_config", "help_articles"), {
+          articles: DEFAULT_HELP_ARTICLES,
+          updatedBy: auth.currentUser?.email || ADMIN_EMAIL,
+          updatedAt: serverTimestamp(),
+          updatedAtMs: Date.now()
+        }, { merge: true });
+        document.getElementById("adminSyncStatus").textContent = "✓ Restored built-in default guides.";
+      } catch (e) {
+        document.getElementById("adminSyncStatus").textContent = `Reset failed: ${e.message}`;
+      }
+    });
+
+    const searchInput = document.getElementById("helpSearchInput");
+    const clearBtn = document.getElementById("clearSearchBtn");
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      clearBtn.classList.toggle("hidden", !searchQuery);
+      renderArticles();
+    });
+    clearBtn.addEventListener("click", () => {
+      searchQuery = ""; searchInput.value = ""; clearBtn.classList.add("hidden"); renderArticles(); searchInput.focus();
+    });
+    document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+      activeCategory = "all"; searchQuery = ""; searchInput.value = ""; clearBtn.classList.add("hidden"); renderCategories(); renderArticles();
+    });
+
+    renderCategories();
+    renderArticles();
+  </script>
+</body>
+</html>
