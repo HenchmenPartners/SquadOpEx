@@ -1,70 +1,326 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roster &amp; Depth Chart — SquadOpEx</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SquadOpEx — Roster &amp; Depth Chart</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
-    body { font-family: 'Inter', system-ui, sans-serif; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print { display: none !important; }
+      main, section { padding: 0 !important; margin: 0 !important; display: block !important; width: 100% !important; }
+      .print-wrapper { padding: 0 !important; margin: 0 !important; box-shadow: none !important; background: transparent !important; }
+      .clipboard-card { border: none !important; box-shadow: none !important; margin: 0 auto !important; page-break-inside: avoid; }
+      #printTargetArea { display: none; }
+    }
+    #printTargetArea { display: none; }
+    .print-page-letter {
+      width: 8.5in;
+      height: 11in;
+      padding: 0.3in;
+      box-sizing: border-box;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: 0.14in;
+      background: #ffffff;
+      page-break-after: always;
+      break-after: page;
+    }
+    .print-page-letter:last-child { page-break-after: auto; break-after: auto; }
     .roster-table th, .roster-table td { border: 1px solid #111827; }
-    @media print { .no-print { display: none !important; } }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col">
-  <header class="no-print bg-slate-950 border-b border-slate-800 sticky top-0 z-30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-    <div class="flex items-center gap-2.5">
-      <div class="bg-blue-600 text-white p-2 rounded-xl font-black text-base">🏈</div>
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-sm sm:text-base font-extrabold text-white">SquadOpEx Roster</h1>
-          <span id="saveStatusBadge" class="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-semibold">● Connecting...</span>
+
+  <!-- TOP APP HEADER -->
+  <header class="no-print bg-slate-950 border-b border-slate-800 sticky top-0 z-30 shadow-xl">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center space-x-3 min-w-0">
+        <div class="bg-gradient-to-tr from-blue-700 to-indigo-600 text-white p-2 rounded-xl font-black text-xl shadow-lg ring-1 ring-blue-400/30 shrink-0">
+          🏈
         </div>
-        <p id="scopeLabel" class="text-[11px] text-slate-400">Team Scope</p>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm md:text-base font-extrabold tracking-tight text-white">Roster &amp; Depth Chart</h1>
+            <span id="teamScopeBadge" class="text-[10px] bg-sky-950 text-sky-300 border border-sky-700/60 px-2 py-0.5 rounded-md font-bold uppercase truncate max-w-[160px]">Team</span>
+            <select id="teamSwitcherSelect" onchange="handleTeamSwitch(this.value)" class="hidden bg-slate-900 border border-emerald-600/70 text-emerald-300 text-[11px] font-bold rounded-lg px-2 py-0.5 focus:outline-none cursor-pointer" title="Switch Organization Team"></select>
+            <span id="saveStatusBadge" class="text-[10px] bg-slate-800 text-slate-400 border border-slate-700 px-2 py-0.5 rounded-full font-medium">
+              ● Connecting...
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Shared Team Roster, Depth Charts, Game Participation &amp; Printable Cards</p>
+        </div>
+      </div>
+
+      <!-- PRIMARY ACTION BUTTONS -->
+      <div class="flex items-center space-x-1.5 flex-wrap gap-y-1.5">
+        <div class="flex items-center bg-slate-800/80 rounded-lg p-0.5 border border-slate-700">
+          <button onclick="pushRosterToCloud(true)" title="Sync now to SquadOpEx Cloud" class="hover:bg-slate-700 text-emerald-400 px-2.5 py-1.5 rounded-md text-xs font-bold transition flex items-center gap-1">
+            <span>☁️ Sync</span>
+          </button>
+          <button onclick="exportJSONData()" title="Backup roster & depth charts as JSON file" class="hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1">
+            <span>💾 Backup</span>
+          </button>
+          <label title="Load roster JSON file" class="hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1 cursor-pointer">
+            <span>📂 Load</span>
+            <input type="file" accept=".json" onchange="importJSONData(this.files[0])" class="hidden">
+          </label>
+          <button onclick="togglePasteImportModal()" title="Quick Paste Roster from Excel/Word" class="hover:bg-slate-700 text-cyan-300 px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1">
+            <span>📋 Bulk Paste</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1 flex-wrap">
+          <button onclick="printRosterOverviewLetter()" title="Print complete Roster Overview on Letter paper" class="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-md transition flex items-center gap-1">
+            <span>📊 Roster (Letter)</span>
+          </button>
+          <button onclick="printMasterChart1Page()" title="Print 2 Master Depth Charts per Letter page" class="bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-md transition flex items-center gap-1">
+            <span>📋 Master 2/Pg</span>
+          </button>
+          <button onclick="printAllPlayerCardsLetter()" title="Print player cards (10 per 8.5&quot;×11&quot; sheet)" class="bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-md transition flex items-center gap-1">
+            <span>🎴 Cards (10/Pg)</span>
+          </button>
+          <button onclick="generateAndShowImage()" title="Export 300 DPI high resolution PNG" class="bg-teal-600 hover:bg-teal-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-md transition flex items-center gap-1">
+            <span>📷 300 DPI</span>
+          </button>
+          <button onclick="triggerPrint()" class="bg-slate-100 hover:bg-white text-slate-900 px-3 py-1.5 rounded-lg text-xs font-black shadow-md transition flex items-center gap-1">
+            <span>🖨️ Print View</span>
+          </button>
+        </div>
       </div>
     </div>
-    <div class="flex items-center gap-1.5 flex-wrap">
-      <button type="button" onclick="sortRosterByNumber()" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700">🔢 Sort #</button>
-      <button type="button" onclick="toggleRosterEditor()" class="bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-lg text-xs font-bold">✏️ Edit Roster</button>
-      <button type="button" onclick="saveCloudBackup()" class="bg-sky-600 hover:bg-sky-500 px-2.5 py-1.5 rounded-lg text-xs font-bold">☁ Backup</button>
-      <button type="button" onclick="exportJSONData()" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700">💾 JSON</button>
-      <button type="button" onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-lg text-xs font-black">🖨️ Print</button>
+
+    <!-- NAVIGATION TABS (DRILLS & PRACTICE PLANS REMOVED) -->
+    <div class="max-w-7xl mx-auto px-4 flex space-x-1 border-t border-slate-800 pt-1.5 overflow-x-auto text-xs font-medium no-scrollbar">
+      <button id="tab-preferences" onclick="switchTab('preferences')" class="py-2 px-3.5 rounded-t-lg transition-colors bg-emerald-600 text-white font-extrabold whitespace-nowrap flex items-center gap-1.5 shadow-md">
+        <span>📊</span> <span>Roster Overview</span>
+      </button>
+      <button id="tab-rostersheet" onclick="switchTab('rostersheet')" class="py-2 px-3.5 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap flex items-center gap-1.5">
+        <span>📑</span> <span>Game Participation</span>
+      </button>
+      <button id="tab-master" onclick="switchTab('master')" class="py-2 px-3.5 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap flex items-center gap-1.5">
+        <span>📋</span> <span>Master 4-in-1 (6×4)</span>
+      </button>
+      <button id="tab-offense" onclick="switchTab('offense')" class="py-2 px-3.5 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap flex items-center gap-1.5">
+        <span>🏈</span> <span>Offense Depth</span>
+      </button>
+      <button id="tab-defense" onclick="switchTab('defense')" class="py-2 px-3.5 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap flex items-center gap-1.5">
+        <span>🛡️</span> <span>Defense Depth</span>
+      </button>
+      <button id="tab-kickoff" onclick="switchTab('kickoff')" class="py-2 px-3.5 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap flex items-center gap-1.5">
+        <span>🚀</span> <span>Kickoff</span>
+      </button>
+      <button id="tab-kickreturn" onclick="switchTab('kickreturn')" class="py-2 px-3.5 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap flex items-center gap-1.5">
+        <span>⚡</span> <span>Kick Return</span>
+      </button>
+      <button id="tab-puntreturn" onclick="switchTab('puntreturn')" class="py-2 px-3.5 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap flex items-center gap-1.5">
+        <span>🎯</span> <span>Punt Return</span>
+      </button>
+      <button id="tab-punt" onclick="switchTab('punt')" class="py-2 px-3.5 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap flex items-center gap-1.5">
+        <span>👟</span> <span>Punt Team</span>
+      </button>
+      <button id="tab-playercards" onclick="switchTab('playercards')" class="py-2 px-3.5 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap flex items-center gap-1.5">
+        <span>🎴</span> <span>Player Cards (3×2)</span>
+      </button>
     </div>
   </header>
 
-  <div class="no-print bg-slate-950 border-b border-slate-800 px-4 flex gap-1 overflow-x-auto text-xs">
-    <button type="button" id="tab-overview" onclick="switchTab('overview')" class="py-2 px-3 rounded-t-lg bg-emerald-600 text-white font-extrabold whitespace-nowrap">📊 Roster Overview</button>
-    <button type="button" id="tab-offense" onclick="switchTab('offense')" class="py-2 px-3 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">🏈 Offense</button>
-    <button type="button" id="tab-defense" onclick="switchTab('defense')" class="py-2 px-3 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">🛡️ Defense</button>
-    <button type="button" id="tab-special" onclick="switchTab('special')" class="py-2 px-3 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap">🚀 Special Teams</button>
+  <!-- MAIN WORKSPACE -->
+  <div id="standardAppContainer" class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- LEFT SIDEBAR CONTROLS -->
+    <aside class="no-print lg:col-span-4 space-y-4">
+
+      <!-- SHEET LAYOUT & VIEW CONTROLS -->
+      <div class="bg-slate-800/90 text-slate-100 p-4 rounded-xl border border-slate-700 shadow-md space-y-3.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-700 pb-2">Sheet Options</h2>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Orientation</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnPortrait" onclick="setOrientation('portrait')" class="flex items-center justify-center space-x-1.5 py-2 px-3 border rounded-lg text-xs font-bold transition bg-blue-600/30 border-blue-500 text-white">
+              <span>📱 Portrait</span>
+            </button>
+            <button id="btnLandscape" onclick="setOrientation('landscape')" class="flex items-center justify-center space-x-1.5 py-2 px-3 border rounded-lg text-xs font-bold transition bg-slate-800 border-slate-600 text-slate-400 hover:bg-slate-700">
+              <span>🖥️ Landscape</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Card Header Title</label>
+          <input type="text" id="sheetTitleInput" value="PLAYER POSITION PREFERENCES" oninput="updateSettings()" placeholder="Title text..." class="w-full bg-slate-900 border border-slate-700 text-white text-xs rounded-lg p-2 focus:ring-1 focus:ring-blue-500 font-bold outline-none">
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs font-semibold text-slate-300">Row Spacing</label>
+            <span id="densityVal" class="text-xs font-mono text-blue-400">Compact</span>
+          </div>
+          <input type="range" id="densitySlider" min="1" max="3" value="1" oninput="updateSettings()" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+        </div>
+      </div>
+
+      <!-- DEPTH CHART ASSIGNMENT CONTROLS -->
+      <div id="depthChartAssignBox" class="bg-slate-800/90 text-slate-100 p-4 rounded-xl border border-slate-700 shadow-md space-y-3 hidden">
+        <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">
+          <h3 id="depthAssignTitle" class="text-xs font-bold text-slate-200 uppercase tracking-wider">Assign Positions</h3>
+          <span class="text-[10px] text-slate-400">Edit strings &amp; codes</span>
+        </div>
+        <div id="depthAssignControls" class="space-y-2.5 text-xs max-h-[380px] overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- CARD PAGINATION CONTROLS -->
+      <div id="cardPageControlsBox" class="bg-slate-800/90 text-slate-100 p-4 rounded-xl border border-slate-700 shadow-md space-y-2.5 hidden">
+        <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">
+          <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Card Pages</h3>
+          <span id="cardPageIndicator" class="text-xs font-bold text-blue-400 font-mono">Sheet 1 of 7</span>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button onclick="changeCardPage(-1)" class="flex-1 bg-slate-900 hover:bg-slate-700 text-slate-200 py-2 px-2 rounded-lg text-xs font-semibold border border-slate-700 transition">
+            ⬅️ Prev Cards
+          </button>
+          <button onclick="changeCardPage(1)" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2 px-2 rounded-lg text-xs font-bold shadow-md transition">
+            Next Cards ➡️
+          </button>
+        </div>
+      </div>
+
+      <!-- ROSTER CONTROLS CARD -->
+      <div class="bg-slate-800/90 text-slate-100 p-4 rounded-xl border border-slate-700 shadow-md flex items-center justify-between">
+        <div>
+          <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Roster (<span id="playerCount">25</span> Players)</h3>
+          <p class="text-[11px] text-slate-400">Manage names &amp; jersey #s</p>
+        </div>
+        <div class="flex items-center space-x-1.5">
+          <button onclick="sortRosterByNumber()" class="bg-slate-900 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-700 transition" title="Sort roster by jersey number">
+            🔢 #
+          </button>
+          <button onclick="toggleRosterEditor()" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm transition">
+            ✏️ Edit
+          </button>
+        </div>
+      </div>
+
+      <!-- STATS SUMMARY -->
+      <div class="bg-slate-800/50 p-3 rounded-xl border border-slate-700/60 text-[11px] text-slate-400 flex justify-between items-center">
+        <span>Active Players: <strong class="text-white" id="statRosterTotal">25</strong></span>
+        <span id="statScopeLabel" class="text-sky-400 font-semibold truncate max-w-[160px]">Local Mode</span>
+      </div>
+
+    </aside>
+
+    <!-- RIGHT PREVIEW CANVAS -->
+    <section class="lg:col-span-8 flex flex-col items-center justify-start">
+      <div class="no-print w-full flex items-center justify-between mb-2 text-slate-400 text-xs px-1">
+        <span id="previewTabLabel" class="font-bold text-slate-200">Roster Overview Preview</span>
+        <span id="activeUnitBadge" class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[10px] font-mono border border-slate-700">Letter (8.5×11)</span>
+      </div>
+
+      <div class="print-wrapper w-full flex justify-center items-center overflow-auto p-4 bg-slate-950 rounded-2xl border border-slate-800 min-h-[560px]">
+        <div id="clipboardCard" class="clipboard-card bg-white text-black rounded shadow-2xl transition-all duration-200 relative box-border overflow-hidden" style="width: 8.5in; height: 11.0in; padding: 0.25in;">
+          <div class="w-full h-full flex flex-col justify-between">
+            <div id="cardHeader" class="text-center border-b-2 border-black pb-1 mb-1">
+              <h2 id="cardTitle" class="font-extrabold tracking-tight text-[10pt] uppercase leading-none text-slate-950">PLAYER POSITION PREFERENCES</h2>
+            </div>
+            <div id="tableContainer" class="flex-1 w-full flex gap-2 overflow-hidden"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </div>
 
-  <main class="flex-1 max-w-6xl w-full mx-auto p-4 space-y-4">
-    <div id="depthEditorBar" class="no-print hidden bg-slate-800 border border-slate-700 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs"></div>
-    <div class="bg-white text-slate-950 rounded-xl p-4 shadow-xl overflow-x-auto">
-      <div id="sheetBody"></div>
+  <!-- ROSTER MODAL -->
+  <div id="rosterModal" class="no-print fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white text-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl flex flex-col max-h-[85vh]">
+      <div class="flex justify-between items-center border-b pb-3 mb-4">
+        <div>
+          <h3 class="font-bold text-lg text-slate-800">Edit Roster Names &amp; Jersey Numbers</h3>
+          <p class="text-xs text-slate-500">Updates sync immediately across all sheets and depth charts</p>
+        </div>
+        <button onclick="toggleRosterEditor()" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <div class="flex-1 overflow-y-auto space-y-2 pr-1" id="modalRosterList"></div>
+      <div class="border-t pt-4 mt-4 flex justify-between items-center">
+        <button onclick="addNewPlayer()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-3 py-1.5 rounded-lg text-xs font-bold transition">+ Add Player</button>
+        <button onclick="toggleRosterEditor()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-blue-500 transition shadow">Save &amp; Done</button>
+      </div>
     </div>
-  </main>
+  </div>
 
-  <div id="rosterModal" class="no-print fixed inset-0 bg-slate-950/80 z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white text-slate-900 rounded-2xl max-w-xl w-full p-5 shadow-2xl flex flex-col max-h-[85vh]">
+  <!-- BULK PASTE MODAL -->
+  <div id="bulkPasteModal" class="no-print fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white text-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl flex flex-col max-h-[85vh]">
       <div class="flex justify-between items-center border-b pb-3 mb-3">
-        <h3 class="font-bold text-base">Edit Team Roster</h3>
-        <button type="button" onclick="toggleRosterEditor()" class="text-slate-500 text-2xl font-bold">&times;</button>
+        <div>
+          <h3 class="font-bold text-lg text-slate-800">Bulk Paste Roster</h3>
+          <p class="text-xs text-slate-500">Paste from Excel or Sheets (Format: Number, First Name, Last Name)</p>
+        </div>
+        <button onclick="togglePasteImportModal()" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
       </div>
-      <div id="modalRosterList" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
-      <div class="border-t pt-3 mt-3 flex justify-between">
-        <button type="button" onclick="addNewPlayer()" class="bg-slate-100 border px-3 py-1.5 rounded-lg text-xs font-bold">+ Add Player</button>
-        <button type="button" onclick="toggleRosterEditor()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-bold">Done</button>
+      <textarea id="bulkPasteInput" rows="10" placeholder="28&#9;Hudson&#9;Ahn&#10;26&#9;Ascher&#9;Apfel&#10;5&#9;Conor&#9;Beauchamp" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs font-mono text-slate-900 focus:ring-1 focus:ring-blue-500 outline-none"></textarea>
+      <div class="border-t pt-3 mt-3 flex justify-between items-center">
+        <span class="text-[11px] text-slate-500">Supports tab, comma, or pipe delimited</span>
+        <button onclick="processBulkPaste()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-blue-500 shadow">Import Roster</button>
       </div>
     </div>
   </div>
+
+  <!-- IMAGE DOWNLOAD MODAL -->
+  <div id="imageDownloadModal" class="no-print fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white text-slate-900 rounded-2xl max-w-2xl w-full p-6 shadow-2xl flex flex-col items-center space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="w-full flex justify-between items-center border-b pb-3">
+        <div>
+          <h3 class="font-bold text-base text-slate-800">300 DPI High-Resolution Image Ready</h3>
+          <p class="text-xs text-slate-500">Save image directly or right-click to save.</p>
+        </div>
+        <button onclick="closeImageModal()" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <div class="border border-slate-300 rounded-lg p-2 bg-slate-100 flex justify-center items-center w-full max-h-[55vh] overflow-auto">
+        <img id="generatedImagePreview" class="max-w-full h-auto shadow-md rounded border border-slate-200 object-contain" alt="300 DPI Preview">
+      </div>
+      <div class="w-full flex flex-wrap items-center justify-between gap-3 pt-2 border-t">
+        <p class="text-[11px] text-slate-500 italic">💡 Tip: Use this high-res image for color printing or laminated clipboard cards</p>
+        <div class="flex space-x-2">
+          <button onclick="closeImageModal()" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-300">Close</button>
+          <a id="modalDownloadBtn" download="football_roster_card.png" href="#" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold hover:bg-emerald-500 shadow flex items-center space-x-1">
+            <span>💾 Save Image File</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- DYNAMIC PRINT TARGET CONTAINER -->
+  <div id="printTargetArea"></div>
 
   <script>
+    // =========================================================================
+    // SQUADOPEX SHARED FIREBASE + STRICT TEAM ISOLATION
+    // =========================================================================
     const SQUADOPEX_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
       authDomain: "squadopex-5c5f4.firebaseapp.com",
@@ -75,160 +331,713 @@
       measurementId: "G-ZF8JKF26R1"
     };
     const APP_KEY = "roster";
+    const ADMIN_EMAIL = "menaghattas@gmail.com";
+
     if (!firebase.apps.length) firebase.initializeApp(SQUADOPEX_CONFIG);
-    const auth = firebase.auth(), db = firebase.firestore();
+    const fbAuth = firebase.auth();
+    const fbDb = firebase.firestore();
 
-    const params = new URLSearchParams(window.location.search);
-    const activeOrgId = params.get("orgId") || null;
-    const activeTeamId = params.get("teamId") || null;
-    const SCOPE_KEY = `${activeOrgId || "local"}_${activeTeamId || "org"}`;
-    const STORAGE_KEY = `squadopex_roster_${SCOPE_KEY}`;
-    document.getElementById("scopeLabel").textContent = activeTeamId ? `Team ID: ${activeTeamId}` : "Organization Scope";
+    const urlParams = new URLSearchParams(window.location.search);
+    let activeOrgId = urlParams.get('orgId') || null;
+    let activeTeamId = urlParams.get('teamId') || null;
+    let activeTeamName = urlParams.get('teamName') || urlParams.get('orgName') || '';
+    let activeOrgTier = 'free';
+    let currentUser = null;
+    let canSaveToCloud = false;
+    let cloudSaveTimer = null;
+    let unsubRosterDoc = null;
+    let unsubOrgTeams = null;
+    const clientSessionId = 'rst_' + Math.random().toString(36).slice(2);
 
-    const POSITIONS = {
-      offense: ["QB", "RB", "FB", "WR1", "WR2", "TE", "LT", "LG", "C", "RG", "RT"],
-      defense: ["LE", "LT", "NG", "RT", "RE", "LLB", "MLB", "RLB", "LCB", "RCB", "FS"],
-      special: ["K", "P", "LS", "KR1", "KR2", "PR1", "PR2", "GUN1", "GUN2"]
-    };
-
-    let players = [{ num: "1", firstName: "Starter", lastName: "One" }, { num: "2", firstName: "Starter", lastName: "Two" }];
-    let depthAssignments = { offense: {}, defense: {}, special: {} };
-    let activeTab = "overview", currentUser = null, canSaveToCloud = false, unsubDoc = null, saveTimer = null, activeListenerScope = "";
-    const clientSessionId = "ros_" + Math.random().toString(36).slice(2);
-
-    const getScopeRef = () => activeOrgId ? (activeTeamId ? db.collection("organizations").doc(activeOrgId).collection("teams").doc(activeTeamId) : db.collection("organizations").doc(activeOrgId)) : null;
-
-    function setBadge(text, ok = true) {
-      const b = document.getElementById("saveStatusBadge");
-      b.textContent = "● " + text;
-      b.className = ok ? "text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-semibold" : "text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-semibold";
+    function normalizeTier(raw) {
+      const v = String(raw || 'free').trim().toLowerCase();
+      if (v === 'org' || v === 'organization') return 'organization';
+      if (v === 'single_team' || v === 'single-team' || v === 'team') return 'single_team';
+      return 'free';
     }
 
-    function getPayload() { return { players, depthAssignments, updatedAt: Date.now() }; }
-
-    function saveLocal() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getPayload())); } catch (e) {}
-      scheduleCloudSave();
+    function getScopeKey() {
+      return `${activeOrgId || 'local'}_${activeTeamId || 'org'}`;
     }
 
-    function loadLocal() {
-      players = [{ num: "1", firstName: "Starter", lastName: "One" }, { num: "2", firstName: "Starter", lastName: "Two" }];
-      depthAssignments = { offense: {}, defense: {}, special: {} };
+    function getLocalStorageKey() {
+      return `squadopex_roster_${getScopeKey()}`;
+    }
+
+    function getScopedDocRef() {
+      if (!activeOrgId) return null;
+      const orgRef = fbDb.collection('organizations').doc(activeOrgId);
+      return activeTeamId
+        ? orgRef.collection('teams').doc(activeTeamId).collection('apps').doc(APP_KEY)
+        : orgRef.collection('apps').doc(APP_KEY);
+    }
+
+    function getOrgFallbackDocRef() {
+      return activeOrgId ? fbDb.collection('organizations').doc(activeOrgId).collection('apps').doc(APP_KEY) : null;
+    }
+
+    function setSaveStatus(mode, text) {
+      const badge = document.getElementById('saveStatusBadge');
+      if (!badge) return;
+      badge.innerText = text;
+      if (mode === 'synced') {
+        badge.className = 'text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-medium';
+      } else if (mode === 'saving') {
+        badge.className = 'text-[10px] bg-sky-500/20 text-sky-300 border border-sky-500/30 px-2 py-0.5 rounded-full font-medium';
+      } else {
+        badge.className = 'text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-medium';
+      }
+    }
+
+    function updateTeamBadgeUI(name) {
+      const clean = (name || '').trim() || (activeTeamId ? 'Team' : 'Local Roster');
+      activeTeamName = clean;
+      const badge = document.getElementById('teamScopeBadge');
+      const stat = document.getElementById('statScopeLabel');
+      if (badge) { badge.innerText = clean; badge.title = clean; }
+      if (stat) stat.innerText = activeOrgId ? `${clean} (${activeOrgTier.replace('_', ' ').toUpperCase()})` : 'Local Mode';
+    }
+
+    // DEFAULT DATA GENERATORS
+    function getDefaultPlayers() {
+      return [
+        { num: "28", firstName: "Hudson", lastName: "Ahn" },
+        { num: "26", firstName: "Ascher", lastName: "Apfel" },
+        { num: "5",  firstName: "Conor", lastName: "Beauchamp" },
+        { num: "99", firstName: "Jonah", lastName: "Ghattas" },
+        { num: "22", firstName: "Austin", lastName: "Goward" },
+        { num: "11", firstName: "William", lastName: "Jia" },
+        { num: "7",  firstName: "Alexander", lastName: "Majjhoo" },
+        { num: "10", firstName: "Jaxon", lastName: "Miller" },
+        { num: "12", firstName: "Bethany", lastName: "Nasr" },
+        { num: "16", firstName: "Zachariah", lastName: "Orow" },
+        { num: "21", firstName: "Gianni", lastName: "Perod" },
+        { num: "19", firstName: "Noah", lastName: "Persha" },
+        { num: "35", firstName: "Matthew", lastName: "Persha" },
+        { num: "0",  firstName: "Gabriel", lastName: "Petrous" },
+        { num: "15", firstName: "Iver", lastName: "Pollack" },
+        { num: "17", firstName: "Everett", lastName: "Pulcini" },
+        { num: "87", firstName: "Junyu", lastName: "Qian" },
+        { num: "81", firstName: "Maximo", lastName: "Robledo" },
+        { num: "23", firstName: "James", lastName: "Shelson" },
+        { num: "1",  firstName: "Benjamin", lastName: "Smagala" },
+        { num: "2",  firstName: "Jackson", lastName: "Sullivan" },
+        { num: "24", firstName: "Landon", lastName: "Todd" },
+        { num: "8",  firstName: "Emmett", lastName: "Ward" },
+        { num: "27", firstName: "Leonardo", lastName: "Wilson" },
+        { num: "14", firstName: "Jacob", lastName: "Zwiren" }
+      ];
+    }
+
+    function getDefaultFormations() {
+      return {
+        offense: [
+          { code: "QB",  label: "Quarterback" }, { code: "RB",  label: "Running Back" }, { code: "FB",  label: "Fullback" },
+          { code: "WR1", label: "Wide Receiver 1" }, { code: "WR2", label: "Wide Receiver 2" }, { code: "TE",  label: "Tight End" },
+          { code: "LT",  label: "Left Tackle" }, { code: "LG",  label: "Left Guard" }, { code: "C",   label: "Center" },
+          { code: "RG",  label: "Right Guard" }, { code: "RT",  label: "Right Tackle" }
+        ],
+        defense: [
+          { code: "LE",  label: "Left End" }, { code: "LT",  label: "Left Tackle" }, { code: "NG",  label: "Nose Guard" },
+          { code: "RT",  label: "Right Tackle" }, { code: "RE",  label: "Right End" }, { code: "LLB", label: "Left Linebacker" },
+          { code: "MLB", label: "Middle Linebacker" }, { code: "RLB", label: "Right Linebacker" }, { code: "LCB", label: "Left Cornerback" },
+          { code: "RCB", label: "Right Cornerback" }, { code: "FS",  label: "Free Safety" }
+        ],
+        kickoff: [
+          { code: "K",  label: "Kicker" }, { code: "L1", label: "Left 1" }, { code: "L2", label: "Left 2" },
+          { code: "L3", label: "Left 3" }, { code: "L4", label: "Left 4" }, { code: "L5", label: "Left 5" },
+          { code: "R1", label: "Right 1" }, { code: "R2", label: "Right 2" }, { code: "R3", label: "Right 3" },
+          { code: "R4", label: "Right 4" }, { code: "R5", label: "Right 5" }
+        ],
+        kickreturn: [
+          { code: "KR1", label: "Returner 1" }, { code: "KR2", label: "Returner 2" }, { code: "F1",  label: "Front 1" },
+          { code: "F2",  label: "Front 2" }, { code: "F3",  label: "Front 3" }, { code: "F4",  label: "Front 4" },
+          { code: "M1",  label: "Middle 1" }, { code: "M2",  label: "Middle 2" }, { code: "M3",  label: "Middle 3" },
+          { code: "UP1", label: "Upback 1" }, { code: "UP2", label: "Upback 2" }
+        ],
+        puntreturn: [
+          { code: "PR1", label: "Punt Returner 1" }, { code: "PR2", label: "Punt Returner 2" }, { code: "JAM1", label: "Jammer 1" },
+          { code: "JAM2", label: "Jammer 2" }, { code: "FB1", label: "Front Block 1" }, { code: "FB2", label: "Front Block 2" },
+          { code: "FB3", label: "Front Block 3" }, { code: "FB4", label: "Front Block 4" }, { code: "MB1", label: "Middle Block 1" },
+          { code: "MB2", label: "Middle Block 2" }, { code: "UP",  label: "Upback Guard" }
+        ],
+        punt: [
+          { code: "P",    label: "Punter" }, { code: "LS",   label: "Long Snapper" }, { code: "UP",   label: "Personal Protector" },
+          { code: "G1",   label: "Guard 1" }, { code: "G2",   label: "Guard 2" }, { code: "T1",   label: "Tackle 1" },
+          { code: "T2",   label: "Tackle 2" }, { code: "W1",   label: "Wing 1" }, { code: "W2",   label: "Wing 2" },
+          { code: "GUN1", label: "Gunner 1" }, { code: "GUN2", label: "Gunner 2" }
+        ]
+      };
+    }
+
+    function getDefaultAssignments() {
+      return { offense: {}, defense: {}, kickoff: {}, kickreturn: {}, puntreturn: {}, punt: {} };
+    }
+
+    function getDefaultState() {
+      return {
+        activeTab: 'preferences',
+        orientation: 'portrait',
+        density: 1,
+        cardPage: 0,
+        title: 'PLAYER POSITION PREFERENCES',
+        tabTitles: {
+          preferences: 'PLAYER POSITION PREFERENCES',
+          rostersheet: 'GAME DAY PARTICIPATION SHEET',
+          master: 'MASTER DEPTH CHART (DIAMOND & ST 1ST)',
+          offense: 'OFFENSE DEPTH CHART',
+          defense: 'DEFENSE DEPTH CHART',
+          kickoff: 'KICKOFF DEPTH CHART',
+          kickreturn: 'KICK RETURN DEPTH CHART',
+          puntreturn: 'PUNT RETURN DEPTH CHART',
+          punt: 'PUNT TEAM DEPTH CHART',
+          playercards: 'PLAYER CARDS (3" × 2")'
+        }
+      };
+    }
+
+    let players = getDefaultPlayers();
+    let depthFormations = getDefaultFormations();
+    let depthAssignments = getDefaultAssignments();
+    let state = getDefaultState();
+
+    // =========================================================================
+    // FIREBASE REAL-TIME SYNC & ORGANIZATION TEAM SELECTOR
+    // =========================================================================
+    function applyLoadedPayload(parsed) {
+      if (!parsed || typeof parsed !== 'object') return;
+      if (Array.isArray(parsed.players) && parsed.players.length) players = parsed.players;
+      if (parsed.depthAssignments) depthAssignments = { ...getDefaultAssignments(), ...parsed.depthAssignments };
+      if (parsed.depthFormations) depthFormations = { ...getDefaultFormations(), ...parsed.depthFormations };
+      if (parsed.state) {
+        const keepTab = state.activeTab;
+        state = { ...getDefaultState(), ...parsed.state };
+        if (!['preferences', 'rostersheet', 'master', 'offense', 'defense', 'kickoff', 'kickreturn', 'puntreturn', 'punt', 'playercards'].includes(state.activeTab)) {
+          state.activeTab = keepTab || 'preferences';
+        }
+      }
+      renderAssignControls();
+      updatePrintPageStyle();
+      renderCard();
+      updateStats();
+    }
+
+    function pushRosterToCloud(immediate = false) {
+      if (!canSaveToCloud || !currentUser || !activeOrgId) {
+        setSaveStatus('local', activeOrgId ? '● Free Tier (Local)' : '● Saved Locally');
+        return;
+      }
+      const exec = () => {
+        setSaveStatus('saving', '● Syncing...');
+        const payload = JSON.parse(JSON.stringify({
+          data: {
+            version: '2.0',
+            updatedAt: Date.now(),
+            updatedBy: currentUser.email || currentUser.uid,
+            players,
+            depthAssignments,
+            depthFormations,
+            state
+          },
+          updatedBy: currentUser.uid,
+          updatedBySession: clientSessionId,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }));
+        getScopedDocRef().set(payload, { merge: true })
+          .then(() => setSaveStatus('synced', '● Team Synced'))
+          .catch(() => setSaveStatus('local', '● Save Error'));
+      };
+      clearTimeout(cloudSaveTimer);
+      if (immediate) exec(); else cloudSaveTimer = setTimeout(exec, 450);
+    }
+
+    function subscribeToActiveRosterDoc() {
+      if (unsubRosterDoc) { unsubRosterDoc(); unsubRosterDoc = null; }
+      loadLocalData();
+      if (!currentUser || !activeOrgId) return;
+
+      const primaryRef = getScopedDocRef();
+      primaryRef.get().then(async (snap0) => {
+        if (!snap0.exists && activeTeamId) {
+          const fb = await getOrgFallbackDocRef().get().catch(() => null);
+          if (fb && fb.exists) {
+            const fd = fb.data()?.data || fb.data();
+            if (fd && Array.isArray(fd.players)) {
+              applyLoadedPayload(fd);
+              saveLocalData(false);
+            }
+          }
+        }
+      }).catch(() => {});
+
+      unsubRosterDoc = primaryRef.onSnapshot((docSnap) => {
+        if (!docSnap.exists) return;
+        const wrap = docSnap.data() || {};
+        if (wrap.updatedBySession === clientSessionId) return;
+        const d = wrap.data || wrap;
+        applyLoadedPayload(d);
+        saveLocalData(false);
+        setSaveStatus('synced', '● Team Synced');
+      });
+    }
+
+    function handleTeamSwitch(newTeamId) {
+      if (!newTeamId || newTeamId === activeTeamId) return;
+      const sel = document.getElementById('teamSwitcherSelect');
+      const opt = sel?.options[sel.selectedIndex];
+      activeTeamId = newTeamId;
+      updateTeamBadgeUI(opt ? opt.textContent : 'Team');
+
+      // Reset to defaults before loading new team's isolated data
+      players = getDefaultPlayers();
+      depthFormations = getDefaultFormations();
+      depthAssignments = getDefaultAssignments();
+      subscribeToActiveRosterDoc();
+      renderCard();
+      showToast(`Switched to ${activeTeamName}`, 'info');
+    }
+
+    function subscribeOrgTeams(orgId) {
+      if (unsubOrgTeams) { unsubOrgTeams(); unsubOrgTeams = null; }
+      const sel = document.getElementById('teamSwitcherSelect');
+      const badge = document.getElementById('teamScopeBadge');
+
+      unsubOrgTeams = fbDb.collection('organizations').doc(orgId).collection('teams').onSnapshot((snap) => {
+        const teams = snap.docs
+          .map(d => ({ id: d.id, name: d.data().name || d.data().teamName || d.id }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+
+        if (!teams.length) {
+          sel.classList.add('hidden');
+          badge.classList.remove('hidden');
+          return;
+        }
+
+        if (!activeTeamId || !teams.some(t => t.id === activeTeamId)) {
+          activeTeamId = teams[0].id;
+        }
+        const activeTeamObj = teams.find(t => t.id === activeTeamId);
+        updateTeamBadgeUI(activeTeamObj ? activeTeamObj.name : teams[0].name);
+
+        sel.innerHTML = teams.map(t => `<option value="${t.id}" ${t.id === activeTeamId ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('');
+        sel.classList.remove('hidden');
+        badge.classList.add('hidden');
+        subscribeToActiveRosterDoc();
+      });
+    }
+
+    function initSquadOpExFirebase() {
+      fbAuth.onAuthStateChanged(async (user) => {
+        currentUser = user;
+        if (unsubRosterDoc) { unsubRosterDoc(); unsubRosterDoc = null; }
+        if (unsubOrgTeams) { unsubOrgTeams(); unsubOrgTeams = null; }
+
+        if (!user || !activeOrgId) {
+          canSaveToCloud = false;
+          updateTeamBadgeUI(activeTeamName || 'Local Roster');
+          setSaveStatus('local', activeOrgId ? '● Sign in via SquadOpEx' : '● Local Mode');
+          return;
+        }
+
+        try {
+          const isAdmin = (user.email || '').toLowerCase() === ADMIN_EMAIL;
+          const orgSnap = await fbDb.collection('organizations').doc(activeOrgId).get();
+          const orgData = orgSnap.exists ? (orgSnap.data() || {}) : {};
+          activeOrgTier = normalizeTier(orgData.tier);
+          canSaveToCloud = isAdmin || activeOrgTier === 'single_team' || activeOrgTier === 'organization';
+          setSaveStatus(canSaveToCloud ? 'synced' : 'local', canSaveToCloud ? '● Team Synced' : '● Free Tier (Local)');
+
+          if (activeOrgTier === 'organization') {
+            subscribeOrgTeams(activeOrgId);
+          } else {
+            document.getElementById('teamSwitcherSelect')?.classList.add('hidden');
+            document.getElementById('teamScopeBadge')?.classList.remove('hidden');
+            updateTeamBadgeUI(orgData.name || orgData.orgName || activeTeamName || 'Team');
+            subscribeToActiveRosterDoc();
+          }
+        } catch (err) {
+          setSaveStatus('local', '● Offline Mode');
+        }
+      });
+    }
+
+    // =========================================================================
+    // STORAGE, HELPERS & TABS
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-red-600' : type === 'success' ? 'bg-emerald-600' : 'bg-slate-800';
+      el.className = `${bg} text-white px-3.5 py-2 rounded-lg text-xs font-bold shadow-xl border border-white/20 transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto flex items-center gap-2`;
+      el.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '⚠️' : 'ℹ️'}</span><span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => el.classList.remove('translate-y-2', 'opacity-0'), 10);
+      setTimeout(() => { el.classList.add('opacity-0', 'translate-y-2'); setTimeout(() => el.remove(), 300); }, 2500);
+    }
+
+    function saveLocalData(syncCloud = true) {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const p = JSON.parse(raw);
-        if (Array.isArray(p.players)) players = p.players;
-        if (p.depthAssignments) depthAssignments = { offense: {}, defense: {}, special: {}, ...p.depthAssignments };
+        localStorage.setItem(getLocalStorageKey(), JSON.stringify({ players, depthAssignments, depthFormations, state }));
+        updateStats();
+        if (syncCloud) pushRosterToCloud(false);
       } catch (e) {}
     }
 
-    function scheduleCloudSave() {
-      if (!canSaveToCloud || !currentUser || !activeOrgId) { setBadge(currentUser ? "Free Tier (No Save)" : "View Only", false); return; }
-      setBadge("Saving...", false);
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(async () => {
-        try {
-          await getScopeRef().collection("apps").doc(APP_KEY).set({ data: getPayload(), updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-          setBadge("Team Synced", true);
-        } catch (e) { setBadge("Save Error", false); }
-      }, 500);
+    function loadLocalData() {
+      try {
+        const raw = localStorage.getItem(getLocalStorageKey());
+        if (raw) {
+          applyLoadedPayload(JSON.parse(raw));
+        }
+      } catch (e) {}
     }
 
-    async function saveCloudBackup() {
-      if (!canSaveToCloud || !currentUser || !activeOrgId) { alert("Upgrade to Single Team or Organization for cloud backups."); return; }
-      await getScopeRef().collection("backups").add({ appKey: APP_KEY, snapshot: getPayload(), createdBy: currentUser.uid, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-      alert("Roster backup saved.");
+    function updateStats() {
+      const rosterCountEl = document.getElementById('statRosterTotal');
+      const topCount = document.getElementById('playerCount');
+      if (rosterCountEl) rosterCountEl.innerText = players.length;
+      if (topCount) topCount.innerText = players.length;
+    }
+
+    function formatName(p) { return p ? `${p.firstName} ${p.lastName}`.trim() : ''; }
+    function formatPlayerShort(num) {
+      if (!num) return '--';
+      const player = players.find(p => String(p.num) === String(num));
+      return player ? `#${player.num} ${player.firstName}` : `#${num}`;
+    }
+
+    function switchTab(tabKey) {
+      state.activeTab = tabKey;
+      const allTabs = ['preferences', 'rostersheet', 'master', 'offense', 'defense', 'kickoff', 'kickreturn', 'puntreturn', 'punt', 'playercards'];
+      allTabs.forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (!btn) return;
+        btn.className = t === tabKey
+          ? 'py-2 px-3.5 rounded-t-lg transition-colors bg-emerald-600 text-white font-extrabold whitespace-nowrap flex items-center gap-1.5 shadow-md'
+          : 'py-2 px-3.5 rounded-t-lg transition-colors text-slate-400 hover:text-white hover:bg-slate-800 whitespace-nowrap flex items-center gap-1.5';
+      });
+
+      const depthAssignBox = document.getElementById('depthChartAssignBox');
+      const cardPageBox = document.getElementById('cardPageControlsBox');
+      const isDepth = ['offense', 'defense', 'kickoff', 'kickreturn', 'puntreturn', 'punt'].includes(tabKey);
+
+      depthAssignBox?.classList.toggle('hidden', !isDepth);
+      cardPageBox?.classList.toggle('hidden', tabKey !== 'playercards');
+      if (isDepth) renderAssignControls();
+
+      if (state.tabTitles && state.tabTitles[tabKey]) state.title = state.tabTitles[tabKey];
+      const titleInput = document.getElementById('sheetTitleInput');
+      if (titleInput) titleInput.value = state.title;
+
+      updatePrintPageStyle();
+      renderCard();
+    }
+
+    function setOrientation(orientation) {
+      state.orientation = orientation;
+      const btnP = document.getElementById('btnPortrait'), btnL = document.getElementById('btnLandscape');
+      if (orientation === 'landscape') {
+        btnL.className = 'flex items-center justify-center space-x-1.5 py-2 px-3 border rounded-lg text-xs font-bold transition bg-blue-600/30 border-blue-500 text-white';
+        btnP.className = 'flex items-center justify-center space-x-1.5 py-2 px-3 border rounded-lg text-xs font-bold transition bg-slate-800 border-slate-600 text-slate-400 hover:bg-slate-700';
+      } else {
+        btnP.className = 'flex items-center justify-center space-x-1.5 py-2 px-3 border rounded-lg text-xs font-bold transition bg-blue-600/30 border-blue-500 text-white';
+        btnL.className = 'flex items-center justify-center space-x-1.5 py-2 px-3 border rounded-lg text-xs font-bold transition bg-slate-800 border-slate-600 text-slate-400 hover:bg-slate-700';
+      }
+      updatePrintPageStyle(); saveLocalData(); renderCard();
+    }
+
+    function updateSettings() {
+      state.title = document.getElementById('sheetTitleInput').value;
+      if (!state.tabTitles) state.tabTitles = {};
+      state.tabTitles[state.activeTab] = state.title;
+      state.density = parseInt(document.getElementById('densitySlider').value, 10);
+      document.getElementById('densityVal').innerText = ({ 1: 'Compact', 2: 'Normal', 3: 'Spacious' })[state.density] || 'Compact';
+      saveLocalData(); renderCard();
+    }
+
+    function updatePrintPageStyle() {
+      let styleEl = document.getElementById('dynamicPrintStyle');
+      if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'dynamicPrintStyle'; document.head.appendChild(styleEl); }
+      const activeUnitBadge = document.getElementById('activeUnitBadge');
+
+      if (state.activeTab === 'preferences' || state.activeTab === 'rostersheet') {
+        const isLandscape = state.orientation === 'landscape' || state.activeTab === 'rostersheet';
+        if (activeUnitBadge) activeUnitBadge.innerText = `Letter (${isLandscape ? '11×8.5' : '8.5×11'})`;
+        styleEl.innerHTML = `@media print { @page { size: letter ${isLandscape ? 'landscape' : 'portrait'}; margin: 0.15in; } .clipboard-card { width: 100% !important; height: auto !important; max-height: ${isLandscape ? '8.2in' : '10.5in'} !important; padding: 0 !important; border: none !important; box-shadow: none !important; } }`;
+      } else {
+        if (activeUnitBadge) activeUnitBadge.innerText = '6" × 4" Clipboard';
+        styleEl.innerHTML = `@media print { @page { size: ${state.orientation === 'landscape' ? '6in 4in' : '4in 6in'}; margin: 0; } .clipboard-card { width: ${state.orientation === 'landscape' ? '6.0in' : '4.0in'} !important; height: ${state.orientation === 'landscape' ? '4.0in' : '6.0in'} !important; padding: 0.12in !important; } }`;
+      }
+    }
+
+    function getBadgedPositionsInTab(num, tabKey) {
+      const assignments = depthAssignments[tabKey] || {}, positions = depthFormations[tabKey] || [], badges = [];
+      positions.forEach(pos => {
+        (assignments[pos.code] || []).forEach((pNum, stringIdx) => {
+          if (String(pNum) === String(num)) {
+            let badgeClass = "";
+            if (tabKey === 'offense') badgeClass = stringIdx === 0 ? "bg-emerald-600 text-white font-black" : stringIdx === 1 ? "bg-white text-slate-950 border border-emerald-600 font-black" : stringIdx === 2 ? "bg-amber-800 text-white font-black" : "bg-purple-600 text-white font-black";
+            else if (tabKey === 'defense') badgeClass = stringIdx === 0 ? "bg-slate-950 text-white font-black" : stringIdx === 1 ? "bg-amber-400 text-slate-950 font-black" : stringIdx === 2 ? "bg-amber-800 text-white font-black" : "bg-purple-600 text-white font-black";
+            else if (tabKey === 'kickoff') badgeClass = stringIdx === 0 ? "bg-red-600 text-white font-black" : "bg-red-50 text-red-900 border border-red-300 font-bold";
+            else if (tabKey === 'kickreturn') badgeClass = stringIdx === 0 ? "bg-blue-600 text-white font-black" : "bg-blue-50 text-blue-900 border border-blue-300 font-bold";
+            else if (tabKey === 'puntreturn') badgeClass = stringIdx === 0 ? "bg-teal-600 text-white font-black" : "bg-teal-50 text-teal-900 border border-teal-300 font-bold";
+            else if (tabKey === 'punt') badgeClass = stringIdx === 0 ? "bg-orange-600 text-white font-black" : "bg-orange-50 text-orange-900 border border-orange-300 font-bold";
+            const strText = stringIdx === 0 ? '' : stringIdx === 3 ? ' (D)' : ` (${stringIdx + 1})`;
+            badges.push(`<span class="${badgeClass} px-1 py-[0.5px] rounded text-[6.5pt] shadow-sm inline-block whitespace-nowrap m-[0.5px]">${escapeHtml(pos.code)}${strText}</span>`);
+          }
+        });
+      });
+      return badges.length ? badges.join(' ') : '<span class="text-slate-300 text-[6.5pt] italic">--</span>';
+    }
+
+    function getPlayerPositionsDetailed(num) {
+      const res = { offense: [], defense: [], kickoff: [], kickreturn: [], puntreturn: [], punt: [] };
+      ['offense', 'defense', 'kickoff', 'kickreturn', 'puntreturn', 'punt'].forEach(tabKey => {
+        const assignments = depthAssignments[tabKey] || {};
+        (depthFormations[tabKey] || []).forEach(pos => {
+          (assignments[pos.code] || []).forEach((pNum, stringIdx) => {
+            if (String(pNum) === String(num)) res[tabKey].push({ code: pos.code, stringIdx });
+          });
+        });
+      });
+      return res;
+    }
+
+    function sortRosterByNumber() {
+      players.sort((a, b) => parseInt(a.num || 0, 10) - parseInt(b.num || 0, 10));
+      saveLocalData(); renderCard(); showToast('Roster sorted by number', 'success');
+    }
+
+    function updatePositionCode(unit, oldCode, newCode) {
+      newCode = newCode.trim(); if (!newCode || oldCode === newCode) return;
+      const target = (depthFormations[unit] || []).find(p => p.code === oldCode);
+      if (target) target.code = newCode;
+      if (depthAssignments[unit] && depthAssignments[unit][oldCode]) { depthAssignments[unit][newCode] = depthAssignments[unit][oldCode]; delete depthAssignments[unit][oldCode]; }
+      saveLocalData(); renderAssignControls(); renderCard();
+    }
+
+    function updatePositionLabel(unit, posCode, newLabel) {
+      const target = (depthFormations[unit] || []).find(p => p.code === posCode);
+      if (target) { target.label = newLabel.trim(); saveLocalData(); renderCard(); }
+    }
+
+    function updateDepthAssignment(unit, posCode, stringIdx, playerNum) {
+      if (!depthAssignments[unit]) depthAssignments[unit] = {};
+      if (!depthAssignments[unit][posCode]) depthAssignments[unit][posCode] = ["", "", "", ""];
+      depthAssignments[unit][posCode][stringIdx] = playerNum;
+      saveLocalData(); renderCard();
+    }
+
+    function renderAssignControls() {
+      const activeKey = state.activeTab;
+      if (!['offense', 'defense', 'kickoff', 'kickreturn', 'puntreturn', 'punt'].includes(activeKey)) return;
+      const titleEl = document.getElementById('depthAssignTitle'), container = document.getElementById('depthAssignControls');
+      if (titleEl) titleEl.innerText = `Assign ${activeKey.toUpperCase()} Positions`;
+      if (!container) return;
+
+      const positions = depthFormations[activeKey] || [], assignments = depthAssignments[activeKey] || {};
+      const stringLabels = activeKey === 'offense' ? ['Green O', 'White O', 'Brown O', 'Diamond'] : activeKey === 'defense' ? ['Black D', 'Yellow D', 'Brown D', 'Diamond'] : ['1st', '2nd', '3rd', 'Diamond'];
+
+      container.innerHTML = positions.map(pos => {
+        const cur = assignments[pos.code] || ["", "", "", ""];
+        return `<div class="p-2 bg-slate-900 border border-slate-700 rounded-lg space-y-1.5"><div class="grid grid-cols-12 gap-1.5 items-center"><input type="text" value="${escapeHtml(pos.code)}" onchange="updatePositionCode('${activeKey}', '${escapeHtml(pos.code)}', this.value)" class="col-span-4 bg-blue-900 text-blue-100 border border-blue-500 text-[11px] font-black rounded px-1.5 py-0.5 uppercase"><input type="text" value="${escapeHtml(pos.label)}" onchange="updatePositionLabel('${activeKey}', '${escapeHtml(pos.code)}', this.value)" class="col-span-8 bg-slate-800 text-slate-100 border border-slate-600 text-[11px] font-semibold rounded px-1.5 py-0.5"></div><div class="grid grid-cols-4 gap-1">${[0, 1, 2, 3].map(s => `<select onchange="updateDepthAssignment('${activeKey}', '${escapeHtml(pos.code)}', ${s}, this.value)" class="bg-slate-800 border border-slate-600 text-[9px] rounded p-1 font-medium text-slate-100"><option value="">-- ${stringLabels[s]} --</option>${players.map(p => `<option value="${escapeHtml(p.num)}" ${String(cur[s]) === String(p.num) ? 'selected' : ''}>#${escapeHtml(p.num)} ${escapeHtml(p.firstName)}</option>`).join('')}</select>`).join('')}</div></div>`;
+      }).join('');
+    }
+
+    function changeCardPage(delta) {
+      if (state.activeTab === 'playercards') {
+        const maxPage = Math.max(0, Math.ceil(players.length / 4) - 1);
+        state.cardPage = Math.max(0, Math.min(maxPage, (state.cardPage || 0) + delta));
+      }
+      renderCard();
+    }
+
+    function renderCard() {
+      const card = document.getElementById('clipboardCard'), cardTitle = document.getElementById('cardTitle'), tableContainer = document.getElementById('tableContainer'), previewLabel = document.getElementById('previewTabLabel'), cardPageIndicator = document.getElementById('cardPageIndicator');
+      if (!card || !tableContainer) return;
+      if (cardTitle) cardTitle.innerText = state.title || 'ROSTER';
+
+      if (state.activeTab === 'preferences') {
+        card.style.width = state.orientation === 'landscape' ? '11.0in' : '8.5in';
+        card.style.height = state.orientation === 'landscape' ? '8.5in' : '11.0in';
+        card.style.padding = state.orientation === 'landscape' ? '0.2in' : '0.25in';
+        if (previewLabel) previewLabel.innerText = `Roster Overview Preview (Letter ${state.orientation === 'landscape' ? 'Landscape 11" × 8.5"' : 'Portrait 8.5" × 11"'})`;
+      } else if (state.activeTab === 'rostersheet') {
+        card.style.width = '11.0in'; card.style.height = '8.5in'; card.style.padding = '0.15in';
+        if (previewLabel) previewLabel.innerText = 'Game Day Participation Sheet (Letter Landscape 11" × 8.5")';
+      } else {
+        card.style.width = state.orientation === 'landscape' ? '6.0in' : '4.0in';
+        card.style.height = state.orientation === 'landscape' ? '4.0in' : '6.0in';
+        card.style.padding = '0.1in';
+        if (previewLabel) previewLabel.innerText = `Clipboard Card (${state.orientation === 'landscape' ? '6" × 4" Landscape' : '4" × 6" Portrait'})`;
+      }
+
+      if (state.activeTab === 'playercards') {
+        const totalPages = Math.max(1, Math.ceil(players.length / 4));
+        const curPage = Math.min(state.cardPage || 0, totalPages - 1);
+        const pagePlayers = players.slice(curPage * 4, curPage * 4 + 4);
+        if (cardPageIndicator) cardPageIndicator.innerText = `Sheet ${curPage + 1} of ${totalPages}`;
+        tableContainer.innerHTML = `<div class="w-full h-full grid grid-cols-2 grid-rows-2 gap-1.5 p-0.5">${pagePlayers.map(p => {
+          const pos = getPlayerPositionsDetailed(p.num);
+          const offTags = pos.offense.map(o => o.stringIdx === 0 ? `<span class="bg-emerald-600 text-white font-black px-1.5 py-0.5 rounded text-[7.5pt]">🏈 ${escapeHtml(o.code)}</span>` : o.stringIdx === 1 ? `<span class="bg-white text-slate-950 border border-emerald-600 font-black px-1.5 py-0.5 rounded text-[7.5pt]">🏈 ${escapeHtml(o.code)}(2)</span>` : o.stringIdx === 2 ? `<span class="bg-amber-800 text-white font-black px-1.5 py-0.5 rounded text-[7.5pt]">🏈 ${escapeHtml(o.code)}(3)</span>` : `<span class="bg-purple-600 text-white font-black px-1.5 py-0.5 rounded text-[7.5pt]">🏈 ${escapeHtml(o.code)}(D)</span>`).join(' ') || '<span class="text-slate-300 text-[7pt] italic">--</span>';
+          const defTags = pos.defense.map(d => d.stringIdx === 0 ? `<span class="bg-slate-950 text-white font-black px-1.5 py-0.5 rounded text-[7.5pt]">🛡️ ${escapeHtml(d.code)}</span>` : d.stringIdx === 1 ? `<span class="bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded text-[7.5pt]">🛡️ ${escapeHtml(d.code)}(2)</span>` : d.stringIdx === 2 ? `<span class="bg-amber-800 text-white font-black px-1.5 py-0.5 rounded text-[7.5pt]">🛡️ ${escapeHtml(d.code)}(3)</span>` : `<span class="bg-purple-600 text-white font-black px-1.5 py-0.5 rounded text-[7.5pt]">🛡️ ${escapeHtml(d.code)}(D)</span>`).join(' ') || '<span class="text-slate-300 text-[7pt] italic">--</span>';
+          const koTags = pos.kickoff.map(k => k.stringIdx === 0 ? `<span class="bg-red-600 text-white font-black px-1.5 py-0.5 rounded text-[7.5pt]">🚀 ${escapeHtml(k.code)}</span>` : `<span class="bg-red-50 text-red-900 border border-red-300 font-bold px-1 py-0.5 rounded text-[7pt]">${escapeHtml(k.code)}(${k.stringIdx+1})</span>`).join(' ') || '<span class="text-slate-300 text-[7pt] italic">--</span>';
+          const krTags = pos.kickreturn.map(k => k.stringIdx === 0 ? `<span class="bg-blue-600 text-white font-black px-1.5 py-0.5 rounded text-[7.5pt]">⚡ ${escapeHtml(k.code)}</span>` : `<span class="bg-blue-50 text-blue-900 border border-blue-300 font-bold px-1 py-0.5 rounded text-[7pt]">${escapeHtml(k.code)}(${k.stringIdx+1})</span>`).join(' ') || '<span class="text-slate-300 text-[7pt] italic">--</span>';
+          return `<div class="border-2 border-black rounded-xl p-2 bg-white flex flex-col justify-between shadow-xs overflow-hidden box-border"><div class="flex items-center justify-between border-b-2 border-black pb-0.5 mb-0.5"><span class="bg-black text-white font-black text-[10.5pt] px-2 py-0.5 rounded leading-none">#${escapeHtml(p.num)}</span><span class="font-black text-[11pt] truncate text-slate-900">${escapeHtml(formatName(p))}</span></div><div class="space-y-0.5 flex-1 flex flex-col justify-around py-0.5"><div class="flex items-center gap-1 flex-wrap"><span class="font-extrabold text-[7pt] text-slate-500 uppercase w-6">OFF:</span><div class="flex flex-wrap gap-0.5 flex-1 items-center">${offTags}</div></div><div class="flex items-center gap-1 flex-wrap"><span class="font-extrabold text-[7pt] text-slate-500 uppercase w-6">DEF:</span><div class="flex flex-wrap gap-0.5 flex-1 items-center">${defTags}</div></div><div class="flex items-center gap-1 flex-wrap"><span class="font-extrabold text-[7pt] text-slate-500 uppercase w-6">KO:</span><div class="flex flex-wrap gap-0.5 flex-1 items-center">${koTags}</div></div><div class="flex items-center gap-1 flex-wrap"><span class="font-extrabold text-[7pt] text-slate-500 uppercase w-6">KR:</span><div class="flex flex-wrap gap-0.5 flex-1 items-center">${krTags}</div></div></div></div>`;
+        }).join('')}</div>`;
+      } else if (state.activeTab === 'preferences') {
+        tableContainer.innerHTML = `<div class="w-full h-full flex flex-col justify-between overflow-hidden"><div class="w-full overflow-hidden flex-1"><table class="roster-table w-full border-collapse text-left text-[7.5pt] font-medium leading-tight"><thead><tr class="bg-slate-200 text-black font-bold border-b-2 border-black"><th class="px-1 py-[1.5px] text-center w-[4%]">#</th><th class="px-1.5 py-[1.5px] w-[18%]">Player Name</th><th class="px-1 py-[1.5px] w-[13%] text-center">Offense</th><th class="px-1 py-[1.5px] w-[13%] text-center">Defense</th><th class="px-1 py-[1.5px] w-[13%] text-center">Kickoff</th><th class="px-1 py-[1.5px] w-[13%] text-center">Kick Return</th><th class="px-1 py-[1.5px] w-[13%] text-center">Punt Return</th><th class="px-1 py-[1.5px] w-[13%] text-center">Punt Team</th></tr></thead><tbody>${players.map((p, idx) => `<tr class="${idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'} border-b border-slate-300"><td class="px-1 py-[1px] font-bold text-center border-r border-black">${escapeHtml(p.num)}</td><td class="px-1.5 py-[1px] font-bold border-r border-black truncate text-slate-900">${escapeHtml(formatName(p))}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'offense')}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'defense')}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'kickoff')}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'kickreturn')}</td><td class="px-1 py-[1px] text-center border-r border-slate-300">${getBadgedPositionsInTab(p.num, 'puntreturn')}</td><td class="px-1 py-[1px] text-center">${getBadgedPositionsInTab(p.num, 'punt')}</td></tr>`).join('')}</tbody></table></div><div class="mt-1 pt-1 border-t-2 border-black flex flex-wrap items-center justify-between gap-1 text-[6.5pt] font-extrabold bg-slate-50 px-2 py-1 rounded border border-slate-300"><span class="text-slate-900 uppercase tracking-tight text-[7pt]">Color Legend:</span><div class="flex items-center gap-1 flex-wrap"><span class="bg-emerald-600 text-white px-1.5 py-[0.5px] rounded">Green O</span><span class="bg-white text-slate-950 border border-emerald-600 px-1.5 py-[0.5px] rounded">White O</span><span class="bg-slate-950 text-white px-1.5 py-[0.5px] rounded">Black D</span><span class="bg-amber-400 text-slate-950 px-1.5 py-[0.5px] rounded">Yellow D</span><span class="bg-amber-800 text-white px-1.5 py-[0.5px] rounded">Brown O/D</span><span class="bg-purple-600 text-white px-1.5 py-[0.5px] rounded">Diamond</span></div></div></div>`;
+      } else if (state.activeTab === 'rostersheet') {
+        tableContainer.innerHTML = renderGameParticipationSheet();
+      } else if (state.activeTab === 'master') {
+        tableContainer.innerHTML = renderMasterDepthChart();
+      } else {
+        const activeKey = state.activeTab, positions = depthFormations[activeKey] || [], assigns = depthAssignments[activeKey] || {};
+        let th1 = "bg-emerald-600 text-white", th2 = "bg-white text-slate-950 border border-slate-300", th3 = "bg-amber-800 text-white", th4 = "bg-purple-600 text-white";
+        let c1 = "1st String", c2 = "2nd String", c3 = "3rd String", c4 = "Diamond";
+        if (activeKey === 'offense') { c1 = "Green O"; c2 = "White O"; c3 = "Brown O"; }
+        else if (activeKey === 'defense') { th1 = "bg-slate-950 text-white"; th2 = "bg-amber-400 text-slate-950"; c1 = "Black D"; c2 = "Yellow D"; c3 = "Brown D"; }
+        else if (activeKey === 'kickoff') { th1 = "bg-red-600 text-white"; th2 = "bg-red-100 text-red-900 border border-red-300"; }
+        else if (activeKey === 'kickreturn') { th1 = "bg-blue-600 text-white"; th2 = "bg-blue-100 text-blue-900 border border-blue-300"; }
+        else if (activeKey === 'puntreturn') { th1 = "bg-teal-600 text-white"; th2 = "bg-teal-100 text-teal-900 border border-teal-300"; }
+        else if (activeKey === 'punt') { th1 = "bg-orange-600 text-white"; th2 = "bg-orange-100 text-orange-900 border border-orange-300"; }
+
+        const isL = state.orientation === 'landscape';
+        const rowPy = isL ? (state.density === 3 ? 'py-1' : state.density === 2 ? 'py-0.5' : 'py-[1px]') : (state.density === 3 ? 'py-1.5' : state.density === 2 ? 'py-1' : 'py-[1.5px]');
+        tableContainer.innerHTML = `<div class="w-full h-full overflow-hidden flex flex-col justify-start"><table class="roster-table w-full border-collapse text-left ${isL ? 'text-[6.5pt]' : 'text-[7.5pt]'} leading-tight"><thead><tr class="font-bold border-b-2 border-slate-900"><th class="px-1.5 ${isL ? 'py-[2px]' : 'py-1'} bg-slate-900 text-white w-12">Code</th><th class="px-1.5 ${isL ? 'py-[2px]' : 'py-1'} bg-slate-900 text-white">Position Label</th><th class="px-1.5 ${isL ? 'py-[2px]' : 'py-1'} text-center w-24 ${th1}">${c1}</th><th class="px-1.5 ${isL ? 'py-[2px]' : 'py-1'} text-center w-24 ${th2}">${c2}</th><th class="px-1.5 ${isL ? 'py-[2px]' : 'py-1'} text-center w-24 ${th3}">${c3}</th><th class="px-1.5 ${isL ? 'py-[2px]' : 'py-1'} text-center w-24 ${th4}">${c4}</th></tr></thead><tbody>${positions.map((pos, idx) => { const arr = assigns[pos.code] || ["", "", "", ""]; return `<tr class="${idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'} border-b border-slate-300"><td class="px-1.5 ${rowPy} font-black text-blue-900 border-r border-black uppercase">${escapeHtml(pos.code)}</td><td class="px-1.5 ${rowPy} font-bold text-slate-800 border-r border-black truncate">${escapeHtml(pos.label)}</td><td class="px-1.5 ${rowPy} text-center font-extrabold text-emerald-800 border-r border-slate-300 truncate">${escapeHtml(formatPlayerShort(arr[0]))}</td><td class="px-1.5 ${rowPy} text-center font-bold text-slate-800 border-r border-slate-300 truncate">${escapeHtml(formatPlayerShort(arr[1]))}</td><td class="px-1.5 ${rowPy} text-center font-bold text-amber-900 border-r border-slate-300 truncate">${escapeHtml(formatPlayerShort(arr[2]))}</td><td class="px-1.5 ${rowPy} text-center font-bold text-purple-700 truncate">${escapeHtml(formatPlayerShort(arr[3]))}</td></tr>`; }).join('')}</tbody></table></div>`;
+      }
+    }
+
+    function renderMasterDepthChart() {
+      const units = [
+        { key: 'offense', title: 'OFFENSE', icon: '🏈', tag: 'DIAMOND', tagClass: 'bg-purple-600 text-white', playerClass: 'text-purple-700', stringIdx: 3 },
+        { key: 'defense', title: 'DEFENSE', icon: '🛡️', tag: 'DIAMOND', tagClass: 'bg-purple-600 text-white', playerClass: 'text-purple-700', stringIdx: 3 },
+        { key: 'kickoff', title: 'KICKOFF', icon: '🚀', tag: '1ST STRING', tagClass: 'bg-red-600 text-white', playerClass: 'text-red-700', stringIdx: 0 },
+        { key: 'kickreturn', title: 'KICK RETURN', icon: '⚡', tag: '1ST STRING', tagClass: 'bg-blue-600 text-white', playerClass: 'text-blue-700', stringIdx: 0 }
+      ];
+      return `<div class="w-full h-full grid grid-cols-2 grid-rows-2 gap-1.5 p-0.5 overflow-hidden text-[6pt]">${units.map(u => {
+        const positions = depthFormations[u.key] || [], assigns = depthAssignments[u.key] || {};
+        return `<div class="border-2 border-slate-900 rounded-lg p-1 bg-white flex flex-col justify-between box-border overflow-hidden"><div class="font-extrabold text-[6.5pt] bg-slate-900 text-white px-1.5 py-0.5 rounded mb-1 flex justify-between items-center leading-none"><span>${u.icon} ${u.title}</span><span class="${u.tagClass} px-1.5 py-[1px] rounded text-[5pt] font-black uppercase">${u.tag}</span></div><div class="flex-1 overflow-hidden space-y-[1px]">${positions.map(p => { const num = (assigns[p.code] || [])[u.stringIdx]; return `<div class="flex justify-between items-center border-b border-slate-200 pb-[1px] leading-none"><span class="font-black text-slate-900 w-8 truncate text-[6pt]">${escapeHtml(p.code)}</span><span class="font-bold text-slate-500 truncate flex-1 text-left text-[5.5pt] pr-1">${escapeHtml(p.label)}</span><span class="font-black ${u.playerClass} truncate w-24 text-right text-[6pt]">${num ? escapeHtml(formatPlayerShort(num)) : '<span class="text-slate-300 font-normal italic">--</span>'}</span></div>`; }).join('')}</div></div>`;
+      }).join('')}</div>`;
+    }
+
+    function renderGameParticipationSheet() {
+      const teamLabel = (activeTeamName || 'TEAM').toUpperCase();
+      const renderHalf = (halfTitle) => `<div class="flex-1 flex flex-col overflow-hidden text-[6pt]"><div class="space-y-[1px] mb-1 text-center font-black tracking-wider text-[6.5pt] uppercase"><div class="bg-[#2e7d32] text-white py-[1.5px] rounded-xs border border-black">GREEN OFFENSE</div><div class="bg-white text-black py-[1.5px] rounded-xs border border-black">WHITE OFFENSE</div><div class="bg-black text-white py-[1.5px] rounded-xs border border-black">BLACK DEFENSE</div><div class="bg-[#fbc02d] text-slate-950 py-[1.5px] rounded-xs border border-black">GOLD DEFENSE</div><div class="bg-[#d32f2f] text-white py-[1.5px] rounded-xs border border-black">KICKOFF</div><div class="bg-[#2563eb] text-white py-[1.5px] rounded-xs border border-black">KICK RETURN</div></div><div class="bg-slate-200 text-black font-extrabold text-center py-[1px] border-y border-black text-[7.5pt] uppercase tracking-wide">${halfTitle}</div><table class="w-full border-collapse text-[6.5pt]"><thead><tr class="bg-slate-100 border-b border-black font-extrabold text-center"><th class="border-r border-black w-5 py-[1px]">#</th><th class="border-r border-black w-20 text-left px-1 py-[1px]">Name</th><th class="border-r border-black w-24 px-1 py-[1px]">POS</th><th class="border-r border-black py-[1px]" colspan="4">IN</th><th class="bg-slate-400 w-2 border-r border-black"></th><th class="py-[1px]" colspan="4">OUT</th></tr></thead><tbody>${players.map((p, idx) => { const pos = getPlayerPositionsDetailed(p.num); const offBadge = pos.offense.filter(o => o.stringIdx <= 1).map(o => o.stringIdx === 0 ? `<span class="bg-[#2e7d32] text-white px-0.5 rounded font-black text-[5pt] m-[0.5px] inline-block">${escapeHtml(o.code)}</span>` : `<span class="bg-white text-black border border-[#2e7d32] px-0.5 rounded font-black text-[5pt] m-[0.5px] inline-block">${escapeHtml(o.code)}(2)</span>`).join(''); const defBadge = pos.defense.filter(d => d.stringIdx <= 1).map(d => d.stringIdx === 0 ? `<span class="bg-black text-white px-0.5 rounded font-black text-[5pt] m-[0.5px] inline-block">${escapeHtml(d.code)}</span>` : `<span class="bg-[#facc15] text-slate-950 px-0.5 rounded font-black text-[5pt] m-[0.5px] inline-block">${escapeHtml(d.code)}(2)</span>`).join(''); return `<tr class="${idx % 2 === 1 ? 'bg-slate-50/80' : 'bg-white'} border-b border-slate-300 h-[13.5px]"><td class="border-r border-black text-center font-extrabold px-0.5">${escapeHtml(p.num)}</td><td class="border-r border-black font-bold px-1 truncate text-slate-900">${escapeHtml(formatName(p))}</td><td class="border-r border-black text-center px-0.5 font-bold">${[offBadge, defBadge].filter(Boolean).join('') || '<span class="text-slate-300 text-[5pt] italic">--</span>'}</td><td class="border-r border-slate-300 w-5"></td><td class="border-r border-slate-300 w-5"></td><td class="border-r border-slate-300 w-5"></td><td class="border-r border-black w-5"></td><td class="bg-slate-400 border-r border-black w-2"></td><td class="border-r border-slate-300 w-5"></td><td class="border-r border-slate-300 w-5"></td><td class="border-r border-slate-300 w-5"></td><td class="w-5"></td></tr>`; }).join('')}</tbody></table><div class="mt-2 pt-1 flex justify-between items-end text-[7pt] font-extrabold text-slate-900 border-t border-black"><div><div>${halfTitle === '1ST HALF' ? escapeHtml(teamLabel) : 'OPPONENT'}</div><div class="mt-1">Spotter <span class="inline-block w-28 border-b border-black"></span></div></div><div><div class="mt-1">GM <span class="inline-block w-28 border-b border-black"></span></div></div></div></div>`;
+      return `<div class="w-full h-full flex gap-3 overflow-hidden p-1 bg-white">${renderHalf('1ST HALF')}<div class="w-[2px] bg-slate-800 self-stretch"></div>${renderHalf('2ND HALF')}</div>`;
+    }
+
+    // PRINT FUNCTIONS
+    function triggerPrint() { window.focus(); window.print(); }
+    function printRosterOverviewLetter() { switchTab('preferences'); setTimeout(() => { window.focus(); window.print(); }, 150); }
+
+    function printMasterChart1Page() {
+      const printTarget = document.getElementById('printTargetArea');
+      const masterTitle = (state.tabTitles && state.tabTitles.master) || 'MASTER DEPTH CHART (DIAMOND & ST 1ST)';
+      const singleMasterHTML = `<div style="border:2px solid #0f172a;border-radius:8px;padding:6px 8px;background:white;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;height:4.85in;overflow:hidden;page-break-inside:avoid;"><div style="border-bottom:2px solid #0f172a;padding-bottom:2px;margin-bottom:3px;display:flex;justify-content:space-between;align-items:center;"><h2 style="font-weight:900;font-size:9pt;text-transform:uppercase;margin:0;color:#0f172a;">${escapeHtml(masterTitle)}</h2><span style="font-weight:800;font-size:7pt;color:#64748b;text-transform:uppercase;">${escapeHtml(activeTeamName || 'Team')} • 2 Cards/Page</span></div><div style="flex:1;height:4.35in;overflow:hidden;display:flex;flex-direction:column;">${renderMasterDepthChart()}</div></div>`;
+      printTarget.innerHTML = `<div style="width:8.0in;height:10.3in;margin:0 auto;display:flex;flex-direction:column;justify-content:space-between;background:white;">${singleMasterHTML}<div style="border-top:2px dashed #94a3b8;margin:6px 0;position:relative;text-align:center;"><span style="position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:white;padding:0 10px;font-size:7pt;color:#475569;font-weight:900;text-transform:uppercase;">✂️ Cut Line</span></div>${singleMasterHTML}</div>`;
+
+      const dynStyle = document.getElementById('dynamicPrintStyle'); if (dynStyle) dynStyle.disabled = true;
+      let styleEl = document.getElementById('letterCardsPrintStyle');
+      if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'letterCardsPrintStyle'; document.head.appendChild(styleEl); }
+      styleEl.disabled = false;
+      styleEl.innerHTML = `@media print { @page { size: letter portrait !important; margin: 0.25in !important; } header, main, aside, section, .no-print, #standardAppContainer, #imageDownloadModal, #rosterModal, #bulkPasteModal { display: none !important; } #printTargetArea { display: block !important; width: 100% !important; } }`;
+      setTimeout(() => { window.focus(); window.print(); setTimeout(() => { if (dynStyle) dynStyle.disabled = false; styleEl.disabled = true; }, 1000); }, 250);
+    }
+
+    function printAllPlayerCardsLetter() {
+      const printTarget = document.getElementById('printTargetArea');
+      let pagesHTML = '';
+      for (let i = 0; i < players.length; i += 10) {
+        const pagePlayers = players.slice(i, i + 10);
+        pagesHTML += `<div class="print-page-letter">${pagePlayers.map(p => {
+          const pos = getPlayerPositionsDetailed(p.num);
+          const offTags = pos.offense.map(o => o.stringIdx === 0 ? `<span style="background:#059669;color:white;font-weight:900;padding:2px 5px;border-radius:4px;font-size:8.5pt;">🏈 ${escapeHtml(o.code)} (1st)</span>` : o.stringIdx === 1 ? `<span style="background:#fff;color:#0f172a;border:2px solid #059669;font-weight:900;padding:2px 5px;border-radius:4px;font-size:8.5pt;">🏈 ${escapeHtml(o.code)} (2nd)</span>` : o.stringIdx === 2 ? `<span style="background:#78350f;color:white;font-weight:900;padding:2px 5px;border-radius:4px;font-size:8.5pt;">🏈 ${escapeHtml(o.code)} (3rd)</span>` : `<span style="background:#7e22ce;color:white;font-weight:900;padding:2px 5px;border-radius:4px;font-size:8.5pt;">🏈 ${escapeHtml(o.code)} (D)</span>`).join(' ') || '<span style="color:#cbd5e1;font-size:8pt;">--</span>';
+          const defTags = pos.defense.map(d => d.stringIdx === 0 ? `<span style="background:#020617;color:white;font-weight:900;padding:2px 5px;border-radius:4px;font-size:8.5pt;">🛡️ ${escapeHtml(d.code)} (1st)</span>` : d.stringIdx === 1 ? `<span style="background:#facc15;color:#0f172a;font-weight:900;padding:2px 5px;border-radius:4px;font-size:8.5pt;">🛡️ ${escapeHtml(d.code)} (2nd)</span>` : d.stringIdx === 2 ? `<span style="background:#78350f;color:white;font-weight:900;padding:2px 5px;border-radius:4px;font-size:8.5pt;">🛡️ ${escapeHtml(d.code)} (3rd)</span>` : `<span style="background:#7e22ce;color:white;font-weight:900;padding:2px 5px;border-radius:4px;font-size:8.5pt;">🛡️ ${escapeHtml(d.code)} (D)</span>`).join(' ') || '<span style="color:#cbd5e1;font-size:8pt;">--</span>';
+          return `<div style="border:2px solid #000;border-radius:10px;padding:8px;background:white;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;overflow:hidden;page-break-inside:avoid;"><div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:2px;margin-bottom:2px;"><span style="background:#000;color:white;font-weight:900;font-size:11pt;padding:2px 6px;border-radius:4px;line-height:1;">#${escapeHtml(p.num)}</span><span style="font-weight:900;font-size:11.5pt;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(formatName(p))}</span></div><div style="display:flex;flex-direction:column;justify-content:space-around;flex:1;gap:3px;"><div style="display:flex;align-items:center;gap:4px;"><span style="font-weight:900;font-size:8pt;color:#64748b;width:28px;">OFF:</span><div style="display:flex;flex-wrap:wrap;gap:3px;flex:1;align-items:center;">${offTags}</div></div><div style="display:flex;align-items:center;gap:4px;"><span style="font-weight:900;font-size:8pt;color:#64748b;width:28px;">DEF:</span><div style="display:flex;flex-wrap:wrap;gap:3px;flex:1;align-items:center;">${defTags}</div></div></div></div>`;
+        }).join('')}</div>`;
+      }
+      printTarget.innerHTML = pagesHTML;
+      const dynStyle = document.getElementById('dynamicPrintStyle'); if (dynStyle) dynStyle.disabled = true;
+      let styleEl = document.getElementById('letterCardsPrintStyle');
+      if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'letterCardsPrintStyle'; document.head.appendChild(styleEl); }
+      styleEl.disabled = false;
+      styleEl.innerHTML = `@media print { @page { size: 8.5in 11in; margin: 0; } header, main, .no-print, #standardAppContainer, #imageDownloadModal, #rosterModal, #bulkPasteModal { display: none !important; } #printTargetArea { display: block !important; } }`;
+      setTimeout(() => { window.focus(); window.print(); setTimeout(() => { if (dynStyle) dynStyle.disabled = false; styleEl.disabled = true; }, 1000); }, 250);
+    }
+
+    // ROSTER MODAL, BULK PASTE, BACKUP & IMAGE EXPORT
+    function toggleRosterEditor() {
+      const modal = document.getElementById('rosterModal'); if (!modal) return;
+      if (modal.classList.contains('hidden')) { renderModalRosterList(); modal.classList.remove('hidden'); }
+      else { modal.classList.add('hidden'); saveLocalData(); renderAssignControls(); renderCard(); }
+    }
+    function renderModalRosterList() {
+      const list = document.getElementById('modalRosterList'); if (!list) return;
+      list.innerHTML = players.map((p, idx) => `<div class="flex items-center space-x-2 bg-slate-50 p-2 rounded-lg border border-slate-200"><span class="text-xs font-bold text-slate-400 w-5">${idx + 1}.</span><input type="text" value="${escapeHtml(p.num)}" placeholder="#" onchange="updatePlayerInModal(${idx}, 'num', this.value)" class="w-12 bg-white border border-slate-300 text-slate-900 text-xs font-bold rounded p-1.5 text-center"><input type="text" value="${escapeHtml(p.firstName)}" placeholder="First Name" onchange="updatePlayerInModal(${idx}, 'firstName', this.value)" class="flex-1 bg-white border border-slate-300 text-slate-900 text-xs font-semibold rounded p-1.5"><input type="text" value="${escapeHtml(p.lastName)}" placeholder="Last Name" onchange="updatePlayerInModal(${idx}, 'lastName', this.value)" class="flex-1 bg-white border border-slate-300 text-slate-900 text-xs font-semibold rounded p-1.5"><button onclick="removePlayerInModal(${idx})" class="text-red-500 hover:text-red-700 px-2 py-1 font-bold text-base">&times;</button></div>`).join('');
+    }
+    function updatePlayerInModal(idx, field, val) { if (players[idx]) players[idx][field] = val.trim(); }
+    function removePlayerInModal(idx) { players.splice(idx, 1); renderModalRosterList(); updateStats(); }
+    function addNewPlayer() { players.push({ num: "00", firstName: "New", lastName: "Player" }); renderModalRosterList(); updateStats(); }
+
+    function togglePasteImportModal() { document.getElementById('bulkPasteModal')?.classList.toggle('hidden'); }
+    function processBulkPaste() {
+      const text = (document.getElementById('bulkPasteInput')?.value || '').trim();
+      if (!text) { showToast('Please paste roster lines', 'error'); return; }
+      const newPlayers = [];
+      text.split('\n').forEach(line => {
+        const tokens = line.trim().split(/[\t,|]+/).map(t => t.trim()).filter(Boolean);
+        if (tokens.length >= 2) newPlayers.push({ num: tokens[0].replace('#', ''), firstName: tokens[1], lastName: tokens.slice(2).join(' ') || '' });
+      });
+      if (newPlayers.length) {
+        players = newPlayers; saveLocalData(); renderAssignControls(); renderCard(); togglePasteImportModal();
+        showToast(`Imported ${newPlayers.length} players`, 'success');
+      } else showToast('Could not parse roster lines', 'error');
     }
 
     function exportJSONData() {
-      const a = document.createElement("a");
-      a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(getPayload(), null, 2));
-      a.download = `SquadOpEx_roster_${SCOPE_KEY}.json`;
-      a.click();
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ players, depthAssignments, depthFormations, state }, null, 2));
+      const a = document.createElement('a'); a.setAttribute("href", dataStr);
+      a.setAttribute("download", `${(activeTeamName || 'football_roster').toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${new Date().toISOString().slice(0,10)}.json`);
+      document.body.appendChild(a); a.click(); a.remove(); showToast('Backup JSON downloaded', 'success');
     }
 
-    function sortRosterByNumber() { players.sort((a, b) => (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999)); saveLocal(); render(); }
+    function importJSONData(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          applyLoadedPayload(JSON.parse(e.target.result));
+          saveLocalData(); showToast('Data restored successfully', 'success');
+        } catch (err) { showToast('Invalid backup JSON file', 'error'); }
+      };
+      reader.readAsText(file);
+    }
 
-    function switchTab(tab) {
-      activeTab = tab;
-      ["overview", "offense", "defense", "special"].forEach((t) => {
-        const el = document.getElementById(`tab-${t}`);
-        el.className = t === tab ? "py-2 px-3 rounded-t-lg bg-emerald-600 text-white font-extrabold whitespace-nowrap" : "py-2 px-3 rounded-t-lg text-slate-400 hover:text-white whitespace-nowrap";
+    function generateAndShowImage() {
+      const card = document.getElementById('clipboardCard');
+      if (!card || typeof html2canvas === 'undefined') return;
+      html2canvas(card, { scale: 3, useCORS: true }).then(canvas => {
+        const imgData = canvas.toDataURL('image/png');
+        document.getElementById('generatedImagePreview').src = imgData;
+        document.getElementById('modalDownloadBtn').href = imgData;
+        document.getElementById('imageDownloadModal').classList.remove('hidden');
       });
-      render();
     }
+    function closeImageModal() { document.getElementById('imageDownloadModal')?.classList.add('hidden'); }
 
-    function renderDepthEditor() {
-      const bar = document.getElementById("depthEditorBar");
-      if (activeTab === "overview") { bar.classList.add("hidden"); return; }
-      bar.classList.remove("hidden");
-      const codes = POSITIONS[activeTab] || [], asg = depthAssignments[activeTab] || {};
-      bar.innerHTML = codes.map((code) => {
-        const cur = asg[code] || ["", ""];
-        return `<div class="bg-slate-900 border border-slate-700 rounded-lg p-2 space-y-1">
-          <div class="font-black text-emerald-400">${code}</div>
-          ${[0, 1].map((s) => `<select onchange="setDepth('${activeTab}','${code}',${s},this.value)" class="w-full bg-slate-800 border border-slate-600 rounded px-1.5 py-1 text-white"><option value="">-- ${s === 0 ? "1st" : "2nd"} --</option>${players.map((p) => `<option value="${p.num}" ${String(cur[s]) === String(p.num) ? "selected" : ""}>#${p.num} ${p.firstName} ${p.lastName}</option>`).join("")}</select>`).join("")}
-        </div>`;
-      }).join("");
-    }
-
-    window.setDepth = (unit, code, idx, num) => {
-      if (!depthAssignments[unit]) depthAssignments[unit] = {};
-      if (!depthAssignments[unit][code]) depthAssignments[unit][code] = ["", ""];
-      depthAssignments[unit][code][idx] = num;
-      saveLocal(); render();
-    };
-
-    function playerLabel(num) {
-      if (!num) return "--";
-      const p = players.find((x) => String(x.num) === String(num));
-      return p ? `#${p.num} ${p.firstName} ${p.lastName}` : `#${num}`;
-    }
-
-    function render() {
-      renderDepthEditor();
-      const body = document.getElementById("sheetBody");
-      if (activeTab === "overview") {
-        body.innerHTML = `<table class="roster-table w-full border-collapse text-xs"><thead><tr class="bg-slate-200"><th class="p-1.5 w-14">#</th><th class="p-1.5 text-left">Player Name</th><th class="p-1.5 text-left">Offense</th><th class="p-1.5 text-left">Defense</th><th class="p-1.5 text-left">Special Teams</th></tr></thead><tbody>${players.map((p) => {
-          const off = Object.entries(depthAssignments.offense || {}).filter(([, v]) => v?.includes(p.num)).map(([k]) => k).join(", ") || "--";
-          const def = Object.entries(depthAssignments.defense || {}).filter(([, v]) => v?.includes(p.num)).map(([k]) => k).join(", ") || "--";
-          const sp = Object.entries(depthAssignments.special || {}).filter(([, v]) => v?.includes(p.num)).map(([k]) => k).join(", ") || "--";
-          return `<tr><td class="p-1.5 text-center font-black">${p.num}</td><td class="p-1.5 font-bold">${p.firstName} ${p.lastName}</td><td class="p-1.5">${off}</td><td class="p-1.5">${def}</td><td class="p-1.5">${sp}</td></tr>`;
-        }).join("")}</tbody></table>`;
-        return;
-      }
-      const codes = POSITIONS[activeTab] || [], asg = depthAssignments[activeTab] || {};
-      body.innerHTML = `<table class="roster-table w-full border-collapse text-xs"><thead><tr class="bg-slate-900 text-white"><th class="p-1.5 w-24">Position</th><th class="p-1.5 text-left">1st String</th><th class="p-1.5 text-left">2nd String</th></tr></thead><tbody>${codes.map((c) => { const v = asg[c] || ["", ""]; return `<tr><td class="p-1.5 font-black">${c}</td><td class="p-1.5 font-bold">${playerLabel(v[0])}</td><td class="p-1.5">${playerLabel(v[1])}</td></tr>`; }).join("")}</tbody></table>`;
-    }
-
-    function toggleRosterEditor() { const m = document.getElementById("rosterModal"); if (m.classList.contains("hidden")) { renderModalList(); m.classList.remove("hidden"); } else { m.classList.add("hidden"); saveLocal(); render(); } }
-    function renderModalList() { document.getElementById("modalRosterList").innerHTML = players.map((p, i) => `<div class="flex gap-2 bg-slate-50 p-2 rounded-lg border"><input value="${p.num}" onchange="players[${i}].num=this.value.trim()" class="w-14 border rounded px-2 py-1 text-xs font-bold text-center"><input value="${p.firstName}" onchange="players[${i}].firstName=this.value.trim()" class="flex-1 border rounded px-2 py-1 text-xs"><input value="${p.lastName}" onchange="players[${i}].lastName=this.value.trim()" class="flex-1 border rounded px-2 py-1 text-xs"><button type="button" onclick="players.splice(${i},1);renderModalList()" class="text-red-600 font-bold px-2">&times;</button></div>`).join(""); }
-    window.addNewPlayer = () => { players.push({ num: "00", firstName: "New", lastName: "Player" }); renderModalList(); };
-
-    loadLocal();
-    render();
-
-    auth.onAuthStateChanged(async (user) => {
-      currentUser = user;
-      if (unsubDoc) { unsubDoc(); unsubDoc = null; }
-      if (!user || !activeOrgId) { setBadge("View Only", false); return; }
-      const org = await db.collection("organizations").doc(activeOrgId).get();
-      const tier = (org.data()?.tier || "free").toLowerCase();
-      canSaveToCloud = tier === "single_team" || tier === "organization";
-      activeListenerScope = SCOPE_KEY;
-      setBadge(canSaveToCloud ? "Team Synced" : "Free Tier (No Save)", canSaveToCloud);
-
-      unsubDoc = getScopeRef().collection("apps").doc(APP_KEY).onSnapshot((snap) => {
-        if (activeListenerScope !== SCOPE_KEY || !snap.exists) return;
-        const wrap = snap.data();
-        if (wrap.updatedBySession === clientSessionId) return;
-        const d = wrap.data || {};
-        if (Array.isArray(d.players)) players = d.players;
-        if (d.depthAssignments) depthAssignments = { offense: {}, defense: {}, special: {}, ...d.depthAssignments };
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getPayload())); } catch (e) {}
-        render();
-      });
+    // BOOT
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalData();
+      updateTeamBadgeUI(activeTeamName || (activeTeamId ? 'Team' : 'Local Roster'));
+      switchTab(state.activeTab || 'preferences');
+      updateStats();
+      initSquadOpExFirebase();
     });
   </script>
 </body>
