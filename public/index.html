@@ -202,7 +202,7 @@
         <div class="price-card">
           <div>
             <h3 style="margin:0;">Free Tier</h3>
-            <div class="price">$0</div>
+            <div id="price-free-display" class="price">$0</div>
             <ul style="padding-left:1.1rem;color:var(--muted);font-size:0.9rem;">
               <li>Access all 5 coaching apps</li>
               <li>Nothing saves to the cloud</li>
@@ -213,7 +213,7 @@
         <div class="price-card featured">
           <div>
             <h3 style="margin:0;">Single Team</h3>
-            <div class="price">$20 <small>/ yr</small></div>
+            <div id="price-single-display" class="price">$20 <small>/ yr</small></div>
             <ul style="padding-left:1.1rem;color:#cbd5e1;font-size:0.9rem;">
               <li>1 Head Coach + up to 5 Assistants</li>
               <li>Full cloud save &amp; backups</li>
@@ -224,7 +224,7 @@
         <div class="price-card">
           <div>
             <h3 style="margin:0;">Organization</h3>
-            <div class="price">$80 <small>/ yr</small></div>
+            <div id="price-org-display" class="price">$80 <small>/ yr</small></div>
             <ul style="padding-left:1.1rem;color:var(--muted);font-size:0.9rem;">
               <li>Unlimited teams &amp; assistants</li>
               <li>Multiple HCs + org team switcher</li>
@@ -260,9 +260,34 @@
     document.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", () => closeModal(el.dataset.close)));
     document.querySelectorAll(".modal-backdrop").forEach((bd) => bd.addEventListener("click", (e) => { if (e.target === bd) bd.classList.remove("open"); }));
 
+    if (window.location.hash === "#pricing-modal") {
+      openModal("pricing-modal");
+    }
+
     if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     const auth = firebase.auth();
     const db = firebase.firestore();
+
+    // Live Pricing Sync from Admin Console (platform_config/pricing)
+    db.collection("platform_config").doc("pricing").onSnapshot((snap) => {
+      if (!snap.exists) return;
+      const p = snap.data() || {};
+      const freeVal = Number(p.free ?? 0);
+      const singleVal = Number(p.single_team ?? 20);
+      const orgVal = Number(p.organization ?? 80);
+
+      if ($("price-free-display")) {
+        $("price-free-display").innerHTML = freeVal > 0 ? `$${freeVal} <small>/ yr</small>` : `$0`;
+      }
+      if ($("price-single-display")) {
+        $("price-single-display").innerHTML = `$${singleVal} <small>/ yr</small>`;
+      }
+      if ($("price-org-display")) {
+        $("price-org-display").innerHTML = `$${orgVal} <small>/ yr</small>`;
+      }
+    }, (err) => {
+      console.warn("Could not load live pricing:", err);
+    });
 
     async function ensureFreeOrg(user) {
       const userRef = db.collection("users").doc(user.uid);
@@ -280,7 +305,12 @@
         maxSeats: 1,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
-      batch.set(orgRef.collection("members").doc(user.uid), { role: "owner", email, joinedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      batch.set(orgRef.collection("members").doc(user.uid), {
+        role: "owner",
+        email,
+        emailLower: email.toLowerCase(),
+        joinedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
       batch.set(userRef, { email, defaultOrgId: orgRef.id }, { merge: true });
       await batch.commit();
       return orgRef.id;
