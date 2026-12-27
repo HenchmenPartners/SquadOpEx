@@ -396,6 +396,7 @@
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
     import { getFirestore, initializeFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, collection, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
     import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-ai.js";
+    import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
 
     const SQUADOPEX_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
@@ -407,6 +408,7 @@
       measurementId: "G-ZF8JKF26R1"
     };
 
+    const RECAPTCHA_ENTERPRISE_SITE_KEY = "6LeoqVEuAAAAALpkThdUbeFtWrIYPgUR0SQ8aT7Z";
     const APP_KEY = "cheatsheet";
     const PLAYMAKER_APP_KEY = "playmaker";
     const ADMIN_EMAIL = "menaghattas@gmail.com";
@@ -420,6 +422,10 @@
     }
 
     const app = getApps().length ? getApps()[0] : initializeApp(SQUADOPEX_CONFIG);
+    initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_ENTERPRISE_SITE_KEY),
+      isTokenAutoRefreshEnabled: true
+    });
     const fbAuth = getAuth(app);
     const fbAi = getAI(app, { backend: new GoogleAIBackend() });
     let fbDb;
@@ -592,7 +598,7 @@
       if (!canSaveToCloud || !currentUser || !activeOrgId) return;
       try {
         const now = Date.now();
-        await setDoc(getScopedAppDocRef(APP_KEY), { data: { version: "2.3", sheetJson: JSON.stringify(sheetData), updatedAtMs: now, updatedBy: currentUser.email || currentUser.uid }, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: serverTimestamp() }, { merge: true });
+        await setDoc(getScopedAppDocRef(APP_KEY), { data: { version: "2.4", sheetJson: JSON.stringify(sheetData), updatedAtMs: now, updatedBy: currentUser.email || currentUser.uid }, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: serverTimestamp() }, { merge: true });
         setCloudStatus("connected", "Team Synced (" + formatTime(now) + ")");
       } catch (err) { setCloudStatus("error", "Save Failed"); }
     }
