@@ -18,6 +18,13 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+  <!-- Support Impersonation Banner -->
+  <div id="impersonateBanner" class="hidden bg-purple-700 text-white px-4 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2 z-40">
+    <span id="impersonateBannerText">👁️ Support Mode: Viewing as user</span>
+    <a href="./admin.html" class="px-3 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 text-white font-extrabold">Exit Support Mode → Admin</a>
+  </div>
+
   <header class="bg-slate-900 border-b border-slate-800 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0 sticky top-0 z-30">
     <div class="flex items-center gap-2.5 min-w-0">
       <a href="./index.html" class="flex items-center gap-2 shrink-0">
@@ -28,11 +35,33 @@
     </div>
     <div class="flex items-center gap-1.5 flex-wrap justify-end">
       <a id="adminLinkBtn" href="./admin.html" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-[11px] sm:text-xs font-extrabold whitespace-nowrap">Admin</a>
+      <button id="profileBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 text-[11px] sm:text-xs font-bold whitespace-nowrap"><i class="fa-solid fa-user mr-1"></i>Profile</button>
       <button id="staffInviteBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-[11px] sm:text-xs font-bold whitespace-nowrap">Staff</button>
       <button id="helpMeBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 text-[11px] sm:text-xs font-bold whitespace-nowrap">Help Me</button>
       <button id="signOutBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900/70 border border-red-700/50 text-red-300 text-[11px] sm:text-xs font-bold whitespace-nowrap">Sign Out</button>
     </div>
   </header>
+
+  <!-- Blocked Account Notice -->
+  <main id="blockedPanel" class="hidden max-w-md mx-auto mt-20 p-6 bg-slate-900 border border-red-700/60 rounded-2xl text-center space-y-3">
+    <i class="fa-solid fa-ban text-red-400 text-3xl"></i>
+    <h2 class="text-lg font-bold text-white">Account Disabled</h2>
+    <p class="text-xs text-slate-400">Your SquadOpEx account has been disabled by an administrator. Please contact support if you believe this is an error.</p>
+    <button id="blockedSignOutBtn" type="button" class="px-4 py-2 rounded-lg bg-red-600 text-white text-xs font-bold">Sign Out</button>
+  </main>
+
+  <!-- Expired Subscription Notice -->
+  <main id="expiredPanel" class="hidden max-w-md mx-auto mt-20 p-6 bg-slate-900 border border-amber-500/60 rounded-2xl text-center space-y-4">
+    <i class="fa-solid fa-calendar-xmark text-amber-400 text-3xl"></i>
+    <h2 class="text-lg font-bold text-white">Subscription Expired</h2>
+    <p id="expiredMessageText" class="text-xs text-slate-300 leading-relaxed">
+      Please renew your subscription.
+    </p>
+    <div class="flex justify-center gap-2 pt-1">
+      <a href="./index.html#pricing-modal" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Renew Subscription →</a>
+      <button id="expiredSignOutBtn" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">Sign Out</button>
+    </div>
+  </main>
 
   <div id="freeTierBanner" class="hidden bg-amber-950/80 border-b border-amber-600/50 px-4 py-2 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2">
     <span><strong>Free Tier:</strong> Browse all apps freely; cloud saving requires Single Team ($20/yr) or Organization ($80/yr).</span>
@@ -93,7 +122,7 @@
         <button data-app="drills" data-title="Drills & Practice" class="app-tile text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-sky-500/60 rounded-2xl p-5 transition group">
           <div class="w-11 h-11 rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-400 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-stopwatch"></i></div>
           <div class="font-bold text-white text-base group-hover:text-sky-300">Drills &amp; Practice</div>
-          <p class="text-xs text-slate-400 mt-1">6 positional circuits, swap-in alternates, full-team games &amp; turf diagrams.</p>
+          <p class="text-xs text-slate-400 mt-1">6 positional circuits, AI drill generator, multi-week practice planner &amp; turf diagrams.</p>
         </button>
 
         <button data-app="survey" data-title="Coaches Survey" class="app-tile text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-purple-500/60 rounded-2xl p-5 transition group">
@@ -105,7 +134,7 @@
         <button data-app="roster" data-title="Roster & Depth Chart" class="app-tile text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-teal-500/60 rounded-2xl p-5 transition group">
           <div class="w-11 h-11 rounded-xl bg-teal-500/20 border border-teal-500/40 text-teal-400 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-users-gear"></i></div>
           <div class="font-bold text-white text-base group-hover:text-teal-300">Roster &amp; Depth Chart</div>
-          <p class="text-xs text-slate-400 mt-1">Shared team roster, depth charts, printable cards &amp; practice plans.</p>
+          <p class="text-xs text-slate-400 mt-1">Shared team roster, depth charts, live Survey Fit &amp; printable cards.</p>
         </button>
       </div>
     </section>
@@ -121,6 +150,42 @@
     </div>
     <iframe id="appFrame" src="" class="flex-1 w-full border-0 block bg-slate-950" title="SquadOpEx App"></iframe>
   </section>
+
+  <!-- Profile Modal -->
+  <div id="profileModal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h2 class="text-base font-bold text-white font-chalk">COACH PROFILE &amp; ORGANIZATION</h2>
+        <button id="closeProfileModalBtn" type="button" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="profileForm" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Full Name</label>
+          <input id="profileNameInput" type="text" placeholder="Enter your name" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Phone Number</label>
+          <input id="profilePhoneInput" type="tel" placeholder="(555) 123-4567" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+        </div>
+        <div class="pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-[11px] font-bold uppercase text-slate-400">Organization Name</label>
+            <span id="profileOrgRoleBadge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-300">Member</span>
+          </div>
+          <input id="profileOrgNameInput" type="text" placeholder="Organization name" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed">
+          <div id="requestOrgAdminBox" class="hidden mt-2 flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+            <span class="text-[11px] text-slate-400">Only Org Admins can rename the organization.</span>
+            <button id="requestOrgAdminBtn" type="button" class="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold whitespace-nowrap">Request Admin</button>
+          </div>
+        </div>
+        <div id="profileStatusMsg" class="text-xs text-emerald-400 min-h-[1rem]"></div>
+        <div class="flex justify-end space-x-2 pt-1">
+          <button id="cancelProfileBtn" type="button" class="px-4 py-2 rounded-lg bg-slate-800 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Staff Modal -->
   <div id="staffModal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4">
@@ -185,14 +250,38 @@
 
     if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     const auth = firebase.auth(), db = firebase.firestore(), $ = (id) => document.getElementById(id);
-    let currentUser = null, activeOrgId = null, activeOrgTier = "free", activeTeamId = null, activeTeamName = "", cachedTeamDocs = [], activeInviteDoc = null, unsubOrg = null, unsubTeams = null;
+    const urlParams = new URLSearchParams(window.location.search);
+    const requestedImpersonateUid = urlParams.get("impersonateUid") || null;
+
+    let currentUser = null, isPlatformAdmin = false, isImpersonating = false;
+    let effectiveUid = null, effectiveEmail = "", effectiveUserDoc = {};
+    let activeOrgId = null, activeOrgData = {}, activeOrgTier = "free", activeTeamId = null, activeTeamName = "";
+    let cachedTeamDocs = [], activeInviteDoc = null, unsubOrg = null, unsubTeams = null;
     const normEmail = (e) => (e || "").trim().toLowerCase();
+
+    // Live Pricing Listener
+    db.collection("platform_config").doc("pricing").onSnapshot((snap) => {
+      const p = snap.exists ? snap.data() : { single_team: 20, organization: 80 };
+      const single = Number(p.single_team ?? 20);
+      const org = Number(p.organization ?? 80);
+      const bannerSpan = $("freeTierBanner")?.querySelector("span");
+      if (bannerSpan) {
+        bannerSpan.innerHTML = `<strong>Free Tier:</strong> Browse all apps freely; cloud saving requires Single Team ($${single}/yr) or Organization ($${org}/yr).`;
+      }
+    }, () => {});
 
     function normalizeTier(raw) {
       const v = String(raw || "free").trim().toLowerCase();
       if (v === "org" || v === "organization") return "organization";
       if (v === "single_team" || v === "single-team" || v === "team") return "single_team";
       return "free";
+    }
+
+    function isCurrentUserOrgAdmin() {
+      if (isPlatformAdmin) return true;
+      if (!activeOrgData || !effectiveUid) return false;
+      const admins = Array.isArray(activeOrgData.adminUids) ? activeOrgData.adminUids : [];
+      return activeOrgData.ownerUid === effectiveUid || admins.includes(effectiveUid);
     }
 
     function renderTeamCards() {
@@ -236,11 +325,13 @@
       }
       const qs = new URLSearchParams({ orgId: activeOrgId || "" });
       if (activeTeamId) qs.set("teamId", activeTeamId);
+      if (activeTeamName) qs.set("teamName", activeTeamName);
+      if (activeOrgData?.name) qs.set("orgName", activeOrgData.name);
       qs.set("_t", String(Date.now()));
       const src = `./apps/${appKey}.html?${qs.toString()}`;
       $("appFrame").src = "about:blank";
       requestAnimationFrame(() => { $("appFrame").src = src; });
-      $("popoutAppLink").href = `./apps/${appKey}.html?orgId=${encodeURIComponent(activeOrgId || "")}${activeTeamId ? `&teamId=${encodeURIComponent(activeTeamId)}` : ""}`;
+      $("popoutAppLink").href = `./apps/${appKey}.html?${qs.toString()}`;
       $("workspaceTitle").textContent = activeTeamName ? `${title} • ${activeTeamName}` : title;
       $("headerBreadcrumb").textContent = activeTeamName ? `${activeTeamName} / ${title}` : title;
       $("dashboardView").classList.add("hidden");
@@ -250,6 +341,8 @@
     document.querySelectorAll(".app-tile").forEach((btn) => btn.addEventListener("click", () => openApp(btn.dataset.app, btn.dataset.title)));
     $("backToDashboardBtn").addEventListener("click", showDashboard);
     $("signOutBtn").addEventListener("click", async () => { await auth.signOut(); window.location.href = "./index.html"; });
+    $("blockedSignOutBtn").addEventListener("click", async () => { await auth.signOut(); window.location.href = "./index.html"; });
+    $("expiredSignOutBtn").addEventListener("click", async () => { await auth.signOut(); window.location.href = "./index.html"; });
 
     function subscribeTeams(orgId) {
       if (unsubTeams) { unsubTeams(); unsubTeams = null; }
@@ -287,11 +380,36 @@
     });
 
     function applyOrgSnapshot(orgId, data) {
-      activeOrgTier = normalizeTier(data && data.tier);
+      activeOrgData = data || {};
+
+      // Subscription Expiry Check
+      const expDate = activeOrgData.expiresAt ? String(activeOrgData.expiresAt).trim() : "";
+      const todayIso = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
+      const isExpired = Boolean(expDate && todayIso > expDate);
+
+      if (isExpired && !isPlatformAdmin) {
+        $("dashboardView").classList.add("hidden");
+        $("workspaceView").classList.add("hidden");
+        $("freeTierBanner").classList.add("hidden");
+        $("pendingInvitesBox").classList.add("hidden");
+        $("expiredMessageText").textContent = `Your subscription for ${activeOrgData.name || orgId} expired on ${expDate}. Please renew your subscription.`;
+        $("expiredPanel").classList.remove("hidden");
+        return;
+      } else {
+        $("expiredPanel").classList.add("hidden");
+        if ($("workspaceView").classList.contains("hidden") && $("blockedPanel").classList.contains("hidden")) {
+          $("dashboardView").classList.remove("hidden");
+        }
+      }
+
+      activeOrgTier = normalizeTier(activeOrgData.tier);
       $("orgTierBadge").textContent = activeOrgTier.replace("_", " ").toUpperCase();
       $("freeTierBanner").classList.toggle("hidden", activeOrgTier !== "free");
       const isOrgTier = activeOrgTier === "organization";
       $("orgTeamsSection").classList.toggle("hidden", !isOrgTier);
+
+      const opt = $("orgSwitcherSelect").querySelector(`option[value="${orgId}"]`);
+      if (opt && activeOrgData.name) opt.textContent = activeOrgData.name;
 
       if (isOrgTier) {
         subscribeTeams(orgId);
@@ -302,31 +420,45 @@
         activeTeamName = "";
         $("activeTeamPill").textContent = "";
       }
-      $("orgSummaryText").textContent = `${(data && data.name) || orgId} • ${activeOrgTier.replace("_", " ").toUpperCase()}`;
+      $("orgSummaryText").textContent = `${activeOrgData.name || orgId} • ${activeOrgTier.replace("_", " ").toUpperCase()}${expDate ? ` • Valid thru ${expDate}` : ""}`;
     }
 
-    async function selectOrg(orgId, user) {
+    async function selectOrg(orgId) {
       activeOrgId = orgId;
       activeTeamId = null;
       activeTeamName = "";
       if (unsubOrg) { unsubOrg(); unsubOrg = null; }
-      try { await db.collection("users").doc(user.uid).set({ email: user.email || "", defaultOrgId: orgId }, { merge: true }); } catch (e) {}
+      if (!isImpersonating && currentUser) {
+        try { await db.collection("users").doc(currentUser.uid).set({ email: currentUser.email || "", defaultOrgId: orgId }, { merge: true }); } catch (e) {}
+      }
       unsubOrg = db.collection("organizations").doc(orgId).onSnapshot((snap) => {
         if (!snap.exists) { $("orgSummaryText").textContent = `Org doc not found: ${orgId}`; return; }
         applyOrgSnapshot(orgId, snap.data());
       }, (err) => { $("orgSummaryText").textContent = `Error reading org (${err.code}): ${err.message}`; });
     }
 
-    async function loadOrgsForUser(user) {
-      const uSnap = await db.collection("users").doc(user.uid).get();
-      const orgIds = new Set(uSnap.exists && uSnap.data().defaultOrgId ? [uSnap.data().defaultOrgId] : []);
-      const emailLower = normEmail(user.email);
+    async function loadOrgsForEffectiveUser() {
+      const uSnap = await db.collection("users").doc(effectiveUid).get();
+      effectiveUserDoc = uSnap.exists ? (uSnap.data() || {}) : {};
+
+      if (!isPlatformAdmin && effectiveUserDoc.blocked === true) {
+        $("dashboardView").classList.add("hidden");
+        $("workspaceView").classList.add("hidden");
+        $("blockedPanel").classList.remove("hidden");
+        return;
+      }
+
+      const displayLabel = effectiveUserDoc.displayName || (!isImpersonating ? currentUser.displayName : "") || effectiveEmail || effectiveUid;
+      $("coachEmailLabel").textContent = displayLabel;
+
+      const orgIds = new Set(effectiveUserDoc.defaultOrgId ? [effectiveUserDoc.defaultOrgId] : []);
+      const emailLower = normEmail(effectiveEmail);
 
       const memGroup = await db.collectionGroup("members").where("emailLower", "==", emailLower).get().catch(() => null);
       if (memGroup) memGroup.forEach((doc) => { const pid = doc.ref.parent?.parent?.id; if (pid) orgIds.add(pid); });
 
       activeInviteDoc = null; $("pendingInvitesBox").classList.add("hidden");
-      if (emailLower) {
+      if (!isImpersonating && emailLower) {
         const invSnap = await db.collectionGroup("invites").where("emailLower", "==", emailLower).where("status", "==", "pending").limit(1).get().catch(() => null);
         if (invSnap && !invSnap.empty) {
           const doc = invSnap.docs[0], parentOrgId = doc.ref.parent.parent.id;
@@ -344,18 +476,94 @@
         const s = await db.collection("organizations").doc(id).get().catch(() => null);
         if (s && s.exists) sel.innerHTML += `<option value="${id}">${s.data().name || id}</option>`;
       }
-      const preferred = (uSnap.exists && orgIds.has(uSnap.data().defaultOrgId)) ? uSnap.data().defaultOrgId : Array.from(orgIds)[0];
-      if (preferred) { sel.value = preferred; await selectOrg(preferred, user); }
+      const preferred = (effectiveUserDoc.defaultOrgId && orgIds.has(effectiveUserDoc.defaultOrgId)) ? effectiveUserDoc.defaultOrgId : Array.from(orgIds)[0];
+      if (preferred) { sel.value = preferred; await selectOrg(preferred); }
+      else { $("orgSummaryText").textContent = "No organization assigned yet."; }
     }
 
-    $("orgSwitcherSelect").addEventListener("change", async (e) => { if (currentUser && e.target.value) await selectOrg(e.target.value, currentUser); });
+    // PROFILE MODAL LOGIC
+    $("profileBtn").addEventListener("click", () => {
+      $("profileStatusMsg").textContent = "";
+      $("profileNameInput").value = effectiveUserDoc.displayName || (!isImpersonating ? (currentUser?.displayName || "") : "");
+      $("profilePhoneInput").value = effectiveUserDoc.phone || "";
+      $("profileOrgNameInput").value = activeOrgData?.name || "";
+
+      const canEditOrg = isCurrentUserOrgAdmin();
+      $("profileOrgNameInput").disabled = !canEditOrg || !activeOrgId;
+      $("profileOrgRoleBadge").textContent = canEditOrg ? "Org Admin" : "Member";
+      $("profileOrgRoleBadge").className = canEditOrg
+        ? "text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60"
+        : "text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-300";
+      $("requestOrgAdminBox").classList.toggle("hidden", canEditOrg || !activeOrgId);
+      $("profileModal").classList.remove("hidden");
+    });
+
+    $("closeProfileModalBtn").addEventListener("click", () => $("profileModal").classList.add("hidden"));
+    $("cancelProfileBtn").addEventListener("click", () => $("profileModal").classList.add("hidden"));
+
+    $("profileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!effectiveUid) return;
+      const displayName = $("profileNameInput").value.trim();
+      const phone = $("profilePhoneInput").value.trim();
+      const orgName = $("profileOrgNameInput").value.trim();
+
+      try {
+        await db.collection("users").doc(effectiveUid).set({
+          displayName,
+          phone,
+          email: effectiveEmail,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        effectiveUserDoc.displayName = displayName;
+        effectiveUserDoc.phone = phone;
+        $("coachEmailLabel").textContent = displayName || effectiveEmail || effectiveUid;
+
+        if (isCurrentUserOrgAdmin() && activeOrgId && orgName && orgName !== activeOrgData?.name) {
+          await db.collection("organizations").doc(activeOrgId).set({
+            name: orgName,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+        }
+        $("profileStatusMsg").textContent = "✓ Profile saved.";
+      } catch (err) {
+        $("profileStatusMsg").textContent = `Save failed: ${err.message}`;
+      }
+    });
+
+    $("requestOrgAdminBtn").addEventListener("click", async () => {
+      if (!currentUser || !activeOrgId) return;
+      try {
+        await db.collection("admin_requests").add({
+          uid: effectiveUid,
+          email: effectiveEmail,
+          displayName: $("profileNameInput").value.trim() || effectiveUserDoc.displayName || "",
+          orgId: activeOrgId,
+          orgName: activeOrgData?.name || activeOrgId,
+          status: "pending",
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        await db.collection("mail").add({
+          to: [ADMIN_EMAIL],
+          message: {
+            subject: `SquadOpEx Org Admin Request: ${effectiveEmail}`,
+            text: `User: ${effectiveEmail} (${effectiveUid})\nOrganization: ${activeOrgData?.name || activeOrgId} (${activeOrgId})\nRequested Organization Admin access.`
+          }
+        }).catch(() => {});
+        $("profileStatusMsg").textContent = "✓ Admin request sent to platform administrator.";
+      } catch (err) {
+        $("profileStatusMsg").textContent = `Request failed: ${err.message}`;
+      }
+    });
+
+    $("orgSwitcherSelect").addEventListener("change", async (e) => { if (effectiveUid && e.target.value) await selectOrg(e.target.value); });
     $("acceptInviteBtn").addEventListener("click", async () => {
-      if (!currentUser || !activeInviteDoc) return;
+      if (!currentUser || !activeInviteDoc || isImpersonating) return;
       const { ref, orgId, data } = activeInviteDoc, batch = db.batch();
       batch.set(db.collection("organizations").doc(orgId).collection("members").doc(currentUser.uid), { role: data.role || "coach", email: currentUser.email || "", emailLower: normEmail(currentUser.email), joinedAt: firebase.firestore.FieldValue.serverTimestamp() });
       batch.update(ref, { status: "accepted", acceptedBy: currentUser.uid });
       batch.set(db.collection("users").doc(currentUser.uid), { email: currentUser.email || "", defaultOrgId: orgId }, { merge: true });
-      await batch.commit(); await loadOrgsForUser(currentUser);
+      await batch.commit(); await loadOrgsForEffectiveUser();
     });
 
     $("staffInviteBtn").addEventListener("click", async () => {
@@ -370,29 +578,50 @@
     $("inviteCoachForm").addEventListener("submit", async (e) => {
       e.preventDefault(); if (!currentUser || !activeOrgId) return;
       const email = $("inviteEmailInput").value.trim(), role = $("inviteRoleSelect").value;
-      const orgSnap = await db.collection("organizations").doc(activeOrgId).get();
-      await db.collection("organizations").doc(activeOrgId).collection("invites").add({ email, emailLower: normEmail(email), role, orgName: orgSnap.exists ? orgSnap.data().name : activeOrgId, status: "pending", invitedBy: currentUser.uid, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      await db.collection("organizations").doc(activeOrgId).collection("invites").add({ email, emailLower: normEmail(email), role, orgName: activeOrgData?.name || activeOrgId, status: "pending", invitedBy: effectiveUid, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
       $("inviteEmailInput").value = ""; $("staffStatusMsg").textContent = `Invite sent to ${email}.`;
     });
 
-    $("helpMeBtn").addEventListener("click", () => { $("helpStatusMsg").textContent = ""; $("helpModal").classList.remove("hidden"); });
+    $("helpMeBtn").addEventListener("click", () => {
+      $("helpStatusMsg").textContent = "";
+      if (effectiveUserDoc.phone && !$("helpPhoneInput").value) $("helpPhoneInput").value = effectiveUserDoc.phone;
+      $("helpModal").classList.remove("hidden");
+    });
     $("closeHelpModalBtn").addEventListener("click", () => $("helpModal").classList.add("hidden"));
     $("cancelHelpBtn").addEventListener("click", () => $("helpModal").classList.add("hidden"));
 
     $("helpRequestForm").addEventListener("submit", async (e) => {
       e.preventDefault(); if (!currentUser) return;
       const topic = $("helpTopicSelect").value, phone = $("helpPhoneInput").value.trim(), comments = $("helpCommentsInput").value.trim();
-      await db.collection("support_requests").add({ uid: currentUser.uid, email: currentUser.email || "", orgId: activeOrgId || "", topic, phone, comments, status: "open", createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-      await db.collection("mail").add({ to: [ADMIN_EMAIL], message: { subject: `SquadOpEx Callback: ${phone} (${currentUser.email})`, text: `Topic: ${topic}\nPhone: ${phone}\nOrg: ${activeOrgId}\nComments: ${comments}` } });
-      $("helpPhoneInput").value = ""; $("helpCommentsInput").value = ""; $("helpStatusMsg").textContent = "Callback request submitted.";
+      await db.collection("support_requests").add({ uid: effectiveUid, email: effectiveEmail, orgId: activeOrgId || "", topic, phone, comments, status: "open", createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      await db.collection("mail").add({ to: [ADMIN_EMAIL], message: { subject: `SquadOpEx Callback: ${phone} (${effectiveEmail})`, text: `Topic: ${topic}\nPhone: ${phone}\nOrg: ${activeOrgId}\nComments: ${comments}` } });
+      $("helpCommentsInput").value = ""; $("helpStatusMsg").textContent = "Callback request submitted.";
     });
 
     auth.onAuthStateChanged(async (user) => {
       if (!user) { window.location.href = "./index.html"; return; }
       currentUser = user;
-      $("coachEmailLabel").textContent = user.email || user.uid;
-      $("adminLinkBtn").classList.toggle("hidden", normEmail(user.email) !== ADMIN_EMAIL);
-      await loadOrgsForUser(user);
+      isPlatformAdmin = normEmail(user.email) === ADMIN_EMAIL;
+      $("adminLinkBtn").classList.toggle("hidden", !isPlatformAdmin);
+
+      if (isPlatformAdmin && requestedImpersonateUid && requestedImpersonateUid !== user.uid) {
+        const targetSnap = await db.collection("users").doc(requestedImpersonateUid).get().catch(() => null);
+        if (targetSnap && targetSnap.exists) {
+          isImpersonating = true;
+          effectiveUid = requestedImpersonateUid;
+          effectiveEmail = targetSnap.data().email || requestedImpersonateUid;
+          $("impersonateBannerText").textContent = `👁️ Support Mode: Viewing as ${targetSnap.data().displayName || effectiveEmail} (${effectiveEmail})`;
+          $("impersonateBanner").classList.remove("hidden");
+        } else {
+          effectiveUid = user.uid;
+          effectiveEmail = user.email || "";
+        }
+      } else {
+        effectiveUid = user.uid;
+        effectiveEmail = user.email || "";
+      }
+
+      await loadOrgsForEffectiveUser();
     });
   </script>
 </body>
