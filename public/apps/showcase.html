@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SquadOpEx — App Preview & Highlights</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .font-chalk { font-family: 'Oswald', sans-serif; letter-spacing: 0.04em; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <a href="../index.html" class="flex items-center gap-2.5 text-white hover:text-emerald-400 transition">
+        <div class="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center shadow">
+          <i class="fa-solid fa-football text-white"></i>
+        </div>
+        <div>
+          <div class="font-chalk text-lg leading-none">SQUADOPEX</div>
+          <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">App Highlights &amp; Tour</div>
+        </div>
+      </a>
+      <div class="flex items-center gap-2">
+        <a href="../index.html" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition">← Back to Home</a>
+        <a href="../index.html#pricing-modal" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">View Plans</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- App Switcher Tabs -->
+  <nav class="bg-slate-900/70 border-b border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex items-center gap-2 overflow-x-auto text-xs font-bold">
+      <button data-app="playmaker" class="app-tab px-3.5 py-2 rounded-lg whitespace-nowrap transition bg-emerald-600 text-white">🏈 Playmaker</button>
+      <button data-app="roster" class="app-tab px-3.5 py-2 rounded-lg whitespace-nowrap transition bg-slate-800 text-slate-300 hover:bg-slate-700">📋 Roster &amp; Depth</button>
+      <button data-app="cheatsheet" class="app-tab px-3.5 py-2 rounded-lg whitespace-nowrap transition bg-slate-800 text-slate-300 hover:bg-slate-700">⚡ Call Sheet</button>
+      <button data-app="drills" class="app-tab px-3.5 py-2 rounded-lg whitespace-nowrap transition bg-slate-800 text-slate-300 hover:bg-slate-700">⏱️ Practice Drills</button>
+      <button data-app="survey" class="app-tab px-3.5 py-2 rounded-lg whitespace-nowrap transition bg-slate-800 text-slate-300 hover:bg-slate-700">📊 Staff Survey</button>
+    </div>
+  </nav>
+
+  <!-- Main Showcase Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+    <!-- Left: Visual App Screenshot / Mockup -->
+    <div class="lg:col-span-7">
+      <div class="rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+        <!-- Browser Chrome Bar -->
+        <div class="bg-slate-800 px-3.5 py-2 flex items-center gap-2 border-b border-slate-700">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-500/80"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+          <span id="mockUrl" class="ml-2 text-[11px] font-mono text-slate-400 truncate">www.squadopex.com/apps/playmaker</span>
+        </div>
+        <!-- Dynamic Mockup Screen -->
+        <div id="mockScreen" class="p-4 bg-slate-950 min-h-[360px]"></div>
+      </div>
+      <p class="text-[11px] text-slate-500 text-center mt-2.5">Interactive preview representation. Sign in inside SquadOpEx to access your live team workspace.</p>
+    </div>
+
+    <!-- Right: Highlights & Benefits -->
+    <div class="lg:col-span-5 space-y-5">
+      <div>
+        <span id="appBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 mb-2">Play Design &amp; Wristbands</span>
+        <h1 id="appTitle" class="font-chalk text-3xl text-white uppercase leading-tight">Playmaker &amp; QB Arm Band</h1>
+        <p id="appDesc" class="text-sm text-slate-300 mt-2 leading-relaxed"></p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Key Highlights &amp; Benefits</h2>
+        <ul id="appBenefits" class="space-y-2.5 text-sm text-slate-200"></ul>
+      </div>
+
+      <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 text-xs text-slate-300 flex items-center justify-between gap-3">
+        <div>
+          <div class="font-bold text-white">Ready to try it with your staff?</div>
+          <div class="text-slate-400 mt-0.5">Cloud sync, exports, and AI tools included on Paid plans.</div>
+        </div>
+        <a href="../index.html#pricing-modal" class="shrink-0 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold transition">Get Started →</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const APPS = {
+      playmaker: {
+        url: "www.squadopex.com/apps/playmaker",
+        badge: "Play Design & Wristbands",
+        title: "Playmaker & QB Arm Band",
+        desc: "Draw clean, youth-ready offensive and defensive plays on a live turf or chalkboard canvas—then auto-generate printable binder sheets and 3×5\" QB wrist coach inserts.",
+        benefits: [
+          ["Drag & Draw Engine", "1-tap route tree, blocking T-bars, pre-snap motion lines, blitz arrows, and animated Play Simulation."],
+          ["AI Play Builder (Paid)", "Describe a play in plain English—our Semantic OC Engine snaps all 11 legal assignments against any front."],
+          ["8-Card QB Wrist Coach", "Organize Plays 1–24 into 2-column printable 3\"×5\" wristband cards matched to your formations."],
+          ["Org & Team Sync", "Filter by formation, drag to reorder, flip plays left/right, and print Ink-Saver binder books."]
+        ],
+        mockup: `
+          <div class="bg-slate-900 border border-slate-800 rounded-lg p-2.5 mb-3 flex items-center justify-between text-[11px]">
+            <span class="font-chalk text-white">PLAYMAKER <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-900/70 text-amber-300 text-[9px]">RUN</span></span>
+            <div class="flex gap-1.5">
+              <span class="px-2 py-0.5 rounded bg-purple-600 text-white font-bold">✨ AI Build</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-600 text-white font-bold">▶ Run Play</span>
+            </div>
+          </div>
+          <div class="relative rounded-xl overflow-hidden border border-emerald-700/60 bg-emerald-900 h-60">
+            <svg viewBox="0 0 420 220" class="w-full h-full">
+              <rect x="0" y="0" width="420" height="220" fill="#14532d"/>
+              <rect x="0" y="44" width="420" height="44" fill="#166534"/>
+              <rect x="0" y="132" width="420" height="44" fill="#166534"/>
+              <line x1="0" y1="132" x2="420" y2="132" stroke="#38bdf8" stroke-width="3"/>
+              <line x1="0" y1="60" x2="420" y2="60" stroke="#facc15" stroke-width="2" stroke-dasharray="6,5"/>
+              <!-- O-Line Blocks -->
+              <line x1="160" y1="142" x2="152" y2="112" stroke="#38bdf8" stroke-width="3"/><line x1="145" y1="112" x2="159" y2="112" stroke="#38bdf8" stroke-width="3"/>
+              <line x1="185" y1="142" x2="185" y2="112" stroke="#38bdf8" stroke-width="3"/><line x1="178" y1="112" x2="192" y2="112" stroke="#38bdf8" stroke-width="3"/>
+              <line x1="210" y1="142" x2="210" y2="112" stroke="#38bdf8" stroke-width="3"/><line x1="203" y1="112" x2="217" y2="112" stroke="#38bdf8" stroke-width="3"/>
+              <line x1="235" y1="142" x2="245" y2="112" stroke="#38bdf8" stroke-width="3"/><line x1="238" y1="112" x2="252" y2="112" stroke="#38bdf8" stroke-width="3"/>
+              <line x1="260" y1="142" x2="275" y2="112" stroke="#38bdf8" stroke-width="3"/><line x1="268" y1="112" x2="282" y2="112" stroke="#38bdf8" stroke-width="3"/>
+              <!-- Carrier Path -->
+              <path d="M 210 190 Q 225 160 285 135 L 305 68" fill="none" stroke="#facc15" stroke-width="4" stroke-linecap="round"/>
+              <ellipse cx="305" cy="64" rx="8" ry="5" fill="#b45309" stroke="#fff" stroke-width="1.5"/>
+              <!-- Motion Route -->
+              <path d="M 105 148 L 220 158 L 285 92" fill="none" stroke="#c084fc" stroke-width="3" stroke-dasharray="6,4"/>
+              <!-- Players -->
+              <circle cx="160" cy="142" r="9" fill="#0369a1" stroke="#fff" stroke-width="1.5"/><circle cx="185" cy="142" r="9" fill="#0369a1" stroke="#fff" stroke-width="1.5"/>
+              <circle cx="210" cy="142" r="9" fill="#0369a1" stroke="#fff" stroke-width="1.5"/><circle cx="235" cy="142" r="9" fill="#0369a1" stroke="#fff" stroke-width="1.5"/>
+              <circle cx="260" cy="142" r="9" fill="#0369a1" stroke="#fff" stroke-width="1.5"/>
+              <circle cx="210" cy="166" r="9" fill="#059669" stroke="#fff" stroke-width="1.5"/><text x="210" y="169" font-size="7" fill="#fff" text-anchor="middle" font-weight="bold">QB</text>
+              <circle cx="210" cy="192" r="9" fill="#059669" stroke="#fff" stroke-width="1.5"/><text x="210" y="195" font-size="7" fill="#fff" text-anchor="middle" font-weight="bold">RB</text>
+              <circle cx="105" cy="148" r="9" fill="#059669" stroke="#fff" stroke-width="1.5"/><text x="105" y="151" font-size="7" fill="#fff" text-anchor="middle" font-weight="bold">WB</text>
+              <!-- Defense -->
+              <circle cx="170" cy="110" r="8" fill="#dc2626" stroke="#fff" stroke-width="1.5"/><circle cx="210" cy="110" r="8" fill="#dc2626" stroke="#fff" stroke-width="1.5"/>
+              <circle cx="250" cy="110" r="8" fill="#dc2626" stroke="#fff" stroke-width="1.5"/><circle cx="210" cy="75" r="8" fill="#dc2626" stroke="#fff" stroke-width="1.5"/>
+              <circle cx="95" cy="75" r="8" fill="#dc2626" stroke="#fff" stroke-width="1.5"/><circle cx="325" cy="75" r="8" fill="#dc2626" stroke="#fff" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-3 text-[10px]">
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 text-center"><div class="text-emerald-400 font-bold">8 Formations</div><div class="text-slate-400">+ Custom Sets</div></div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 text-center"><div class="text-amber-400 font-bold">8-Card Sheet</div><div class="text-slate-400">3"×5" Wristband</div></div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 text-center"><div class="text-sky-400 font-bold">Ink-Saver PDF</div><div class="text-slate-400">1-up &amp; 2-up Print</div></div>
+          </div>`
+      },
+      roster: {
+        url: "www.squadopex.com/apps/roster",
+        badge: "Depth Charts & Game Day",
+        title: "Roster & Depth Chart",
+        desc: "Manage your entire team roster, Offense/Defense/Special Teams depth charts, and Game Day Participation sheets in one place—with live Recommended Fit badges synced from your Staff Survey.",
+        benefits: [
+          ["Color-Coded Depth Charts", "Track Green/White/Brown Offense, Black/Yellow/Brown Defense, and Diamond strings at a glance."],
+          ["Live Survey Fit Sync", "Recommended positions calculated in the Staff Survey automatically appear in your Roster Overview."],
+          ["Game Day Participation", "Printable 1st/2nd Half IN/OUT tracking sheet for press-box spotters and league rules."],
+          ["Bulk Paste & Player Cards", "Paste directly from Excel/Sheets and print 10-per-page cut-out player cards or 300 DPI PNGs."]
+        ],
+        mockup: `
+          <div class="bg-white text-slate-900 rounded-lg overflow-hidden shadow">
+            <div class="bg-slate-900 text-white px-3 py-2 text-[11px] font-bold flex justify-between">
+              <span>PLAYER POSITION PREFERENCES</span>
+              <span class="text-emerald-400">Letter (8.5×11)</span>
+            </div>
+            <table class="w-full text-[10px] border-collapse">
+              <thead><tr class="bg-slate-200 border-b border-slate-400 font-bold text-left"><th class="p-1.5">#</th><th class="p-1.5">Player</th><th class="p-1.5">Offense</th><th class="p-1.5">Defense</th><th class="p-1.5 bg-indigo-100">Survey Fit</th></tr></thead>
+              <tbody class="divide-y divide-slate-200">
+                <tr><td class="p-1.5 font-bold">12</td><td class="p-1.5 font-semibold">Player A</td><td class="p-1.5"><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold text-[9px]">QB</span></td><td class="p-1.5"><span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-bold text-[9px]">FS</span></td><td class="p-1.5"><span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 font-bold text-[9px]">QB / Free Safety</span></td></tr>
+                <tr class="bg-slate-50"><td class="p-1.5 font-bold">24</td><td class="p-1.5 font-semibold">Player B</td><td class="p-1.5"><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold text-[9px]">RB</span></td><td class="p-1.5"><span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-bold text-[9px]">CB (2)</span></td><td class="p-1.5"><span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 font-bold text-[9px]">Tailback / Slot</span></td></tr>
+                <tr><td class="p-1.5 font-bold">54</td><td class="p-1.5 font-semibold">Player C</td><td class="p-1.5"><span class="px-1.5 py-0.5 rounded bg-white border border-emerald-600 text-slate-900 font-bold text-[9px]">LG (2)</span></td><td class="p-1.5"><span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-bold text-[9px]">MLB</span></td><td class="p-1.5"><span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 font-bold text-[9px]">MLB / Lead FB</span></td></tr>
+                <tr class="bg-slate-50"><td class="p-1.5 font-bold">77</td><td class="p-1.5 font-semibold">Player D</td><td class="p-1.5"><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold text-[9px]">LT</span></td><td class="p-1.5"><span class="px-1.5 py-0.5 rounded bg-purple-600 text-white font-bold text-[9px]">NG (D)</span></td><td class="p-1.5"><span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 font-bold text-[9px]">Nose Tackle / OL</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-3 text-[10px]">
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 text-center"><div class="text-blue-400 font-bold">6 Units</div><div class="text-slate-400">OFF / DEF / 4 ST</div></div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 text-center"><div class="text-indigo-400 font-bold">Live Sync</div><div class="text-slate-400">From Staff Survey</div></div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 text-center"><div class="text-amber-400 font-bold">10/Pg Cards</div><div class="text-slate-400">Cut-Out Print</div></div>
+          </div>`
+      },
+      cheatsheet: {
+        url: "www.squadopex.com/apps/cheatsheet",
+        badge: "Game-Day Sideline Calling",
+        title: "1-Page Sideline Call Sheet",
+        desc: "A laminated, high-IQ play-calling sheet matched directly to your Playmaker wristband numbers—complete with defensive reaction matrix, hash mark guide, down & distance, and chess-match counterpunches.",
+        benefits: [
+          ["Playmaker Direct Sync", "Pull your game-day plays and exact wristband numbers (#1–24) right into Section 2."],
+          ["Defensive Reaction Matrix", "Pair opponent fronts (5-3, 6-2, 4-3, Nickel) with instant \"If you see this → call #X\" cards."],
+          ["AI PDF & Game Plan Builder", "Upload a playbook PDF or pick opponent tendencies to generate a full 1-page landscape plan."],
+          ["Click-to-Edit Tags", "Inline editing with color-coded Inside, Toss/Rev, QB Keep, Pass, and Direct/RPO badges."]
+        ],
+        mockup: `
+          <div class="bg-white text-slate-900 rounded-lg p-2.5 shadow space-y-2 text-[9px]">
+            <div class="bg-[#0f2544] text-white px-2.5 py-1.5 rounded flex justify-between items-center font-bold">
+              <span>WEEK 4 SIDELINE CALL SHEET</span>
+              <span class="bg-red-600 px-1.5 py-0.5 rounded text-[8px]">VS DEF: 5-3 STACK</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div class="border border-slate-300 rounded p-1.5 bg-slate-50"><div class="font-bold text-[#0f2544]">CB Tight / Press</div><span class="px-1 rounded bg-amber-100 text-amber-900 font-bold">#15/16 2/3-Flat</span></div>
+              <div class="border border-slate-300 rounded p-1.5 bg-slate-50"><div class="font-bold text-[#0f2544]">Heavy 8-Man Box</div><span class="px-1 rounded bg-emerald-100 text-emerald-900 font-bold">#5/7 38/27 Toss</span></div>
+            </div>
+            <div class="border border-slate-300 rounded overflow-hidden">
+              <div class="bg-[#1e3a5f] text-white px-2 py-0.5 font-bold">2. MASTER PLAY REFERENCE</div>
+              <div class="p-1.5 flex items-center justify-between border-b border-slate-200"><span><b class="bg-[#0f2544] text-white px-1 rounded">#1</b> L Rip Lead 41 Dive</span><span class="px-1 rounded bg-blue-100 text-blue-900 font-bold">A-Gap Iso</span></div>
+              <div class="p-1.5 flex items-center justify-between"><span><b class="bg-[#9a3412] text-white px-1 rounded">#15</b> R 3-Flat Flood</span><span class="px-1 rounded bg-amber-100 text-amber-900 font-bold">Pass</span></div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-[8px]">
+              <div class="border border-slate-300 rounded p-1"><b>Hash Guide</b><br/>Left/Right Wide</div>
+              <div class="border border-slate-300 rounded p-1"><b>Down &amp; Dist.</b><br/>5 Scenarios</div>
+              <div class="border border-slate-300 rounded p-1"><b>Chess Combos</b><br/>6 Setup→Counter</div>
+            </div>
+          </div>`
+      },
+      drills: {
+        url: "www.squadopex.com/apps/drills",
+        badge: "Practice Efficiency",
+        title: "Practice Circuits & Weekly Planner",
+        desc: "Run high-rep, 4–5 station practice circuits with pre-built vector turf diagrams, swap-in alternates, disguised skill games, and a multi-week practice scheduler built for youth coaching staffs.",
+        benefits: [
+          ["Ready-to-Run Circuits", "7 complete circuits covering Tackling, RB, Linemen, LB/CB, Catching, Agility, and Full-Team Games."],
+          ["Interactive Diagram Studio", "Customize cones, tackle rings, bags, players, and curved arrows directly on the turf SVG."],
+          ["AI Drill Generator (Paid)", "Describe any drill or target a team weakness—AI writes the coaching cues and draws the diagram."],
+          ["Multi-Week Practice Planner", "Schedule Mon–Sun practice blocks, duplicate weeks, save reusable slots, and print staff sheets."]
+        ],
+        mockup: `
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-white text-slate-900 rounded-lg overflow-hidden border border-slate-300">
+              <div class="bg-emerald-900 h-24 flex items-center justify-center relative">
+                <svg viewBox="0 0 180 90" class="w-full h-full">
+                  <circle cx="45" cy="45" r="9" fill="#2563eb" stroke="#fff" stroke-width="1.5"/>
+                  <rect x="82" y="34" width="16" height="22" rx="3" fill="#facc15" stroke="#0f172a"/>
+                  <circle cx="135" cy="45" r="9" fill="#dc2626" stroke="#fff" stroke-width="1.5"/>
+                  <line x1="56" y1="45" x2="122" y2="45" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="4,3"/>
+                </svg>
+                <span class="absolute top-1.5 right-1.5 bg-slate-950/80 text-amber-300 text-[8px] font-bold px-1.5 py-0.5 rounded">6×8 YDS</span>
+              </div>
+              <div class="p-2 text-[9px]"><span class="bg-blue-700 text-white px-1 py-0.5 rounded font-bold uppercase text-[7px]">Station 1</span><div class="font-bold mt-1">Near-Hip Profile Fit</div><div class="text-slate-500">Eyes through thighs, wrap &amp; drive.</div></div>
+            </div>
+            <div class="bg-white text-slate-900 rounded-lg overflow-hidden border border-slate-300">
+              <div class="bg-[#0B192C] text-white px-2 py-1.5 text-[9px] font-bold flex justify-between"><span>TUESDAY</span><span class="text-amber-400">90 MIN</span></div>
+              <div class="p-2 space-y-1.5 text-[8.5px]">
+                <div class="p-1.5 rounded bg-slate-100 border border-slate-200"><b>6:00</b> Dynamic Warmup (10m)</div>
+                <div class="p-1.5 rounded bg-blue-50 border border-blue-200"><b>6:10</b> Tackling Circuit (30m)</div>
+                <div class="p-1.5 rounded bg-purple-50 border border-purple-200"><b>6:40</b> Sharks &amp; Minnows (15m)</div>
+              </div>
+            </div>
+          </div>`
+      },
+      survey: {
+        url: "www.squadopex.com/apps/survey",
+        badge: "Staff Alignment & Eval",
+        title: "Staff Survey & Player Matrix",
+        desc: "Keep every assistant coach aligned with a 1-minute weekly diagnostic survey, a 1–5 Player Attribute Matrix synced directly from your Roster, and a 1-click AI Coaching Staff Brief.",
+        benefits: [
+          ["4-Question Weekly Diagnostic", "Track Risers, Strugglers, Miscast Players, and Scheme Checks in one live coaches' feed."],
+          ["1–5 Attribute Matrix", "Score Courage, Speed, Leverage, and Football IQ to auto-calculate each player's Recommended Fit."],
+          ["Two-Way Roster Sync", "Pulls your live Roster players automatically and pushes Recommended Fit badges back to Roster."],
+          ["AI Coaching Brief (Paid)", "Synthesizes survey feedback and matrix scores into a crisp 1-page staff meeting brief."]
+        ],
+        mockup: `
+          <div class="space-y-2.5">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-[10px]">
+              <div class="flex justify-between items-center mb-2">
+                <span class="font-bold text-white"><span class="text-sky-400 font-mono mr-1.5">#54</span> Player Evaluation</span>
+                <span class="px-2 py-0.5 rounded bg-blue-500/20 border border-blue-500/40 text-blue-300 font-bold">Fit: MLB / Lead FB</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-[9px] text-slate-300">
+                <div class="bg-slate-950 p-1.5 rounded">Courage <span class="float-right text-sky-400 font-bold">5/5</span><div class="h-1 bg-slate-800 rounded mt-1"><div class="h-1 bg-sky-400 rounded w-full"></div></div></div>
+                <div class="bg-slate-950 p-1.5 rounded">Speed <span class="float-right text-sky-400 font-bold">4/5</span><div class="h-1 bg-slate-800 rounded mt-1"><div class="h-1 bg-sky-400 rounded w-4/5"></div></div></div>
+                <div class="bg-slate-950 p-1.5 rounded">Leverage <span class="float-right text-sky-400 font-bold">4/5</span><div class="h-1 bg-slate-800 rounded mt-1"><div class="h-1 bg-sky-400 rounded w-4/5"></div></div></div>
+                <div class="bg-slate-950 p-1.5 rounded">Football IQ <span class="float-right text-sky-400 font-bold">5/5</span><div class="h-1 bg-slate-800 rounded mt-1"><div class="h-1 bg-sky-400 rounded w-full"></div></div></div>
+              </div>
+            </div>
+            <div class="bg-slate-900 border border-purple-500/40 rounded-xl p-2.5 text-[9.5px] text-purple-200">
+              <strong class="text-purple-300 block mb-0.5">✨ AI Staff Brief Preview</strong>
+              Top Riser: #54 diagnosed gap schemes quickly. Recommend testing #21 at Box Safety this week.
+            </div>
+          </div>`
+      }
+    };
+
+    function selectApp(key) {
+      const a = APPS[key] || APPS.playmaker;
+      document.getElementById("mockUrl").textContent = a.url;
+      document.getElementById("mockScreen").innerHTML = a.mockup;
+      document.getElementById("appBadge").textContent = a.badge;
+      document.getElementById("appTitle").textContent = a.title;
+      document.getElementById("appDesc").textContent = a.desc;
+      document.getElementById("appBenefits").innerHTML = a.benefits.map(([h, t]) => `
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-[10px] shrink-0 mt-0.5">✓</span>
+          <div><strong class="text-white">${h}:</strong> <span class="text-slate-300">${t}</span></div>
+        </li>
+      `).join("");
+
+      document.querySelectorAll(".app-tab").forEach(btn => {
+        const active = btn.dataset.app === key;
+        btn.className = active
+          ? "app-tab px-3.5 py-2 rounded-lg whitespace-nowrap transition bg-emerald-600 text-white"
+          : "app-tab px-3.5 py-2 rounded-lg whitespace-nowrap transition bg-slate-800 text-slate-300 hover:bg-slate-700";
+      });
+    }
+
+    document.querySelectorAll(".app-tab").forEach(btn => btn.addEventListener("click", () => selectApp(btn.dataset.app)));
+    const initial = new URLSearchParams(window.location.search).get("app") || "playmaker";
+    selectApp(initial);
+  </script>
+</body>
+</html>
