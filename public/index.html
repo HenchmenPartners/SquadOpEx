@@ -292,7 +292,7 @@
     async function ensureFreeOrg(user) {
       const userRef = db.collection("users").doc(user.uid);
       const email = user.email || "coach@example.com";
-      const emailLower = email.toLowerCase();
+      const emailLower = email.trim().toLowerCase();
 
       // 1. Always save the user doc first so every signup appears in admin.html
       await userRef.set({
@@ -301,33 +301,31 @@
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
 
-      // 2. Check for pending staff invites and auto-join
-      let pendingDocs = [];
-      try {
-        const invSnap = await db.collectionGroup("invites").where("emailLower", "==", emailLower).get();
-        pendingDocs = invSnap.docs.filter((d) => d.data().status === "pending");
-      } catch (err) {
-        console.error("Invite lookup failed (if missing index, click the link in this error):", err);
-      }
-
-      if (pendingDocs.length > 0) {
+      // 2. Direct lookup on pending_invites/{emailLower} (no index needed)
+      const pendingRef = db.collection("pending_invites").doc(emailLower);
+      const pendingSnap = await pendingRef.get().catch(() => null);
+      if (pendingSnap && pendingSnap.exists && pendingSnap.data().orgId) {
+        const inv = pendingSnap.data();
+        const targetOrgId = inv.orgId;
         const batch = db.batch();
-        let joinedOrgId = null;
-        for (const invDoc of pendingDocs) {
-          const parentOrgId = invDoc.ref.parent.parent.id;
-          const invData = invDoc.data();
-          batch.set(db.collection("organizations").doc(parentOrgId).collection("members").doc(user.uid), {
-            role: invData.role || "coach",
-            email,
-            emailLower,
-            joinedAt: firebase.firestore.FieldValue.serverTimestamp()
-          }, { merge: true });
-          batch.update(invDoc.ref, { status: "accepted", acceptedBy: user.uid });
-          joinedOrgId = parentOrgId;
-        }
-        batch.set(userRef, { defaultOrgId: joinedOrgId }, { merge: true });
+        batch.set(db.collection("organizations").doc(targetOrgId).collection("members").doc(user.uid), {
+          role: inv.role || "coach",
+          email,
+          emailLower,
+          displayName: user.displayName || "",
+          joinedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        batch.set(userRef, { defaultOrgId: targetOrgId }, { merge: true });
+        batch.delete(pendingRef);
         await batch.commit();
-        return joinedOrgId;
+
+        if (inv.inviteId) {
+          await db.collection("organizations").doc(targetOrgId).collection("invites").doc(inv.inviteId).update({
+            status: "accepted",
+            acceptedBy: user.uid
+          }).catch(() => {});
+        }
+        return targetOrgId;
       }
 
       // 3. Otherwise use their existing org or create a new Free starter org
@@ -349,6 +347,7 @@
         role: "owner",
         email,
         emailLower,
+        displayName: user.displayName || "",
         joinedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
       batch.set(userRef, { defaultOrgId: orgRef.id }, { merge: true });
