@@ -293,8 +293,33 @@
     }
 
     async function removeMemberFromProgram(orgId, uid, userObj) {
-      await db.collection("organizations").doc(orgId).collection("members").doc(uid).delete();
-      notify(`Removed ${userObj?.email || uid} from program.`);
+      const batch = db.batch();
+
+      // 1. Delete the membership doc
+      batch.delete(db.collection("organizations").doc(orgId).collection("members").doc(uid));
+
+      // 2. Remove them from adminUids if they were also an Org Admin
+      batch.set(db.collection("organizations").doc(orgId), {
+        adminUids: firebase.firestore.FieldValue.arrayRemove(uid),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+
+      // 3. Reset defaultOrgId back to an org they own (or clear it) if it still points here
+      if (userObj?.defaultOrgId === orgId) {
+        let fallbackOrgId = "";
+        const ownedSnap = await db.collection("organizations").where("ownerUid", "==", uid).get().catch(() => null);
+        if (ownedSnap && !ownedSnap.empty) {
+          const otherOwned = ownedSnap.docs.find((d) => d.id !== orgId);
+          if (otherOwned) fallbackOrgId = otherOwned.id;
+        }
+        batch.set(db.collection("users").doc(uid), {
+          defaultOrgId: fallbackOrgId,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      }
+
+      await batch.commit();
+      notify(`Unlinked ${userObj?.email || uid} from program.`);
       await loadDashboard();
     }
 
