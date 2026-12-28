@@ -64,8 +64,10 @@ service cloud.firestore {
 
     match /organizations/{orgId} {
       allow read: if isAdmin() || (isNotBlocked() && isMember(orgId));
-      allow create: if isNotBlocked() && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.tier == "free";
+      allow create: if isAdmin() || (
+        isNotBlocked() && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.tier == "free"
+      );
       allow update: if isAdmin() || (
         isNotBlocked() && isOrgAdmin(orgId)
         && request.resource.data.tier == resource.data.tier
