@@ -54,6 +54,17 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /pending_invites/{emailLower} {
+      allow read: if isAdmin()
+        || (isNotBlocked() && authEmailLower() != "" && authEmailLower() == emailLower)
+        || (isNotBlocked() && resource != null && resource.data.get('orgId', '') != '' && isOrgAdmin(resource.data.orgId));
+      allow create, update: if isAdmin()
+        || (isNotBlocked() && request.resource.data.get('orgId', '') != '' && isOrgAdmin(request.resource.data.orgId));
+      allow delete: if isAdmin()
+        || (isNotBlocked() && authEmailLower() != "" && authEmailLower() == emailLower)
+        || (isNotBlocked() && resource != null && resource.data.get('orgId', '') != '' && isOrgAdmin(resource.data.orgId));
+    }
+
     match /users/{uid} {
       allow read: if isAdmin()
         || (isSignedIn() && request.auth.uid == uid)
