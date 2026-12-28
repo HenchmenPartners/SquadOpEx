@@ -291,10 +291,41 @@
 
     async function ensureFreeOrg(user) {
       const userRef = db.collection("users").doc(user.uid);
+      const email = user.email || "coach@example.com";
+      const emailLower = email.toLowerCase();
+
+      // 1. Check if this email has a pending staff invite and auto-join them
+      const invSnap = await db.collectionGroup("invites").where("emailLower", "==", emailLower).get().catch(() => null);
+      const pendingDocs = invSnap ? invSnap.docs.filter((d) => d.data().status === "pending") : [];
+      if (pendingDocs.length > 0) {
+        const batch = db.batch();
+        let joinedOrgId = null;
+        for (const invDoc of pendingDocs) {
+          const parentOrgId = invDoc.ref.parent.parent.id;
+          const invData = invDoc.data();
+          batch.set(db.collection("organizations").doc(parentOrgId).collection("members").doc(user.uid), {
+            role: invData.role || "coach",
+            email,
+            emailLower,
+            joinedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+          batch.update(invDoc.ref, { status: "accepted", acceptedBy: user.uid });
+          joinedOrgId = parentOrgId;
+        }
+        batch.set(userRef, {
+          email,
+          displayName: user.displayName || "",
+          defaultOrgId: joinedOrgId
+        }, { merge: true });
+        await batch.commit();
+        return joinedOrgId;
+      }
+
+      // 2. Otherwise use their existing org or create a new Free starter org
       const snap = await userRef.get();
       if (snap.exists && snap.data().defaultOrgId) return snap.data().defaultOrgId;
+
       const orgRef = db.collection("organizations").doc();
-      const email = user.email || "coach@example.com";
       const batch = db.batch();
       batch.set(orgRef, {
         name: `${email.split("@")[0]}'s Program`,
@@ -308,10 +339,14 @@
       batch.set(orgRef.collection("members").doc(user.uid), {
         role: "owner",
         email,
-        emailLower: email.toLowerCase(),
+        emailLower,
         joinedAt: firebase.firestore.FieldValue.serverTimestamp()
       });
-      batch.set(userRef, { email, defaultOrgId: orgRef.id }, { merge: true });
+      batch.set(userRef, {
+        email,
+        displayName: user.displayName || "",
+        defaultOrgId: orgRef.id
+      }, { merge: true });
       await batch.commit();
       return orgRef.id;
     }
