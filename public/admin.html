@@ -156,7 +156,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="font-bold text-sm uppercase tracking-wider text-amber-300">Archived &amp; Blocked Accounts</h2>
-          <p class="text-[11px] text-slate-400">These accounts are blocked from logging in. Click Recover to restore full access.</p>
+          <p class="text-[11px] text-slate-400">These accounts are blocked from logging in. Recover to restore access or Delete to wipe Firestore records.</p>
         </div>
         <span id="archivedCount" class="text-xs text-amber-300 font-bold">0 archived</span>
       </div>
@@ -167,7 +167,7 @@
               <th class="py-2 pr-3">User / Contact</th>
               <th class="py-2 pr-3">Previous Program</th>
               <th class="py-2 pr-3">Archived On</th>
-              <th class="py-2 pr-3">Recovery</th>
+              <th class="py-2 pr-3">Recovery / Delete</th>
             </tr>
           </thead>
           <tbody id="archivedUsersTableBody"></tbody>
@@ -294,17 +294,12 @@
 
     async function removeMemberFromProgram(orgId, uid, userObj) {
       const batch = db.batch();
-
-      // 1. Delete the membership doc
       batch.delete(db.collection("organizations").doc(orgId).collection("members").doc(uid));
-
-      // 2. Remove them from adminUids if they were also an Org Admin
       batch.set(db.collection("organizations").doc(orgId), {
         adminUids: firebase.firestore.FieldValue.arrayRemove(uid),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
 
-      // 3. Reset defaultOrgId back to an org they own (or clear it) if it still points here
       if (userObj?.defaultOrgId === orgId) {
         let fallbackOrgId = "";
         const ownedSnap = await db.collection("organizations").where("ownerUid", "==", uid).get().catch(() => null);
@@ -321,6 +316,68 @@
       await batch.commit();
       notify(`Unlinked ${userObj?.email || uid} from program.`);
       await loadDashboard();
+    }
+
+    async function completelyDeleteUser(uid, userObj) {
+      const label = userObj?.email || uid;
+      const emailLower = (userObj?.email || "").trim().toLowerCase();
+      if (!confirm(`Are you sure you want to COMPLETELY DELETE ${label}?\n\nThis permanently removes their user profile, program memberships, invites, requests, and any solo starter program from Firestore.`)) {
+        return;
+      }
+
+      notify(`Deleting ${label}...`);
+      try {
+        const orgsSnap = await db.collection("organizations").get();
+        const batch = db.batch();
+
+        for (const orgDoc of orgsSnap.docs) {
+          const orgData = orgDoc.data() || {};
+          const orgRef = orgDoc.ref;
+
+          // Remove membership doc if present
+          const memRef = orgRef.collection("members").doc(uid);
+          const memSnap = await memRef.get().catch(() => null);
+          if (memSnap && memSnap.exists) batch.delete(memRef);
+
+          // Remove from adminUids if present
+          if (Array.isArray(orgData.adminUids) && orgData.adminUids.includes(uid)) {
+            batch.set(orgRef, {
+              adminUids: firebase.firestore.FieldValue.arrayRemove(uid),
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+          }
+
+          // Delete any invites matching their email so you can re-test inviting them cleanly
+          if (emailLower) {
+            const invSnap = await orgRef.collection("invites").where("emailLower", "==", emailLower).get().catch(() => null);
+            if (invSnap) invSnap.forEach((d) => batch.delete(d.ref));
+          }
+
+          // Delete solo starter org owned solely by this user
+          if (orgData.ownerUid === uid) {
+            const allMems = await orgRef.collection("members").get().catch(() => null);
+            const otherMems = allMems ? allMems.docs.filter((m) => m.id !== uid) : [];
+            if (otherMems.length === 0) {
+              batch.delete(orgRef);
+            }
+          }
+        }
+
+        // Delete any requests created by this user
+        for (const col of ["upgrade_requests", "admin_requests", "support_requests"]) {
+          const reqSnap = await db.collection(col).where("uid", "==", uid).get().catch(() => null);
+          if (reqSnap) reqSnap.forEach((d) => batch.delete(d.ref));
+        }
+
+        // Delete user profile doc
+        batch.delete(db.collection("users").doc(uid));
+
+        await batch.commit();
+        notify(`✓ Deleted ${label} from Firestore. (If re-testing "Create Account" with the same email, also delete them in Firebase Console → Authentication.)`);
+        await loadDashboard();
+      } catch (e) {
+        notify(`Delete failed: ${e.message}`, true);
+      }
     }
 
     function buildProgramRowHtml(doc, userMap, activeUsersList, membersList, pFree, pSingle, pOrg, todayIso) {
@@ -563,6 +620,7 @@
               <a href="./app.html?impersonateUid=${encodeURIComponent(u.id)}" target="_blank" class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold">👁️ View As</a>
               ${!isSelf ? `<button data-toggle-block="${u.id}" data-blocked="${isBlocked ? "1" : "0"}" class="toggle-block-btn px-2.5 py-1 rounded ${isBlocked ? "bg-emerald-700 hover:bg-emerald-600 text-white" : "bg-red-950/80 hover:bg-red-900 border border-red-700/60 text-red-200"} text-[11px] font-bold">${isBlocked ? "Unblock" : "Block"}</button>` : ""}
               ${!isSelf ? `<button data-archive-user="${u.id}" class="archive-user-btn px-2.5 py-1 rounded bg-amber-950/80 hover:bg-amber-900 border border-amber-700/60 text-amber-200 text-[11px] font-bold">Archive &amp; Block</button>` : ""}
+              ${!isSelf ? `<button data-delete-user="${u.id}" class="delete-user-btn px-2.5 py-1 rounded bg-red-700 hover:bg-red-600 text-white text-[11px] font-bold"><i class="fa-solid fa-trash-can mr-1"></i>Delete</button>` : ""}
             </div>
           </td>
         </tr>`;
@@ -606,7 +664,7 @@
         });
       });
 
-      // 4. Archived & Blocked Accounts Table (Recovery)
+      // 4. Archived & Blocked Accounts Table (Recovery & Permanent Delete)
       $("archivedCount").textContent = `${archivedUsersList.length} archived`;
       $("archivedUsersTableBody").innerHTML = archivedUsersList.map((u) => {
         const org = orgMap[u.defaultOrgId];
@@ -622,6 +680,7 @@
             <div class="flex items-center gap-1.5 flex-wrap">
               <button data-recover-user="${u.id}" class="recover-user-btn px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold">Recover Account</button>
               <a href="./app.html?impersonateUid=${encodeURIComponent(u.id)}" target="_blank" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 text-[11px] font-bold">👁️ View As</a>
+              <button data-delete-user="${u.id}" class="delete-user-btn px-2.5 py-1 rounded bg-red-700 hover:bg-red-600 text-white text-[11px] font-bold"><i class="fa-solid fa-trash-can mr-1"></i>Delete</button>
             </div>
           </td>
         </tr>`;
@@ -641,6 +700,13 @@
             notify(`Recovered and unblocked ${label}.`);
             await loadDashboard();
           } catch (e) { notify(e.message, true); }
+        });
+      });
+
+      document.querySelectorAll(".delete-user-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const uid = btn.dataset.deleteUser;
+          await completelyDeleteUser(uid, userMap[uid]);
         });
       });
 
