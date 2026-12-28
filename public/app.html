@@ -101,6 +101,19 @@
       <div id="orgTeamsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     </section>
 
+    <!-- Program Staff & Accounts (Visible to Org Admins on Team & Organization Tiers) -->
+    <section id="orgStaffSection" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-chalk text-lg font-bold text-white uppercase">Program Staff &amp; Accounts</h2>
+          <p class="text-xs text-slate-400">All coaches attached to this program. Removing a coach archives and blocks their login.</p>
+        </div>
+        <span id="orgStaffCount" class="text-xs font-bold text-slate-400">0 members</span>
+      </div>
+      <div id="orgStaffStatus" class="text-xs text-emerald-400 min-h-[1rem]"></div>
+      <div id="orgStaffList" class="divide-y divide-slate-800 border border-slate-800 rounded-xl bg-slate-950 overflow-hidden"></div>
+    </section>
+
     <section class="space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="font-chalk text-lg font-bold text-white uppercase">Coaching Apps</h2>
@@ -279,7 +292,7 @@
     let currentUser = null, isPlatformAdmin = false, isImpersonating = false;
     let effectiveUid = null, effectiveEmail = "", effectiveUserDoc = {};
     let activeOrgId = null, activeOrgData = {}, activeOrgTier = "free", activeTeamId = null, activeTeamName = "";
-    let cachedTeamDocs = [], activeInviteDoc = null, unsubOrg = null, unsubTeams = null;
+    let cachedTeamDocs = [], activeInviteDoc = null, unsubOrg = null, unsubTeams = null, unsubMembers = null;
     const normEmail = (e) => (e || "").trim().toLowerCase();
 
     // Live Pricing Listener
@@ -384,6 +397,73 @@
       });
     }
 
+    function subscribeOrgMembers(orgId) {
+      if (unsubMembers) { unsubMembers(); unsubMembers = null; }
+      unsubMembers = db.collection("organizations").doc(orgId).collection("members").onSnapshot(async (snap) => {
+        const members = await Promise.all(snap.docs.map(async (d) => {
+          const m = d.data() || {};
+          let displayName = m.displayName || "";
+          if (!displayName) {
+            const uSnap = await db.collection("users").doc(d.id).get().catch(() => null);
+            if (uSnap && uSnap.exists) displayName = uSnap.data().displayName || "";
+          }
+          return { uid: d.id, displayName, email: m.email || "", role: m.role || "coach" };
+        }));
+
+        members.sort((a, b) => (a.email || a.uid).localeCompare(b.email || b.uid));
+        $("orgStaffCount").textContent = `${members.length} ${members.length === 1 ? "member" : "members"}`;
+
+        if (!members.length) {
+          $("orgStaffList").innerHTML = `<div class="p-4 text-xs text-slate-500">No staff members attached yet.</div>`;
+          return;
+        }
+
+        $("orgStaffList").innerHTML = members.map((m) => {
+          const isOwner = m.uid === activeOrgData.ownerUid;
+          const isSelf = m.uid === effectiveUid;
+          const nameLabel = m.displayName || m.email || m.uid;
+          const canRemove = !isOwner && !isSelf;
+
+          return `<div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs">
+            <div class="min-w-0">
+              <div class="font-bold text-white truncate">${nameLabel}</div>
+              <div class="text-[11px] text-slate-400 truncate">${m.email || m.uid}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300 font-bold uppercase text-[10px]">${isOwner ? "Owner" : m.role.replace("_", " ")}</span>
+              ${canRemove ? `<button type="button" data-rm-staff-uid="${m.uid}" data-rm-staff-label="${nameLabel.replace(/"/g, "&quot;")}" class="rm-staff-btn px-2.5 py-1 rounded-lg bg-red-950/80 hover:bg-red-900 border border-red-700/60 text-red-200 font-bold text-[11px]">Remove</button>` : ""}
+            </div>
+          </div>`;
+        }).join("");
+
+        document.querySelectorAll(".rm-staff-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const uid = btn.dataset.rmStaffUid;
+            const label = btn.dataset.rmStaffLabel || uid;
+            if (!confirm(`Are you sure you want to remove ${label}?\n\nThis will archive and block their account from logging in.`)) return;
+            $("orgStaffStatus").textContent = `Removing and blocking ${label}...`;
+            try {
+              const batch = db.batch();
+              batch.delete(db.collection("organizations").doc(orgId).collection("members").doc(uid));
+              batch.set(db.collection("users").doc(uid), {
+                archived: true,
+                blocked: true,
+                defaultOrgId: "",
+                archivedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              }, { merge: true });
+              await batch.commit();
+              $("orgStaffStatus").textContent = `✓ Removed ${label} (account archived & blocked).`;
+            } catch (err) {
+              $("orgStaffStatus").textContent = `Remove failed: ${err.message}`;
+            }
+          });
+        });
+      }, (err) => {
+        $("orgStaffList").innerHTML = `<div class="p-4 text-xs text-red-400">Unable to load staff: ${err.message}</div>`;
+      });
+    }
+
     $("createTeamForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = $("newTeamNameInput").value.trim();
@@ -441,6 +521,16 @@
         activeTeamName = "";
         $("activeTeamPill").textContent = "";
       }
+
+      const showStaffPanel = isCurrentUserOrgAdmin() && (activeOrgTier === "single_team" || activeOrgTier === "organization");
+      $("orgStaffSection").classList.toggle("hidden", !showStaffPanel);
+      if (showStaffPanel) {
+        subscribeOrgMembers(orgId);
+      } else if (unsubMembers) {
+        unsubMembers();
+        unsubMembers = null;
+      }
+
       $("orgSummaryText").textContent = `${activeOrgData.name || orgId} • ${activeOrgTier.replace("_", " ").toUpperCase()}${expDate ? ` • Valid thru ${expDate}` : ""}`;
     }
 
@@ -479,19 +569,36 @@
       if (memGroup) memGroup.forEach((doc) => { const pid = doc.ref.parent?.parent?.id; if (pid) orgIds.add(pid); });
 
       activeInviteDoc = null; $("pendingInvitesBox").classList.add("hidden");
+      let autoJoinedOrgId = null;
       if (!isImpersonating && emailLower) {
-        const invSnap = await db.collectionGroup("invites").where("emailLower", "==", emailLower).where("status", "==", "pending").limit(1).get().catch(() => null);
-        if (invSnap && !invSnap.empty) {
-          const doc = invSnap.docs[0], parentOrgId = doc.ref.parent.parent.id;
-          if (!orgIds.has(parentOrgId)) {
-            activeInviteDoc = { ref: doc.ref, orgId: parentOrgId, data: doc.data() };
-            $("pendingInviteText").textContent = `Invited to ${doc.data().orgName || parentOrgId}.`;
-            $("pendingInvitesBox").classList.remove("hidden");
-          } else orgIds.add(parentOrgId);
+        const invSnap = await db.collectionGroup("invites").where("emailLower", "==", emailLower).get().catch(() => null);
+        const pendingDocs = invSnap ? invSnap.docs.filter((d) => d.data().status === "pending") : [];
+        if (pendingDocs.length > 0) {
+          const batch = db.batch();
+          for (const invDoc of pendingDocs) {
+            const parentOrgId = invDoc.ref.parent.parent.id;
+            const invData = invDoc.data();
+            batch.set(db.collection("organizations").doc(parentOrgId).collection("members").doc(currentUser.uid), {
+              role: invData.role || "coach",
+              email: currentUser.email || "",
+              emailLower,
+              joinedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+            batch.update(invDoc.ref, { status: "accepted", acceptedBy: currentUser.uid });
+            orgIds.add(parentOrgId);
+            autoJoinedOrgId = parentOrgId;
+          }
+          batch.set(db.collection("users").doc(currentUser.uid), {
+            email: currentUser.email || "",
+            defaultOrgId: autoJoinedOrgId
+          }, { merge: true });
+          await batch.commit().catch(() => {});
         }
       }
 
-      const preferred = (effectiveUserDoc.defaultOrgId && orgIds.has(effectiveUserDoc.defaultOrgId)) ? effectiveUserDoc.defaultOrgId : Array.from(orgIds)[0];
+      const preferred = autoJoinedOrgId
+        || ((effectiveUserDoc.defaultOrgId && orgIds.has(effectiveUserDoc.defaultOrgId)) ? effectiveUserDoc.defaultOrgId : Array.from(orgIds)[0]);
+
       if (preferred) {
         await selectOrg(preferred);
       } else {
@@ -575,16 +682,7 @@
       }
     });
 
-    $("acceptInviteBtn").addEventListener("click", async () => {
-      if (!currentUser || !activeInviteDoc || isImpersonating) return;
-      const { ref, orgId, data } = activeInviteDoc, batch = db.batch();
-      batch.set(db.collection("organizations").doc(orgId).collection("members").doc(currentUser.uid), { role: data.role || "coach", email: currentUser.email || "", emailLower: normEmail(currentUser.email), joinedAt: firebase.firestore.FieldValue.serverTimestamp() });
-      batch.update(ref, { status: "accepted", acceptedBy: currentUser.uid });
-      batch.set(db.collection("users").doc(currentUser.uid), { email: currentUser.email || "", defaultOrgId: orgId }, { merge: true });
-      await batch.commit(); await loadOrgsForEffectiveUser();
-    });
-
-    // STAFF & INVITES LOGIC (WITH 5-ASSISTANT LIMIT ON SINGLE TEAM TIER)
+    // STAFF & INVITES LOGIC (MAILTO + AUTO-JOIN + 5-ASSISTANT LIMIT ON SINGLE TEAM TIER)
     async function refreshStaffLists() {
       if (!activeOrgId) return { usedAssistants: 0 };
       const [mSnap, iSnap] = await Promise.all([
@@ -637,9 +735,10 @@
       const email = $("inviteEmailInput").value.trim();
       const role = $("inviteRoleSelect").value;
       const orgName = activeOrgData?.name || activeOrgId;
+      const inviterName = effectiveUserDoc.displayName || currentUser.displayName || effectiveEmail || "your coach";
       const appUrl = window.location.origin + window.location.pathname.replace(/app\.html$/i, "index.html");
 
-      $("staffStatusMsg").textContent = `Checking seats & sending invite to ${email}...`;
+      $("staffStatusMsg").textContent = `Saving invite for ${email}...`;
 
       try {
         const { usedAssistants } = await refreshStaffLists();
@@ -648,7 +747,7 @@
           return;
         }
 
-        // 1. Save pending invite in Firestore
+        // 1. Save pending invite in Firestore so they auto-join on sign up
         await db.collection("organizations").doc(activeOrgId).collection("invites").add({
           email,
           emailLower: normEmail(email),
@@ -659,18 +758,14 @@
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
 
-        // 2. Queue email via Firebase Trigger Email extension (mail collection)
-        await db.collection("mail").add({
-          to: [email],
-          message: {
-            subject: `You're invited to join ${orgName} on SquadOpEx`,
-            text: `You have been invited to join ${orgName} on SquadOpEx as a ${role.replace("_", " ")}.\n\nSign in or create a free account using this email address (${email}) at:\n${appUrl}\n\nOnce signed in, click "Join Program" at the top of your dashboard.`
-          }
-        });
-
         $("inviteEmailInput").value = "";
-        $("staffStatusMsg").textContent = `✓ Invite saved & email queued for ${email}.`;
+        $("staffStatusMsg").textContent = `✓ Invite saved! Opening your email app for ${email}...`;
         await refreshStaffLists();
+
+        // 2. Pop open the device's default email app
+        const subject = "Invite to SquadOpEx";
+        const body = `You are invited to join ${inviterName} on SquadOpEx.\n\nSign up or sign in here:\n${appUrl}`;
+        window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
       } catch (err) {
         $("staffStatusMsg").textContent = `Invite failed: ${err.message}`;
       }
