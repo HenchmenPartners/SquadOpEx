@@ -82,7 +82,7 @@
           </button>
           <label title="Load roster JSON file" class="hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1 cursor-pointer">
             <span>📂 Load</span>
-            <input type="file" accept=".json" onchange="importJSONData(this.files[0])" class="hidden">
+            <input type="file" accept=".json" onclick="if(!requirePaidTier('loading roster files')){ event.preventDefault(); }" onchange="importJSONData(this.files[0])" class="hidden">
           </label>
           <button onclick="togglePasteImportModal()" title="Quick Paste Roster from Excel/Word" class="hover:bg-slate-700 text-cyan-300 px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1">
             <span>📋 Bulk Paste</span>
@@ -276,7 +276,7 @@
           <h3 class="font-bold text-lg text-slate-800">Bulk Paste Roster</h3>
           <p class="text-xs text-slate-500">Paste from Excel or Sheets (Format: Number, First Name, Last Name)</p>
         </div>
-        <button onclick="togglePasteImportModal()" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
+        <button onclick="document.getElementById('bulkPasteModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
       </div>
       <textarea id="bulkPasteInput" rows="10" placeholder="28&#9;Hudson&#9;Ahn&#10;26&#9;Ascher&#9;Apfel&#10;5&#9;Conor&#9;Beauchamp" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs font-mono text-slate-900 focus:ring-1 focus:ring-blue-500 outline-none"></textarea>
       <div class="border-t pt-3 mt-3 flex justify-between items-center">
@@ -307,6 +307,25 @@
             <span>💾 Save Image File</span>
           </a>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FREE TIER UPGRADE MODAL -->
+  <div id="upgradeTierModal" class="no-print fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-amber-500/60 text-slate-100 rounded-2xl max-w-md w-full p-6 shadow-2xl text-center space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-xl bg-amber-500/20 border border-amber-500/50 text-amber-400 flex items-center justify-center text-2xl">
+        👑
+      </div>
+      <div>
+        <h3 class="text-lg font-extrabold text-white">Upgrade Required</h3>
+        <p id="upgradeTierMsg" class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+          Saving, exporting, importing, and cloud sync require a <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> plan.
+        </p>
+      </div>
+      <div class="flex justify-center gap-2 pt-1">
+        <button onclick="document.getElementById('upgradeTierModal').classList.add('hidden')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">Keep Browsing</button>
+        <a href="../index.html#pricing-modal" target="_top" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">Upgrade Plan →</a>
       </div>
     </div>
   </div>
@@ -357,6 +376,28 @@
       if (v === 'org' || v === 'organization') return 'organization';
       if (v === 'single_team' || v === 'single-team' || v === 'team') return 'single_team';
       return 'free';
+    }
+
+    function requirePaidTier(featureName = 'this feature') {
+      if (canSaveToCloud) return true;
+      const msg = document.getElementById('upgradeTierMsg');
+      if (msg) {
+        msg.innerHTML = `<strong>${escapeHtml(featureName)}</strong> is locked on the Free Tier. Upgrade to <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> to unlock full access.`;
+      }
+      document.getElementById('upgradeTierModal')?.classList.remove('hidden');
+      return false;
+    }
+
+    function applyFreeTierLocks() {
+      const selectors = [
+        '[onclick*="pushRosterToCloud"]',
+        '[onclick*="exportJSONData"]',
+        '[onclick*="togglePasteImportModal"]',
+        'label[title="Load roster JSON file"]'
+      ];
+      document.querySelectorAll(selectors.join(',')).forEach(el => {
+        el.classList.toggle('opacity-50', !canSaveToCloud);
+      });
     }
 
     function getScopeKey() {
@@ -512,8 +553,13 @@
     }
 
     function pushRosterToCloud(immediate = false) {
-      if (!canSaveToCloud || !currentUser || !activeOrgId) {
-        setSaveStatus('local', activeOrgId ? '● Free Tier (Local)' : '● Saved Locally');
+      if (!canSaveToCloud) {
+        if (immediate) requirePaidTier('cloud syncing');
+        setSaveStatus('local', activeOrgId ? '● Free Tier (Locked)' : '● Local Mode');
+        return;
+      }
+      if (!currentUser || !activeOrgId) {
+        setSaveStatus('local', '● Local Mode');
         return;
       }
       const exec = () => {
@@ -637,8 +683,9 @@
 
         if (!user || !activeOrgId) {
           canSaveToCloud = false;
+          applyFreeTierLocks();
           updateTeamBadgeUI(activeTeamName || 'Local Roster');
-          setSaveStatus('local', activeOrgId ? '● Sign in via SquadOpEx' : '● Local Mode');
+          setSaveStatus('local', activeOrgId ? '● Sign in via SquadOpEx' : '● Free Tier (Locked)');
           loadLocalSurveyFallback();
           renderCard();
           return;
@@ -650,7 +697,8 @@
           const orgData = orgSnap.exists ? (orgSnap.data() || {}) : {};
           activeOrgTier = normalizeTier(orgData.tier);
           canSaveToCloud = isAdmin || activeOrgTier === 'single_team' || activeOrgTier === 'organization';
-          setSaveStatus(canSaveToCloud ? 'synced' : 'local', canSaveToCloud ? '● Team Synced' : '● Free Tier (Local)');
+          applyFreeTierLocks();
+          setSaveStatus(canSaveToCloud ? 'synced' : 'local', canSaveToCloud ? '● Team Synced' : '● Free Tier (Locked)');
 
           if (activeOrgTier === 'organization') {
             subscribeOrgTeams(activeOrgId);
@@ -661,6 +709,8 @@
             subscribeToActiveRosterDoc();
           }
         } catch (err) {
+          canSaveToCloud = false;
+          applyFreeTierLocks();
           setSaveStatus('local', '● Offline Mode');
         }
       });
@@ -686,6 +736,10 @@
     }
 
     function saveLocalData(syncCloud = true) {
+      if (!canSaveToCloud) {
+        updateStats();
+        return;
+      }
       try {
         localStorage.setItem(getLocalStorageKey(), JSON.stringify({ players, depthAssignments, depthFormations, state }));
         updateStats();
@@ -955,7 +1009,7 @@
       let styleEl = document.getElementById('letterCardsPrintStyle');
       if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'letterCardsPrintStyle'; document.head.appendChild(styleEl); }
       styleEl.disabled = false;
-      styleEl.innerHTML = `@media print { @page { size: letter portrait !important; margin: 0.25in !important; } header, main, aside, section, .no-print, #standardAppContainer, #imageDownloadModal, #rosterModal, #bulkPasteModal { display: none !important; } #printTargetArea { display: block !important; width: 100% !important; } }`;
+      styleEl.innerHTML = `@media print { @page { size: letter portrait !important; margin: 0.25in !important; } header, main, aside, section, .no-print, #standardAppContainer, #imageDownloadModal, #rosterModal, #bulkPasteModal, #upgradeTierModal { display: none !important; } #printTargetArea { display: block !important; width: 100% !important; } }`;
       setTimeout(() => { window.focus(); window.print(); setTimeout(() => { if (dynStyle) dynStyle.disabled = false; styleEl.disabled = true; }, 1000); }, 250);
     }
 
@@ -976,7 +1030,7 @@
       let styleEl = document.getElementById('letterCardsPrintStyle');
       if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'letterCardsPrintStyle'; document.head.appendChild(styleEl); }
       styleEl.disabled = false;
-      styleEl.innerHTML = `@media print { @page { size: 8.5in 11in; margin: 0; } header, main, .no-print, #standardAppContainer, #imageDownloadModal, #rosterModal, #bulkPasteModal { display: none !important; } #printTargetArea { display: block !important; } }`;
+      styleEl.innerHTML = `@media print { @page { size: 8.5in 11in; margin: 0; } header, main, .no-print, #standardAppContainer, #imageDownloadModal, #rosterModal, #bulkPasteModal, #upgradeTierModal { display: none !important; } #printTargetArea { display: block !important; } }`;
       setTimeout(() => { window.focus(); window.print(); setTimeout(() => { if (dynStyle) dynStyle.disabled = false; styleEl.disabled = true; }, 1000); }, 250);
     }
 
@@ -994,8 +1048,13 @@
     function removePlayerInModal(idx) { players.splice(idx, 1); renderModalRosterList(); updateStats(); }
     function addNewPlayer() { players.push({ num: "00", firstName: "New", lastName: "Player" }); renderModalRosterList(); updateStats(); }
 
-    function togglePasteImportModal() { document.getElementById('bulkPasteModal')?.classList.toggle('hidden'); }
+    function togglePasteImportModal() {
+      if (!requirePaidTier('bulk importing players')) return;
+      document.getElementById('bulkPasteModal')?.classList.toggle('hidden');
+    }
+
     function processBulkPaste() {
+      if (!requirePaidTier('bulk importing players')) return;
       const text = (document.getElementById('bulkPasteInput')?.value || '').trim();
       if (!text) { showToast('Please paste roster lines', 'error'); return; }
       const newPlayers = [];
@@ -1004,12 +1063,13 @@
         if (tokens.length >= 2) newPlayers.push({ num: tokens[0].replace('#', ''), firstName: tokens[1], lastName: tokens.slice(2).join(' ') || '' });
       });
       if (newPlayers.length) {
-        players = newPlayers; saveLocalData(); renderAssignControls(); renderCard(); togglePasteImportModal();
+        players = newPlayers; saveLocalData(); renderAssignControls(); renderCard(); document.getElementById('bulkPasteModal')?.classList.add('hidden');
         showToast(`Imported ${newPlayers.length} players`, 'success');
       } else showToast('Could not parse roster lines', 'error');
     }
 
     function exportJSONData() {
+      if (!requirePaidTier('downloading JSON backups')) return;
       const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ players, depthAssignments, depthFormations, state }, null, 2));
       const a = document.createElement('a'); a.setAttribute("href", dataStr);
       a.setAttribute("download", `${(activeTeamName || 'football_roster').toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${new Date().toISOString().slice(0,10)}.json`);
@@ -1017,6 +1077,7 @@
     }
 
     function importJSONData(file) {
+      if (!requirePaidTier('loading JSON files')) return;
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -1044,6 +1105,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       loadLocalData();
       loadLocalSurveyFallback();
+      applyFreeTierLocks();
       updateTeamBadgeUI(activeTeamName || (activeTeamId ? 'Team' : 'Local Roster'));
       switchTab(state.activeTab || 'preferences');
       updateStats();
