@@ -292,7 +292,7 @@
     let currentUser = null, isPlatformAdmin = false, isImpersonating = false;
     let effectiveUid = null, effectiveEmail = "", effectiveUserDoc = {};
     let activeOrgId = null, activeOrgData = {}, activeOrgTier = "free", activeTeamId = null, activeTeamName = "";
-    let cachedTeamDocs = [], activeInviteDoc = null, unsubOrg = null, unsubTeams = null, unsubMembers = null;
+    let cachedTeamDocs = [], unsubOrg = null, unsubTeams = null, unsubMembers = null;
     const normEmail = (e) => (e || "").trim().toLowerCase();
 
     // Live Pricing Listener
@@ -562,43 +562,43 @@
       const displayLabel = effectiveUserDoc.displayName || (!isImpersonating ? currentUser.displayName : "") || effectiveEmail || effectiveUid;
       $("coachEmailLabel").textContent = displayLabel;
 
-      const orgIds = new Set(effectiveUserDoc.defaultOrgId ? [effectiveUserDoc.defaultOrgId] : []);
       const emailLower = normEmail(effectiveEmail);
+      $("pendingInvitesBox").classList.add("hidden");
 
-      const memGroup = await db.collectionGroup("members").where("emailLower", "==", emailLower).get().catch(() => null);
-      if (memGroup) memGroup.forEach((doc) => { const pid = doc.ref.parent?.parent?.id; if (pid) orgIds.add(pid); });
-
-      activeInviteDoc = null; $("pendingInvitesBox").classList.add("hidden");
+      // Direct lookup on pending_invites/{emailLower} (no index needed)
       let autoJoinedOrgId = null;
       if (!isImpersonating && emailLower) {
-        const invSnap = await db.collectionGroup("invites").where("emailLower", "==", emailLower).get().catch(() => null);
-        const pendingDocs = invSnap ? invSnap.docs.filter((d) => d.data().status === "pending") : [];
-        if (pendingDocs.length > 0) {
+        const pendingRef = db.collection("pending_invites").doc(emailLower);
+        const pendingSnap = await pendingRef.get().catch(() => null);
+        if (pendingSnap && pendingSnap.exists && pendingSnap.data().orgId) {
+          const inv = pendingSnap.data();
+          const targetOrgId = inv.orgId;
           const batch = db.batch();
-          for (const invDoc of pendingDocs) {
-            const parentOrgId = invDoc.ref.parent.parent.id;
-            const invData = invDoc.data();
-            batch.set(db.collection("organizations").doc(parentOrgId).collection("members").doc(currentUser.uid), {
-              role: invData.role || "coach",
-              email: currentUser.email || "",
-              emailLower,
-              joinedAt: firebase.firestore.FieldValue.serverTimestamp()
-            }, { merge: true });
-            batch.update(invDoc.ref, { status: "accepted", acceptedBy: currentUser.uid });
-            orgIds.add(parentOrgId);
-            autoJoinedOrgId = parentOrgId;
-          }
+          batch.set(db.collection("organizations").doc(targetOrgId).collection("members").doc(currentUser.uid), {
+            role: inv.role || "coach",
+            email: currentUser.email || "",
+            emailLower,
+            displayName: effectiveUserDoc.displayName || currentUser.displayName || "",
+            joinedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
           batch.set(db.collection("users").doc(currentUser.uid), {
             email: currentUser.email || "",
-            defaultOrgId: autoJoinedOrgId
+            defaultOrgId: targetOrgId
           }, { merge: true });
+          batch.delete(pendingRef);
           await batch.commit().catch(() => {});
+
+          if (inv.inviteId) {
+            await db.collection("organizations").doc(targetOrgId).collection("invites").doc(inv.inviteId).update({
+              status: "accepted",
+              acceptedBy: currentUser.uid
+            }).catch(() => {});
+          }
+          autoJoinedOrgId = targetOrgId;
         }
       }
 
-      const preferred = autoJoinedOrgId
-        || ((effectiveUserDoc.defaultOrgId && orgIds.has(effectiveUserDoc.defaultOrgId)) ? effectiveUserDoc.defaultOrgId : Array.from(orgIds)[0]);
-
+      const preferred = autoJoinedOrgId || effectiveUserDoc.defaultOrgId || "";
       if (preferred) {
         await selectOrg(preferred);
       } else {
@@ -682,7 +682,7 @@
       }
     });
 
-    // STAFF & INVITES LOGIC (MAILTO + AUTO-JOIN + CANCEL INVITE + 5-ASSISTANT LIMIT ON SINGLE TEAM TIER)
+    // STAFF & INVITES LOGIC (DIRECT pending_invites + MAILTO + AUTO-JOIN + CANCEL INVITE + 5-ASSISTANT LIMIT)
     async function refreshStaffLists() {
       if (!activeOrgId) return { usedAssistants: 0 };
       const [mSnap, iSnap] = await Promise.all([
@@ -732,6 +732,7 @@
           $("staffStatusMsg").textContent = `Canceling invite for ${invEmail}...`;
           try {
             await db.collection("organizations").doc(activeOrgId).collection("invites").doc(invId).delete();
+            await db.collection("pending_invites").doc(normEmail(invEmail)).delete().catch(() => {});
             $("staffStatusMsg").textContent = `✓ Canceled invite for ${invEmail}.`;
             await refreshStaffLists();
           } catch (err) {
@@ -758,6 +759,7 @@
       }
 
       const email = $("inviteEmailInput").value.trim();
+      const emailLower = normEmail(email);
       const role = $("inviteRoleSelect").value;
       const orgName = activeOrgData?.name || activeOrgId;
       const inviterName = effectiveUserDoc.displayName || currentUser.displayName || effectiveEmail || "your coach";
@@ -772,10 +774,23 @@
           return;
         }
 
-        // 1. Save pending invite in Firestore so they auto-join on sign up
-        await db.collection("organizations").doc(activeOrgId).collection("invites").add({
+        // 1. Save org invite log
+        const invRef = await db.collection("organizations").doc(activeOrgId).collection("invites").add({
           email,
-          emailLower: normEmail(email),
+          emailLower,
+          role,
+          orgName,
+          status: "pending",
+          invitedBy: effectiveUid,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        // 2. Save direct top-level lookup doc so sign-up auto-joins without any Firestore index
+        await db.collection("pending_invites").doc(emailLower).set({
+          orgId: activeOrgId,
+          inviteId: invRef.id,
+          email,
+          emailLower,
           role,
           orgName,
           status: "pending",
@@ -787,7 +802,7 @@
         $("staffStatusMsg").textContent = `✓ Invite saved! Opening your email app for ${email}...`;
         await refreshStaffLists();
 
-        // 2. Pop open the device's default email app
+        // 3. Pop open the device's default email app
         const subject = "Invite to SquadOpEx";
         const body = `You are invited to join ${inviterName} on SquadOpEx.\n\nSign up or sign in here:\n${appUrl}`;
         window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
