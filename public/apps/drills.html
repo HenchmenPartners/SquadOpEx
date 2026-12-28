@@ -23,6 +23,7 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     #weeklyPlanPrintArea { display: none; }
+    .tier-locked { opacity: 0.55 !important; }
 
     @media print {
       @page { size: letter portrait; margin: 0.4in; }
@@ -83,10 +84,10 @@
           <button type="button" data-action="toggle-legend" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-navy-700 hover:bg-navy-800 text-slate-100 text-xs font-semibold border border-slate-600 transition cursor-pointer">
             <span>Diagram Key</span>
           </button>
-          <button type="button" data-action="export-json" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-navy-700 hover:bg-navy-800 text-slate-100 text-xs font-semibold border border-slate-600 transition cursor-pointer">
+          <button type="button" id="exportJsonBtn" data-action="export-json" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-navy-700 hover:bg-navy-800 text-slate-100 text-xs font-semibold border border-slate-600 transition cursor-pointer">
             <span>Export JSON</span>
           </button>
-          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-navy-700 hover:bg-navy-800 text-slate-100 text-xs font-semibold border border-slate-600 transition cursor-pointer">
+          <label id="importJsonLabel" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-navy-700 hover:bg-navy-800 text-slate-100 text-xs font-semibold border border-slate-600 transition cursor-pointer">
             <span>Import JSON</span>
             <input type="file" id="importJsonInput" accept=".json" class="hidden" />
           </label>
@@ -386,13 +387,13 @@
     </div>
   </div>
 
-  <!-- MODAL: FREE TIER UPGRADE POP-OUT FOR AI -->
+  <!-- MODAL: FREE TIER UPGRADE POP-OUT -->
   <div id="upgradeAiModal" class="fixed inset-0 z-50 hidden bg-navy-950/80 backdrop-blur-xs p-4 no-print">
     <div class="max-w-md mx-auto bg-white rounded-2xl shadow-2xl border-2 border-amber-400 p-6 my-20 text-center space-y-4">
       <div class="w-12 h-12 mx-auto rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl">👑</div>
-      <h3 class="font-display text-xl font-bold uppercase text-navy-900">Upgrade to Unlock AI Drill Generator</h3>
-      <p class="text-xs text-slate-600 leading-relaxed">
-        AI Drill Generation &amp; Cloud Auto-Save are included with <strong>Single Team ($20/yr)</strong> and <strong>Organization ($80/yr)</strong> plans.
+      <h3 class="font-display text-xl font-bold uppercase text-navy-900">Upgrade Required</h3>
+      <p id="upgradeModalMsg" class="text-xs text-slate-600 leading-relaxed">
+        AI Drill Generation, JSON Backups/Imports, and Cloud Auto-Save are included with <strong>Single Team ($20/yr)</strong> and <strong>Organization ($80/yr)</strong> plans.
       </p>
       <div class="flex justify-center gap-2 pt-1">
         <button type="button" data-action="close-upgrade-modal" class="px-4 py-2 rounded-lg bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Not Now</button>
@@ -902,7 +903,7 @@
         id: "wk_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
         weekStartDate: mon,
         focusTitle: focusTitle || `Week of ${formatShortDate(mon)}`,
-        activeDays: [1, 3], // Tue & Thu default
+        activeDays: [1, 3],
         days: {
           "1": {
             gear: "Shells (Helmets & Pads)",
@@ -938,7 +939,7 @@
       unsubTeams: null,
       cloudTimer: null,
 
-      appMode: "circuits", // "circuits" | "planner"
+      appMode: "circuits",
       playbook: deepClone(DEFAULT_PLAYBOOK),
       practicePlans: [createBlankWeekPlan(new Date().toISOString().split("T")[0])],
       activeWeekId: null,
@@ -949,7 +950,6 @@
       typeFilter: "all",
       editMode: true,
 
-      // Diagram Editor
       editorCtx: null,
       draftDiagram: null,
       diagramHistory: [],
@@ -963,7 +963,6 @@
       swapCtx: null,
       recentlyDuplicatedId: null,
 
-      // AI Drill Generator
       aiCircuitId: null,
       aiMode: "describe",
       aiDraftDrill: null,
@@ -977,6 +976,27 @@
       if (v === "single_team" || v === "single-team" || v === "team") return "single_team";
       return "free";
     }
+
+    // FREE TIER GATE HELPERS
+    function requirePaidTier(featureName = "this feature") {
+      if (state.canSaveToCloud) return true;
+      const msg = document.getElementById("upgradeModalMsg");
+      if (msg) {
+        msg.innerHTML = `<strong>${escapeHtml(featureName)}</strong> is locked on the Free Tier. Upgrade to <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> to unlock full access.`;
+      }
+      document.getElementById("upgradeAiModal").classList.remove("hidden");
+      return false;
+    }
+
+    function applyFreeTierLocks() {
+      const lock = !state.canSaveToCloud;
+      document.getElementById("exportJsonBtn")?.classList.toggle("tier-locked", lock);
+      document.getElementById("importJsonLabel")?.classList.toggle("tier-locked", lock);
+      document.querySelectorAll('[data-action="open-ai-drill-modal"]').forEach(el => {
+        el.classList.toggle("tier-locked", lock);
+      });
+    }
+
     const getScopeKey = () => `${state.orgId || "local"}_${state.teamId || "org"}`;
     const getLocalKey = () => `squadopex_drills_${getScopeKey()}`;
     const getScopedDocRef = () => !state.orgId ? null : (state.teamId ? doc(fbDb, "organizations", state.orgId, "teams", state.teamId, "apps", APP_KEY) : doc(fbDb, "organizations", state.orgId, "apps", APP_KEY));
@@ -1002,6 +1022,7 @@
     }
 
     function saveLocal() {
+      if (!state.canSaveToCloud) return;
       try {
         localStorage.setItem(getLocalKey(), JSON.stringify({
           playbook: state.playbook,
@@ -1025,11 +1046,11 @@
     }
 
     function savePlaybook(immediate = false) {
-      saveLocal();
       if (!state.canSaveToCloud || !state.user || !state.orgId) {
-        updateAutoSaveIndicators(state.orgId ? "Free Tier (Local)" : "Saved Locally", "warn");
+        updateAutoSaveIndicators(state.orgId ? "Free Tier (Locked)" : "Local Mode", "warn");
         return;
       }
+      saveLocal();
       updateAutoSaveIndicators("Syncing...", "warn");
       const exec = async () => {
         try {
@@ -1121,8 +1142,9 @@
 
         if (!user || !state.orgId) {
           state.canSaveToCloud = false;
+          applyFreeTierLocks();
           updateHeaderBranding();
-          updateAutoSaveIndicators(state.orgId ? "Sign in via SquadOpEx" : "Local Mode", "warn");
+          updateAutoSaveIndicators(state.orgId ? "Sign in via SquadOpEx" : "Free Tier (Locked)", "warn");
           subscribeActiveDoc();
           return;
         }
@@ -1133,8 +1155,9 @@
           state.orgName = orgData.name || orgData.orgName || state.orgName;
           state.orgTier = normalizeTier(orgData.tier);
           state.canSaveToCloud = isAdmin || state.orgTier === "single_team" || state.orgTier === "organization";
-          updateAutoSaveIndicators(state.canSaveToCloud ? "Team Synced" : "Free Tier (Local)", state.canSaveToCloud ? "ok" : "warn");
-          document.getElementById("footerCloudInfo").textContent = state.canSaveToCloud ? "SquadOpEx Cloud Sync Active" : "Free Tier (Local Storage)";
+          applyFreeTierLocks();
+          updateAutoSaveIndicators(state.canSaveToCloud ? "Team Synced" : "Free Tier (Locked)", state.canSaveToCloud ? "ok" : "warn");
+          document.getElementById("footerCloudInfo").textContent = state.canSaveToCloud ? "SquadOpEx Cloud Sync Active" : "Free Tier (Locked)";
 
           if (state.orgTier === "organization") {
             subscribeOrgTeams(state.orgId);
@@ -1145,6 +1168,8 @@
             subscribeActiveDoc();
           }
         } catch (err) {
+          state.canSaveToCloud = false;
+          applyFreeTierLocks();
           updateAutoSaveIndicators("Offline Mode", "warn");
           subscribeActiveDoc();
         }
@@ -1379,6 +1404,7 @@
     // 6. 2-MODE AI DRILL GENERATOR (FIREBASE AI LOGIC + APP CHECK)
     // =========================================================================
     async function callFirebaseAIJson(promptText, onProgress = () => {}) {
+      if (!requirePaidTier("AI Drill Generator")) throw new Error("Upgrade required for AI features.");
       let lastErr = "";
       for (const modelName of AI_MODEL_CHAIN) {
         onProgress(`Generating with ${modelName}...`);
@@ -1401,11 +1427,7 @@
     }
 
     function openAiDrillModal(circuitId) {
-      const isAdmin = (state.user?.email || "").toLowerCase() === ADMIN_EMAIL;
-      if (!state.canSaveToCloud && !isAdmin) {
-        document.getElementById("upgradeAiModal").classList.remove("hidden");
-        return;
-      }
+      if (!requirePaidTier("AI Drill Generator")) return;
       const c = state.playbook.find(x => x.id === circuitId);
       if (!c) return;
       state.aiCircuitId = circuitId;
@@ -1442,6 +1464,7 @@
     }
 
     async function generateFullAiDrill(descriptionText) {
+      if (!requirePaidTier("AI Drill Generator")) return;
       const c = state.playbook.find(x => x.id === state.aiCircuitId);
       const st = document.getElementById("aiDrillStatus");
       const prompt = `Create a youth tackle football drill for the "${c ? c.title : "Practice"}" circuit based on: "${descriptionText}".
@@ -1473,6 +1496,7 @@ Valid shape types: cone, bag, ring, zone, playerO, playerD, coach, label, arrow,
     }
 
     async function runAiTargetSuggestions() {
+      if (!requirePaidTier("AI Drill Suggestions")) return;
       const target = document.getElementById("aiTargetInput").value.trim();
       const st = document.getElementById("aiDrillStatus");
       const listEl = document.getElementById("aiTargetOptionsList");
@@ -1494,6 +1518,7 @@ Valid shape types: cone, bag, ring, zone, playerO, playerD, coach, label, arrow,
     }
 
     function approveAiDrill(openEditorAfter) {
+      if (!requirePaidTier("Saving AI drills")) return;
       if (!state.aiDraftDrill || !state.aiCircuitId) return;
       const c = state.playbook.find(x => x.id === state.aiCircuitId);
       if (!c) return;
@@ -1624,7 +1649,7 @@ Valid shape types: cone, bag, ring, zone, playerO, playerD, coach, label, arrow,
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <h3 class="font-display text-lg font-bold uppercase text-slate-700">Swap-In Alternates (${circuit.altDrills.length})</h3>
                   <div class="flex flex-wrap gap-2 no-print">
-                    <button type="button" data-action="open-ai-drill-modal" data-circuit="${escapeHtml(circuit.id)}" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold shadow cursor-pointer">✨ AI Drill Generator</button>
+                    <button type="button" data-action="open-ai-drill-modal" data-circuit="${escapeHtml(circuit.id)}" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold shadow cursor-pointer ${state.canSaveToCloud ? "" : "tier-locked"}">✨ AI Drill Generator</button>
                     <button type="button" data-action="add-new-drill" data-circuit="${escapeHtml(circuit.id)}" data-list="altDrills" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-navy-950 text-xs font-extrabold cursor-pointer">+ Add Alternate</button>
                   </div>
                 </div>
@@ -1759,7 +1784,16 @@ Valid shape types: cone, bag, ring, zone, playerO, playerD, coach, label, arrow,
       if (e.target.id === "inspectorLabelInput" && state.draftDiagram && state.selectedShapeIdx >= 0) { state.draftDiagram.shapes[state.selectedShapeIdx].label = e.target.value; renderEditorCanvas(); }
       syncDraftToPlaybook(false);
     });
+
+    // Gate Import JSON file picker on Free Tier
+    document.getElementById("importJsonLabel").addEventListener("click", (e) => {
+      if (!requirePaidTier("Importing JSON drill files")) e.preventDefault();
+    });
+    document.getElementById("importJsonInput").addEventListener("click", (e) => {
+      if (!requirePaidTier("Importing JSON drill files")) e.preventDefault();
+    });
     document.getElementById("importJsonInput").addEventListener("change", (e) => {
+      if (!requirePaidTier("Importing JSON drill files")) { e.target.value = ""; return; }
       const f = e.target.files?.[0]; if (!f) return;
       const r = new FileReader();
       r.onload = (ev) => {
@@ -1789,7 +1823,15 @@ Valid shape types: cone, bag, ring, zone, playerO, playerD, coach, label, arrow,
       else if (a === "toggle-legend") document.getElementById("diagramLegend").classList.toggle("hidden");
       else if (a === "print-page") window.print();
       else if (a === "print-week-plan") printWeeklyPracticeSheet();
-      else if (a === "export-json") { const b = new Blob([JSON.stringify({ playbook: state.playbook, practicePlans: state.practicePlans, savedSlots: state.savedSlots }, null, 2)], { type: "application/json" }); const u = URL.createObjectURL(b); const l = document.createElement("a"); l.href = u; l.download = `${(state.teamName || "drills").toLowerCase().replace(/[^a-z0-9]+/g, "_")}_playbook.json`; l.click(); }
+      else if (a === "export-json") {
+        if (!requirePaidTier("Exporting JSON drill backups")) return;
+        const b = new Blob([JSON.stringify({ playbook: state.playbook, practicePlans: state.practicePlans, savedSlots: state.savedSlots }, null, 2)], { type: "application/json" });
+        const u = URL.createObjectURL(b);
+        const l = document.createElement("a");
+        l.href = u;
+        l.download = `${(state.teamName || "drills").toLowerCase().replace(/[^a-z0-9]+/g, "_")}_playbook.json`;
+        l.click();
+      }
       else if (a === "open-reset-modal") document.getElementById("resetConfirmModal").classList.remove("hidden");
       else if (a === "close-reset-modal") document.getElementById("resetConfirmModal").classList.add("hidden");
       else if (a === "confirm-reset") { state.playbook = deepClone(DEFAULT_PLAYBOOK); document.getElementById("resetConfirmModal").classList.add("hidden"); savePlaybook(true); renderAll(); }
@@ -1836,6 +1878,7 @@ Valid shape types: cone, bag, ring, zone, playerO, playerD, coach, label, arrow,
     });
 
     setupDiagramPointerEvents();
+    applyFreeTierLocks();
     renderAll();
     initFirebase();
   </script>
