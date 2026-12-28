@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SquadOpEx — App Preview & Highlights</title>
+  <title>SquadOpEx — App Preview &amp; Highlights</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
@@ -181,32 +181,135 @@
         url: "www.squadopex.com/apps/cheatsheet",
         badge: "Game-Day Sideline Calling",
         title: "1-Page Sideline Call Sheet",
-        desc: "A laminated, high-IQ play-calling sheet matched directly to your Playmaker wristband numbers—complete with defensive reaction matrix, hash mark guide, down & distance, and chess-match counterpunches.",
+        desc: "A laminatable, press-box and sideline play-calling sheet matched directly to your Playmaker wristband numbers—complete with a defensive reaction matrix, hash mark guide, down & distance, and chess-match counterpunches.",
         benefits: [
           ["Playmaker Direct Sync", "Pull your game-day plays and exact wristband numbers (#1–24) right into Section 2."],
-          ["Defensive Reaction Matrix", "Pair opponent fronts (5-3, 6-2, 4-3, Nickel) with instant \"If you see this → call #X\" cards."],
+          ["Defensive Reaction Matrix", "Pair opponent fronts (like 6-2 Wide Tackle / Cover 1 Man) with instant \"If you see this → call #X\" cards."],
           ["AI PDF & Game Plan Builder", "Upload a playbook PDF or pick opponent tendencies to generate a full 1-page landscape plan."],
           ["Click-to-Edit Tags", "Inline editing with color-coded Inside, Toss/Rev, QB Keep, Pass, and Direct/RPO badges."]
         ],
         mockup: `
-          <div class="bg-white text-slate-900 rounded-lg p-2.5 shadow space-y-2 text-[9px]">
-            <div class="bg-[#0f2544] text-white px-2.5 py-1.5 rounded flex justify-between items-center font-bold">
-              <span>WEEK 4 SIDELINE CALL SHEET</span>
-              <span class="bg-red-600 px-1.5 py-0.5 rounded text-[8px]">VS DEF: 5-3 STACK</span>
+          <div class="bg-white text-slate-900 rounded-lg p-2 shadow space-y-1.5 text-[7.5px] leading-tight">
+            <div class="bg-[#0f2544] text-white px-2 py-1 rounded flex flex-wrap justify-between items-center gap-1">
+              <span class="font-extrabold tracking-wide text-[8px]">WEEK 5 — 6-2 WIDE TACKLE / COVER 1 MAN</span>
+              <div class="flex items-center gap-1 text-[6.5px]">
+                <span class="bg-red-600 px-1 py-0.5 rounded font-bold">VS: 6-2 WIDE / COV 1</span>
+                <span class="bg-white/20 px-1 py-0.5 rounded font-semibold">Set A: Power &amp; Toss</span>
+                <span class="bg-amber-700 px-1 py-0.5 rounded font-semibold">Set B: Direct &amp; Pass</span>
+              </div>
             </div>
-            <div class="grid grid-cols-2 gap-1.5">
-              <div class="border border-slate-300 rounded p-1.5 bg-slate-50"><div class="font-bold text-[#0f2544]">CB Tight / Press</div><span class="px-1 rounded bg-amber-100 text-amber-900 font-bold">#15/16 2/3-Flat</span></div>
-              <div class="border border-slate-300 rounded p-1.5 bg-slate-50"><div class="font-bold text-[#0f2544]">Heavy 8-Man Box</div><span class="px-1 rounded bg-emerald-100 text-emerald-900 font-bold">#5/7 38/27 Toss</span></div>
-            </div>
+
             <div class="border border-slate-300 rounded overflow-hidden">
-              <div class="bg-[#1e3a5f] text-white px-2 py-0.5 font-bold">2. MASTER PLAY REFERENCE</div>
-              <div class="p-1.5 flex items-center justify-between border-b border-slate-200"><span><b class="bg-[#0f2544] text-white px-1 rounded">#1</b> L Rip Lead 41 Dive</span><span class="px-1 rounded bg-blue-100 text-blue-900 font-bold">A-Gap Iso</span></div>
-              <div class="p-1.5 flex items-center justify-between"><span><b class="bg-[#9a3412] text-white px-1 rounded">#15</b> R 3-Flat Flood</span><span class="px-1 rounded bg-amber-100 text-amber-900 font-bold">Pass</span></div>
+              <div class="bg-[#1e3a5f] text-white px-1.5 py-0.5 font-bold text-[7px] flex justify-between">
+                <span>1. QUICK-REACT MATRIX: "IF YOU SEE THIS → YELL #"</span>
+                <span class="text-slate-300 font-normal">6-2 Wide / Cov 1</span>
+              </div>
+              <div class="grid grid-cols-2 divide-x divide-y divide-slate-200 text-[6.8px]">
+                <div class="p-1 bg-slate-50">
+                  <div class="font-bold text-[#0f2544]">6-2 DTs Pinching Inside</div>
+                  <div class="mt-0.5 flex flex-wrap gap-0.5">
+                    <span class="px-1 rounded bg-emerald-100 text-emerald-900 font-bold">#7 L Rip 38 Toss</span>
+                    <span class="px-1 rounded bg-emerald-100 text-emerald-900 font-bold">#9 R Liz 27 Toss</span>
+                  </div>
+                </div>
+                <div class="p-1 bg-white">
+                  <div class="font-bold text-[#0f2544]">Cover 1 Man Pressure</div>
+                  <div class="mt-0.5 flex flex-wrap gap-0.5">
+                    <span class="px-1 rounded bg-rose-100 text-rose-900 font-bold">#21/22 Dir TE Drag</span>
+                    <span class="px-1 rounded bg-amber-100 text-amber-900 font-bold">#16 18 Cross</span>
+                  </div>
+                </div>
+                <div class="p-1 bg-white">
+                  <div class="font-bold text-[#0f2544]">Heavy LB Blitz (8-Man)</div>
+                  <div class="mt-0.5 flex flex-wrap gap-0.5">
+                    <span class="px-1 rounded bg-rose-100 text-rose-900 font-bold">#23/24 Dir Screen</span>
+                    <span class="px-1 rounded bg-blue-100 text-blue-900 font-bold">#3 44 Counter</span>
+                  </div>
+                </div>
+                <div class="p-1 bg-slate-50">
+                  <div class="font-bold text-[#0f2544]">Soft Middle LBs</div>
+                  <div class="mt-0.5 flex flex-wrap gap-0.5">
+                    <span class="px-1 rounded bg-blue-100 text-blue-900 font-bold">#1/2 Lead 41/42 Dive</span>
+                    <span class="px-1 rounded bg-blue-100 text-blue-900 font-bold">#5 45 Power</span>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="grid grid-cols-3 gap-1.5 text-[8px]">
-              <div class="border border-slate-300 rounded p-1"><b>Hash Guide</b><br/>Left/Right Wide</div>
-              <div class="border border-slate-300 rounded p-1"><b>Down &amp; Dist.</b><br/>5 Scenarios</div>
-              <div class="border border-slate-300 rounded p-1"><b>Chess Combos</b><br/>6 Setup→Counter</div>
+
+            <div class="border border-slate-300 rounded overflow-hidden">
+              <div class="bg-[#1e3a5f] text-white px-1.5 py-0.5 font-bold text-[7px]">2. MASTER PLAY REFERENCE (SET A: #1–13 | SET B: #14–24)</div>
+              <table class="w-full text-[6.6px] border-collapse">
+                <thead>
+                  <tr class="bg-slate-200 text-[#0f2544] font-bold text-left">
+                    <th class="px-1 py-0.5">#</th>
+                    <th class="px-1 py-0.5">Play Call</th>
+                    <th class="px-1 py-0.5">Type</th>
+                    <th class="px-1 py-0.5">Ideal Look</th>
+                    <th class="px-1 py-0.5">Best Sit.</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  <tr>
+                    <td class="px-1 py-0.5"><span class="bg-[#0f2544] text-white px-1 rounded font-bold">#1</span></td>
+                    <td class="px-1 py-0.5 font-bold text-[#0f2544]">L Rip Lead 41 Dive</td>
+                    <td class="px-1 py-0.5"><span class="px-1 rounded bg-blue-100 text-blue-900 font-bold">Dive L</span></td>
+                    <td class="px-1 py-0.5 text-slate-600">Soft interior</td>
+                    <td class="px-1 py-0.5 font-semibold">1st &amp; 10</td>
+                  </tr>
+                  <tr class="bg-slate-50">
+                    <td class="px-1 py-0.5"><span class="bg-[#0f2544] text-white px-1 rounded font-bold">#3</span></td>
+                    <td class="px-1 py-0.5 font-bold text-[#0f2544]">L 44 Counter</td>
+                    <td class="px-1 py-0.5"><span class="px-1 rounded bg-blue-100 text-blue-900 font-bold">Counter</span></td>
+                    <td class="px-1 py-0.5 text-slate-600">Overpursuit</td>
+                    <td class="px-1 py-0.5 font-semibold">2nd &amp; Med</td>
+                  </tr>
+                  <tr>
+                    <td class="px-1 py-0.5"><span class="bg-[#0f2544] text-white px-1 rounded font-bold">#7</span></td>
+                    <td class="px-1 py-0.5 font-bold text-[#0f2544]">L Rip 38 Toss</td>
+                    <td class="px-1 py-0.5"><span class="px-1 rounded bg-emerald-100 text-emerald-900 font-bold">Toss L</span></td>
+                    <td class="px-1 py-0.5 text-slate-600">Pinching DTs</td>
+                    <td class="px-1 py-0.5 font-semibold">1st &amp; 10</td>
+                  </tr>
+                  <tr class="bg-slate-50">
+                    <td class="px-1 py-0.5"><span class="bg-[#9a3412] text-white px-1 rounded font-bold">#16</span></td>
+                    <td class="px-1 py-0.5 font-bold text-[#0f2544]">R Liz 18 Cross</td>
+                    <td class="px-1 py-0.5"><span class="px-1 rounded bg-amber-100 text-amber-900 font-bold">Cross</span></td>
+                    <td class="px-1 py-0.5 text-slate-600">Man coverage</td>
+                    <td class="px-1 py-0.5 font-semibold">3rd &amp; Long</td>
+                  </tr>
+                  <tr>
+                    <td class="px-1 py-0.5"><span class="bg-[#9a3412] text-white px-1 rounded font-bold">#21</span></td>
+                    <td class="px-1 py-0.5 font-bold text-[#0f2544]">L 4 Direct 1-Opt TE Drag</td>
+                    <td class="px-1 py-0.5"><span class="px-1 rounded bg-rose-100 text-rose-900 font-bold">RPO Drag</span></td>
+                    <td class="px-1 py-0.5 text-slate-600">Man / Blitz</td>
+                    <td class="px-1 py-0.5 font-semibold">3rd &amp; Med</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 text-[6.5px]">
+              <div class="border border-slate-300 rounded overflow-hidden">
+                <div class="bg-[#1e3a5f] text-white px-1 py-0.5 font-bold">3. HASH GUIDE</div>
+                <div class="p-1 space-y-0.5">
+                  <div><b>L Hash (Wide R):</b> #7 38 Toss, #18 3-Flat, #21 TE Drag</div>
+                  <div><b>R Hash (Wide L):</b> #9 27 Toss, #17 2-Flat, #22 TE Drag</div>
+                </div>
+              </div>
+              <div class="border border-slate-300 rounded overflow-hidden">
+                <div class="bg-[#1e3a5f] text-white px-1 py-0.5 font-bold">4. DOWN &amp; DIST.</div>
+                <div class="p-1 space-y-0.5">
+                  <div><b>Short / GL:</b> #5/6 Power, #19/20 Direct</div>
+                  <div><b>3rd &amp; Long:</b> #16 18 Cross, #23/24 Screen</div>
+                </div>
+              </div>
+              <div class="border border-slate-300 rounded overflow-hidden">
+                <div class="bg-[#1e3a5f] text-white px-1 py-0.5 font-bold">5. CHESS COMBOS</div>
+                <div class="p-1 space-y-0.5">
+                  <div><b>Dive → Ctr:</b> #1/2 Dive → <span class="text-red-600 font-bold">LBs crash</span> → #3/4 Ctr</div>
+                  <div><b>Toss → Keep:</b> #7/9 Toss → <span class="text-red-600 font-bold">DE wide</span> → #14/15 Keep</div>
+                </div>
+              </div>
             </div>
           </div>`
       },
