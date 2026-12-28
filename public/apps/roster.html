@@ -193,7 +193,7 @@
       <div id="cardPageControlsBox" class="bg-slate-800/90 text-slate-100 p-4 rounded-xl border border-slate-700 shadow-md space-y-2.5 hidden">
         <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">
           <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Card Pages</h3>
-          <span id="cardPageIndicator" class="text-xs font-bold text-blue-400 font-mono">Sheet 1 of 7</span>
+          <span id="cardPageIndicator" class="text-xs font-bold text-blue-400 font-mono">Sheet 1 of 1</span>
         </div>
         <div class="flex items-center space-x-2">
           <button onclick="changeCardPage(-1)" class="flex-1 bg-slate-900 hover:bg-slate-700 text-slate-200 py-2 px-2 rounded-lg text-xs font-semibold border border-slate-700 transition">
@@ -208,7 +208,7 @@
       <!-- ROSTER CONTROLS CARD -->
       <div class="bg-slate-800/90 text-slate-100 p-4 rounded-xl border border-slate-700 shadow-md flex items-center justify-between">
         <div>
-          <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Roster (<span id="playerCount">25</span> Players)</h3>
+          <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Roster (<span id="playerCount">0</span> Players)</h3>
           <p class="text-[11px] text-slate-400">Manage names &amp; jersey #s</p>
         </div>
         <div class="flex items-center space-x-1.5">
@@ -223,7 +223,7 @@
 
       <!-- STATS SUMMARY -->
       <div class="bg-slate-800/50 p-3 rounded-xl border border-slate-700/60 text-[11px] text-slate-400 flex justify-between items-center">
-        <span>Active Players: <strong class="text-white" id="statRosterTotal">25</strong></span>
+        <span>Active Players: <strong class="text-white" id="statRosterTotal">0</strong></span>
         <span id="statScopeLabel" class="text-sky-400 font-semibold truncate max-w-[160px]">Local Mode</span>
       </div>
 
@@ -401,35 +401,9 @@
       if (stat) stat.innerText = activeOrgId ? `${clean} (${activeOrgTier.replace('_', ' ').toUpperCase()})` : 'Local Mode';
     }
 
-    // DEFAULT DATA GENERATORS
+    // DEFAULT DATA GENERATORS (BLANK FOR NEW USERS)
     function getDefaultPlayers() {
-      return [
-        { num: "28", firstName: "Hudson", lastName: "Ahn" },
-        { num: "26", firstName: "Ascher", lastName: "Apfel" },
-        { num: "5",  firstName: "Conor", lastName: "Beauchamp" },
-        { num: "99", firstName: "Jonah", lastName: "Ghattas" },
-        { num: "22", firstName: "Austin", lastName: "Goward" },
-        { num: "11", firstName: "William", lastName: "Jia" },
-        { num: "7",  firstName: "Alexander", lastName: "Majjhoo" },
-        { num: "10", firstName: "Jaxon", lastName: "Miller" },
-        { num: "12", firstName: "Bethany", lastName: "Nasr" },
-        { num: "16", firstName: "Zachariah", lastName: "Orow" },
-        { num: "21", firstName: "Gianni", lastName: "Perod" },
-        { num: "19", firstName: "Noah", lastName: "Persha" },
-        { num: "35", firstName: "Matthew", lastName: "Persha" },
-        { num: "0",  firstName: "Gabriel", lastName: "Petrous" },
-        { num: "15", firstName: "Iver", lastName: "Pollack" },
-        { num: "17", firstName: "Everett", lastName: "Pulcini" },
-        { num: "87", firstName: "Junyu", lastName: "Qian" },
-        { num: "81", firstName: "Maximo", lastName: "Robledo" },
-        { num: "23", firstName: "James", lastName: "Shelson" },
-        { num: "1",  firstName: "Benjamin", lastName: "Smagala" },
-        { num: "2",  firstName: "Jackson", lastName: "Sullivan" },
-        { num: "24", firstName: "Landon", lastName: "Todd" },
-        { num: "8",  firstName: "Emmett", lastName: "Ward" },
-        { num: "27", firstName: "Leonardo", lastName: "Wilson" },
-        { num: "14", firstName: "Jacob", lastName: "Zwiren" }
-      ];
+      return [];
     }
 
     function getDefaultFormations() {
@@ -509,7 +483,7 @@
     // =========================================================================
     function applyLoadedPayload(parsed) {
       if (!parsed || typeof parsed !== 'object') return;
-      if (Array.isArray(parsed.players) && parsed.players.length) players = parsed.players;
+      if (Array.isArray(parsed.players)) players = parsed.players;
       if (parsed.depthAssignments) depthAssignments = { ...getDefaultAssignments(), ...parsed.depthAssignments };
       if (parsed.depthFormations) depthFormations = { ...getDefaultFormations(), ...parsed.depthFormations };
       if (parsed.state) {
