@@ -53,12 +53,24 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow read: if isAdmin()
+        || (isSignedIn() && request.auth.uid == uid)
+        || (isNotBlocked() && resource.data.get('defaultOrgId', '') != '' && isOrgAdmin(resource.data.defaultOrgId));
       allow create: if isAdmin() || (isSignedIn() && request.auth.uid == uid && request.resource.data.get('blocked', false) == false);
-      allow update: if isAdmin() || (
-        isSignedIn() && request.auth.uid == uid && isNotBlocked()
-        && request.resource.data.get('blocked', false) == resource.data.get('blocked', false)
-      );
+      allow update: if isAdmin()
+        || (
+          isSignedIn() && request.auth.uid == uid && isNotBlocked()
+          && request.resource.data.get('blocked', false) == resource.data.get('blocked', false)
+          && request.resource.data.get('archived', false) == resource.data.get('archived', false)
+        )
+        || (
+          isNotBlocked()
+          && resource.data.get('defaultOrgId', '') != ''
+          && isOrgAdmin(resource.data.defaultOrgId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['archived', 'blocked', 'archivedAt', 'updatedAt', 'defaultOrgId'])
+          && request.resource.data.archived == true
+          && request.resource.data.blocked == true
+        );
       allow delete: if isAdmin();
     }
 
