@@ -486,16 +486,16 @@
     </div>
   </div>
 
-  <!-- MODAL: FREE TIER UPGRADE POP-OUT FOR AI -->
+  <!-- MODAL: FREE TIER UPGRADE POP-OUT -->
   <div id="upgradeAiModal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
     <div class="bg-slate-900 border border-amber-500/60 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4 text-center">
       <div class="w-12 h-12 mx-auto rounded-xl bg-amber-500/20 border border-amber-500/50 text-amber-400 flex items-center justify-center text-xl">
         <i class="fa-solid fa-crown"></i>
       </div>
       <div>
-        <h3 class="text-lg font-bold text-white font-chalk">UPGRADE TO UNLOCK AI PLAY BUILDER</h3>
-        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
-          AI Play Builder &amp; Cloud Auto-Save are included with <strong>Single Team ($20/yr)</strong> and <strong>Organization ($80/yr)</strong> plans.
+        <h3 class="text-lg font-bold text-white font-chalk">UPGRADE REQUIRED</h3>
+        <p id="upgradeModalMsg" class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+          AI Play Builder, Cloud Auto-Save, and JSON Backups/Imports are included with <strong>Single Team ($20/yr)</strong> and <strong>Organization ($80/yr)</strong> plans.
         </p>
       </div>
       <div class="flex justify-center gap-2 pt-1">
@@ -606,7 +606,7 @@
 
   <script>
     // =========================================================================
-    // SQUADOPEX SHARED FIREBASE + STRICT TEAM ISOLATION
+    // SQUADOPEX SHARED FIREBASE + STRICT TEAM ISOLATION + FREE TIER GATES
     // =========================================================================
     const SQUADOPEX_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
@@ -640,6 +640,33 @@
     const STORAGE_KEY_PLAYS = `squadopex_pm_plays_${SCOPE_KEY}`;
     const STORAGE_KEY_FORMATIONS = `squadopex_pm_forms_${SCOPE_KEY}`;
     const STORAGE_KEY_ARMBAND = `squadopex_pm_armband_${SCOPE_KEY}`;
+
+    let currentUser = null, canSaveToCloud = false, cloudSaveTimer = null, localAutoSaveTimer = null, firestoreUnsubscribe = null, activeListenerScope = '';
+
+    function requirePaidTier(featureName = 'this feature') {
+      const isAdmin = (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
+      if (canSaveToCloud || isAdmin) return true;
+      const msg = document.getElementById('upgradeModalMsg');
+      if (msg) {
+        msg.innerHTML = `<strong>${escapeHtml(featureName)}</strong> is locked on the Free Tier. Upgrade to <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> to unlock full access.`;
+      }
+      document.getElementById('upgradeAiModal')?.classList.remove('hidden');
+      return false;
+    }
+
+    function applyFreeTierLocks() {
+      const isAdmin = (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
+      const unlocked = canSaveToCloud || isAdmin;
+      const ids = [
+        'openAiBuildPlayBtn', 'mobileAiBuildBtn', 'mobActionAiBuild',
+        'savePlayBtn', 'mobileSaveBtn', 'backupJsonBtn', 'openJsonBtn',
+        'mobActionBackup', 'confirmSaveAsBtn', 'confirmSaveFormationBtn'
+      ];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('opacity-50', !unlocked);
+      });
+    }
 
     function setTeamScopeBadge(name) {
       const badge = document.getElementById('teamScopeBadge');
@@ -731,18 +758,30 @@
 
     function escapeHtml(str) { return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s])); }
     function loadCustomFormations() { try { const r = localStorage.getItem(STORAGE_KEY_FORMATIONS); return r ? JSON.parse(r) : {}; } catch (e) { return {}; } }
-    function saveCustomFormations(d) { try { localStorage.setItem(STORAGE_KEY_FORMATIONS, JSON.stringify(d)); } catch (e) {} }
+    function saveCustomFormations(d) {
+      const isAdmin = (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
+      if (!canSaveToCloud && !isAdmin) return;
+      try { localStorage.setItem(STORAGE_KEY_FORMATIONS, JSON.stringify(d)); } catch (e) {}
+    }
     function getFormationName(key) { if (!key) return 'Offense'; if (FORMATION_PRESETS[key]) return FORMATION_PRESETS[key].name; const c = loadCustomFormations(); return c[key]?.name || key.replace(/^(form_|custom_)/i, '').replace(/_/g, ' '); }
     function resolvePlayFormationName(play) { return (play?.formationName && !play.formationName.startsWith('form_')) ? play.formationName : getFormationName(play?.formationKey); }
-    function loadSavedPlays() { try { const r = localStorage.getItem(STORAGE_KEY_PLAYS); if (r) { const l = JSON.parse(r); if (Array.isArray(l) && l.length) return l; } } catch (e) {} const d = getDefaultPlays(); savePlaysToStorage(d); return d; }
-    function savePlaysToStorage(list) { try { localStorage.setItem(STORAGE_KEY_PLAYS, JSON.stringify(list)); } catch (e) {} }
+    function loadSavedPlays() { try { const r = localStorage.getItem(STORAGE_KEY_PLAYS); if (r) { const l = JSON.parse(r); if (Array.isArray(l) && l.length) return l; } } catch (e) {} return getDefaultPlays(); }
+    function savePlaysToStorage(list) {
+      const isAdmin = (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
+      if (!canSaveToCloud && !isAdmin) return;
+      try { localStorage.setItem(STORAGE_KEY_PLAYS, JSON.stringify(list)); } catch (e) {}
+    }
     function syncArmBandCards(a) {
       const sA = (a[0] || Array(12).fill(null)).map(p => p ? { ...p } : null), sB = (a[2] || Array(12).fill(null)).map(p => p ? { ...p } : null);
       a[0]=sA; a[1]=sA.map(p=>p?{...p}:null); a[4]=sA.map(p=>p?{...p}:null); a[5]=sA.map(p=>p?{...p}:null);
       a[2]=sB; a[3]=sB.map(p=>p?{...p}:null); a[6]=sB.map(p=>p?{...p}:null); a[7]=sB.map(p=>p?{...p}:null);
     }
-    function loadArmBandSlots() { try { const r = localStorage.getItem(STORAGE_KEY_ARMBAND); if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length === 8) return d; } } catch (e) {} const e = Array(8).fill(null).map(() => Array(12).fill(null)); saveArmBandSlots(e); return e; }
-    function saveArmBandSlots(d) { try { localStorage.setItem(STORAGE_KEY_ARMBAND, JSON.stringify(d)); } catch (e) {} }
+    function loadArmBandSlots() { try { const r = localStorage.getItem(STORAGE_KEY_ARMBAND); if (r) { const d = JSON.parse(r); if (Array.isArray(d) && d.length === 8) return d; } } catch (e) {} return Array(8).fill(null).map(() => Array(12).fill(null)); }
+    function saveArmBandSlots(d) {
+      const isAdmin = (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
+      if (!canSaveToCloud && !isAdmin) return;
+      try { localStorage.setItem(STORAGE_KEY_ARMBAND, JSON.stringify(d)); } catch (e) {}
+    }
     function packArmBandForFirestore(d) { return (Array.isArray(d) && d.length === 8 ? d : Array(8).fill(null).map(() => Array(12).fill(null))).map(c => ({ slots: (Array.isArray(c) ? c : Array(12).fill(null)).slice(0, 12) })); }
     function unpackArmBandFromFirestore(data) { if (data?.armbandCards?.length === 8) return data.armbandCards.map(c => Array.isArray(c?.slots) ? c.slots : Array(12).fill(null)); if (data?.armband?.length === 8) return data.armband; return null; }
 
@@ -751,7 +790,6 @@
     let prevCanvasWidth = 0, prevCanvasHeight = 0, prevCenter = null;
     let currentFormationKey = 'single_wing_beast', currentFormationName = 'Single Wing / Beast', activeFormationFilter = 'ALL', draggedPlayId = null;
     let isSimulating = false, simProgress = 0, simStartTime = null, simAnimFrame = null, currentPlayId = null, didDragPlayer = false, pendingRenamePlayId = null, pendingImportData = null;
-    let currentUser = null, canSaveToCloud = false, cloudSaveTimer = null, localAutoSaveTimer = null, firestoreUnsubscribe = null, activeListenerScope = '';
     const clientSessionId = 'pm_' + Math.random().toString(36).slice(2);
     const canvas = document.getElementById('fieldCanvas'), ctx = canvas.getContext('2d');
 
@@ -765,7 +803,13 @@
     }
 
     function pushPlaybookToCloud(immediate = false) {
-      if (!canSaveToCloud || !currentUser || !activeOrgId) { setCloudSyncStatus('local', activeOrgId ? 'Free Tier (Local)' : 'Local Storage'); return; }
+      const isAdmin = (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
+      if (!canSaveToCloud && !isAdmin) {
+        if (immediate) requirePaidTier('cloud syncing');
+        setCloudSyncStatus('local', 'Free Tier (Locked)');
+        return;
+      }
+      if (!currentUser || !activeOrgId) { setCloudSyncStatus('local', 'Local Mode'); return; }
       const exec = () => {
         setCloudSyncStatus('saving', 'Saving...');
         const payload = JSON.parse(JSON.stringify({
@@ -779,6 +823,8 @@
     }
 
     function scheduleAutoSave(immediate = false) {
+      const isAdmin = (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
+      if (!canSaveToCloud && !isAdmin) { setCloudSyncStatus('local', 'Free Tier (Locked)'); return; }
       clearTimeout(localAutoSaveTimer);
       const run = () => { saveCurrentPlay(true); pushPlaybookToCloud(immediate); };
       if (immediate) run(); else localAutoSaveTimer = setTimeout(run, 180);
@@ -788,7 +834,7 @@
       fbAuth.onAuthStateChanged(async (user) => {
         currentUser = user;
         if (firestoreUnsubscribe) { firestoreUnsubscribe(); firestoreUnsubscribe = null; }
-        if (!user || !activeOrgId) { canSaveToCloud = false; setCloudSyncStatus('local', 'Local Mode'); return; }
+        if (!user || !activeOrgId) { canSaveToCloud = false; applyFreeTierLocks(); setCloudSyncStatus('local', 'Free Tier (Locked)'); return; }
         try {
           const isAdmin = (user.email || '').toLowerCase() === ADMIN_EMAIL;
           const orgSnap = await fbDb.collection('organizations').doc(activeOrgId).get();
@@ -796,8 +842,9 @@
           await resolveTeamDisplayName(orgData);
           const tier = normalizeTier(orgData.tier);
           canSaveToCloud = isAdmin || tier === 'single_team' || tier === 'organization';
+          applyFreeTierLocks();
           activeListenerScope = SCOPE_KEY;
-          setCloudSyncStatus(canSaveToCloud ? 'synced' : 'local', canSaveToCloud ? 'Team Synced' : 'Free Tier (Local)');
+          setCloudSyncStatus(canSaveToCloud ? 'synced' : 'local', canSaveToCloud ? 'Team Synced' : 'Free Tier (Locked)');
 
           const primaryRef = getScopedDocRef(), snap0 = await primaryRef.get();
           if (!snap0.exists && activeTeamId) {
@@ -822,7 +869,7 @@
             populateFormationDropdowns(); renderCustomFormations(); refreshSavedPlaysList(); setupArmBandEditor();
             if (Array.isArray(d.plays) && d.plays.length) loadPlayIntoEditor(d.plays.find(p => p.id === currentPlayId) || d.plays[0], true);
           });
-        } catch (err) { setCloudSyncStatus('local', 'Offline Mode'); }
+        } catch (err) { canSaveToCloud = false; applyFreeTierLocks(); setCloudSyncStatus('local', 'Offline Mode'); }
       });
     }
 
@@ -1064,6 +1111,11 @@
     }
 
     function saveCurrentPlay(silent = false) {
+      const isAdmin = (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
+      if (!canSaveToCloud && !isAdmin) {
+        if (!silent) requirePaidTier('saving plays');
+        return;
+      }
       const plays = loadSavedPlays(), name = document.getElementById('activePlayNameHeader').textContent;
       let idx = plays.findIndex(p => p.id === currentPlayId);
       const id = idx >= 0 ? plays[idx].id : (currentPlayId || 'play_' + Date.now()); currentPlayId = id;
@@ -1124,7 +1176,7 @@
       container.querySelectorAll('.custom-formation-btn').forEach(el => {
         const key = el.dataset.formation;
         el.onclick = (e) => { if (e.target.closest('.del-custom-form')) return; loadFormation(key); scheduleAutoSave(false); showToast(`Loaded ${getFormationName(key)}`); };
-        el.querySelector('.del-custom-form').onclick = (e) => { e.stopPropagation(); const c = loadCustomFormations(); delete c[key]; saveCustomFormations(c); populateFormationDropdowns(); renderCustomFormations(); pushPlaybookToCloud(true); showToast('Deleted custom formation'); };
+        el.querySelector('.del-custom-form').onclick = (e) => { e.stopPropagation(); if (!requirePaidTier('deleting formations')) return; const c = loadCustomFormations(); delete c[key]; saveCustomFormations(c); populateFormationDropdowns(); renderCustomFormations(); pushPlaybookToCloud(true); showToast('Deleted custom formation'); };
         bindFormationDropTarget(el, key);
       });
     }
@@ -1152,6 +1204,7 @@
         el.querySelector('.edit-play-btn').onclick = (e) => { e.stopPropagation(); openRenamePlayModal(pid); };
         el.querySelector('.del-btn').onclick = (e) => {
           e.stopPropagation();
+          if (!requirePaidTier('deleting plays')) return;
           const remaining = loadSavedPlays().filter(x => x.id !== pid);
           savePlaysToStorage(remaining.length ? remaining : getDefaultPlays());
           if (currentPlayId === pid) { const next = loadSavedPlays()[0]; if (next) loadPlayIntoEditor(next, true); }
@@ -1170,6 +1223,7 @@
           const isTop = el.classList.contains('play-drag-over-top');
           el.classList.remove('play-drag-over-top', 'play-drag-over-bottom');
           if (!draggedPlayId || draggedPlayId === pid) return;
+          if (!requirePaidTier('reordering plays')) return;
           const allPlays = loadSavedPlays(), fromIdx = allPlays.findIndex(x => x.id === draggedPlayId);
           if (fromIdx < 0) return;
           const [moved] = allPlays.splice(fromIdx, 1), toIdx = allPlays.findIndex(x => x.id === pid);
@@ -1216,6 +1270,7 @@
         return `<div class="flex items-center space-x-2 bg-slate-950/70 p-1.5 rounded-lg border border-slate-800"><div class="w-7 h-6 rounded ${isB ? 'bg-sky-500' : 'bg-amber-500'} text-slate-950 font-black text-xs flex items-center justify-center font-chalk">${start + i}</div><select data-slot="${i}" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white"><option value="">-- Open --</option>${opts.map(p => `<option value="${p.id}" ${item?.playId === p.id ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(resolvePlayFormationName(p))})</option>`).join('')}</select></div>`;
       }).join('');
       c.querySelectorAll('select').forEach(s => s.onchange = (e) => {
+        if (!requirePaidTier('editing QB arm band cards')) { setupArmBandEditor(); return; }
         const f = allPlays.find(p => p.id === e.target.value);
         cur[+s.dataset.slot] = f ? { playId: f.id, name: f.name, formation: resolvePlayFormationName(f), type: f.type } : null;
         ab[srcIdx] = cur; syncArmBandCards(ab); saveArmBandSlots(ab); renderArmBandPreview(); pushPlaybookToCloud(true);
@@ -1264,6 +1319,7 @@
       document.getElementById('printModal').classList.remove('hidden');
       renderPrintPreview();
     }
+
     // =========================================================================
     // UPGRADED AI BUILD PLAY POP-OUT (SEMANTIC OC ENGINE + PLAYBOOK LEARNING)
     // =========================================================================
@@ -1398,22 +1454,14 @@
     function resolveAiPresetKey(rawKey, playerX) {
       const k = String(rawKey || 'stay').trim().toLowerCase();
       if (AI_SEMANTIC_PRESETS[k]) return k;
-      // Allow side-agnostic shorthand (e.g. "slant", "out", "post", "corner", "dig", "drag", "flat")
       const isRight = playerX >= 0;
       const inSide = isRight ? 'left' : 'right';
       const outSide = isRight ? 'right' : 'left';
       const sideMap = {
-        slant: `slant_${inSide}`,
-        dig: `dig_${inSide}`,
-        in: `dig_${inSide}`,
-        post: `post_${inSide}`,
-        drag: `drag_${inSide}`,
-        out: `out_${outSide}`,
-        corner: `corner_${outSide}`,
-        flat: `flat_${outSide}`,
-        wheel: `wheel_${outSide}`,
-        bubble: `bubble_${outSide}`,
-        screen: `screen_${outSide}`
+        slant: `slant_${inSide}`, dig: `dig_${inSide}`, in: `dig_${inSide}`,
+        post: `post_${inSide}`, drag: `drag_${inSide}`, out: `out_${outSide}`,
+        corner: `corner_${outSide}`, flat: `flat_${outSide}`, wheel: `wheel_${outSide}`,
+        bubble: `bubble_${outSide}`, screen: `screen_${outSide}`
       };
       return sideMap[k] || 'custom';
     }
@@ -1443,7 +1491,6 @@
       const pts = [startPt];
 
       const pushOffset = (o) => {
-        // Playmaker canvas convention: +dx = RIGHT, +dy downfield = NEGATIVE relative y
         const next = clampFieldRelPt(startPt.x + o.dx * AI_PX_PER_YD, startPt.y - o.dy * AI_PX_PER_YD);
         const prev = pts[pts.length - 1];
         if (Math.hypot(next.x - prev.x, next.y - prev.y) > 3) pts.push(next);
@@ -1453,11 +1500,7 @@
       actionOffs.forEach(pushOffset);
 
       if (pts.length < 2) return null;
-      return {
-        type: finalType,
-        cap: capForRouteType(finalType),
-        points: pts
-      };
+      return { type: finalType, cap: capForRouteType(finalType), points: pts };
     }
 
     function updateAiPlaybookStats() {
@@ -1475,9 +1518,7 @@
     function sampleWaypointsForAI(pts, maxPts = 5) {
       if (!Array.isArray(pts) || pts.length <= maxPts) return pts || [];
       const out = [];
-      for (let i = 0; i < maxPts; i++) {
-        out.push(pts[Math.round((i * (pts.length - 1)) / (maxPts - 1))]);
-      }
+      for (let i = 0; i < maxPts; i++) out.push(pts[Math.round((i * (pts.length - 1)) / (maxPts - 1))]);
       return out;
     }
 
@@ -1488,17 +1529,11 @@
           const sampled = sampleWaypointsForAI(p.route.points, 5);
           const offsetsYards = sampled.slice(1).map(pt => ({
             dx: Number(((pt.x - p.x) / AI_PX_PER_YD).toFixed(1)),
-            dy: Number(((p.y - pt.y) / AI_PX_PER_YD).toFixed(1)) // Flip back so +dy = downfield
+            dy: Number(((p.y - pt.y) / AI_PX_PER_YD).toFixed(1))
           }));
           return { playerId: p.id, label: p.label, type: p.route.type, offsetsYards };
         });
-      return {
-        name: play.name,
-        formation: resolvePlayFormationName(play),
-        type: play.type || 'run',
-        notes: play.notes || '',
-        assignments
-      };
+      return { name: play.name, formation: resolvePlayFormationName(play), type: play.type || 'run', notes: play.notes || '', assignments };
     }
 
     function buildPlaybookContextForAI(targetFormKey, targetPlayType, maxExamples = 4) {
@@ -1531,28 +1566,24 @@
       return `You are an experienced youth tackle football Offensive Coordinator building legal 11-player offensive plays for Playmaker.
 
 STRICT COORDINATE & OUTPUT RULES:
-1. NEVER return raw canvas pixels. Output semantic preset keys OR relative yard offsets from each player's start where +dx = RIGHT and +dy = DOWNFIELD (positive dy moves toward the defense; negative dy drops into the backfield).
-2. Return an assignment entry for ALL 11 offensive players from the provided formation roster using their exact playerId.
-3. On "run" plays: assign cohesive run blocking (block_base, block_down_left/right, block_reach_left/right, block_climb, pull_left/right_kick, pull_left/right_lead) and give EXACTLY ONE primary ball carrier type "carrier" or "motion_run".
-4. On "pass" and "screen" plays: offensive linemen (isLine: true) typically use "pass_set" (except pulling screen blockers). Use clear high-low or horizontal spacing for routes (no two receivers running into the exact same spot).
-5. On "motion" concepts (jet sweep, orbit, motion block): use type "motion_run", "motion_route", or "motion_block" with either a motion preset (jet_left_run, jet_right_run, jet_left_block, jet_right_block, jet_left_flat, jet_right_flat, orbit_left_route, orbit_right_route) OR explicit motionOffsets + actionOffsets in yards.
+1. NEVER return raw canvas pixels. Output semantic preset keys OR relative yard offsets from each player's start where +dx = RIGHT and +dy = DOWNFIELD.
+2. Return an assignment entry for ALL 11 offensive players using their exact playerId.
+3. On "run" plays: assign cohesive run blocking and give EXACTLY ONE primary ball carrier type "carrier" or "motion_run".
+4. On "pass" and "screen" plays: offensive linemen (isLine: true) typically use "pass_set". Space routes cleanly.
+5. On "motion" concepts: use type "motion_run", "motion_route", or "motion_block" with a motion preset or motionOffsets + actionOffsets in yards.
 6. Available preset keys: ${presetNames}, or "custom" when using actionOffsets/motionOffsets.
-7. Tailor blocking angles and read progressions specifically to the requested Defensive Front. Keep coaching notes concise and actionable. Do not duplicate an existing play name.
-8. Output valid JSON matching: {"name":string,"type":"run|pass|rpo|screen","notes":string,"assignments":[{"playerId":string,"type":"stay|route|block|carrier|motion|motion_run|motion_route|motion_block","preset":string,"motionOffsets":[{"dx":number,"dy":number}],"actionOffsets":[{"dx":number,"dy":number}],"cue":string}]}.`;
+7. Tailor blocking angles and reads to the requested Defensive Front. Output valid JSON matching the schema.`;
     }
 
     function materializeSemanticAiPlay(aiJson, formKey, defKey, fallbackType) {
       const formPreset = FORMATION_PRESETS[formKey] || loadCustomFormations()[formKey] || FORMATION_PRESETS.single_wing_beast;
       const defPreset = DEFENSE_PRESETS[defKey] || DEFENSE_PRESETS['5-3'];
-      const validType = ['run', 'pass', 'rpo', 'screen'].includes(String(aiJson?.type || '').toLowerCase())
-        ? String(aiJson.type).toLowerCase()
-        : fallbackType;
+      const validType = ['run', 'pass', 'rpo', 'screen'].includes(String(aiJson?.type || '').toLowerCase()) ? String(aiJson.type).toLowerCase() : fallbackType;
 
       const offPlayers = (formPreset.players || []).map(p => ({ ...p, type: 'offense', route: null }));
       const byId = new Map(offPlayers.map(p => [String(p.id).toLowerCase(), p]));
       const byLabel = new Map(offPlayers.map(p => [String(p.label).toLowerCase(), p]));
-      const seen = new Set();
-      const summary = [];
+      const seen = new Set(), summary = [];
       let carrierCount = 0;
 
       for (const a of (Array.isArray(aiJson?.assignments) ? aiJson.assignments : [])) {
@@ -1576,7 +1607,6 @@ STRICT COORDINATE & OUTPUT RULES:
         }
       }
 
-      // Backfill any unassigned offensive linemen cleanly
       const olFallbackPreset = (validType === 'pass' || validType === 'screen') ? 'pass_set' : 'block_base';
       for (const p of offPlayers) {
         if (p.isLine && !seen.has(p.id)) {
@@ -1589,13 +1619,9 @@ STRICT COORDINATE & OUTPUT RULES:
       const defPlayers = defPreset.players.map(p => ({ ...p, type: 'defense', route: null }));
       return {
         playData: {
-          id: 'ai_' + Date.now(),
-          name: String(aiJson?.name || 'AI Play').trim(),
-          formationKey: formKey,
-          formationName: getFormationName(formKey),
-          type: validType,
-          defenseKey: defKey,
-          notes: String(aiJson?.notes || '').trim(),
+          id: 'ai_' + Date.now(), name: String(aiJson?.name || 'AI Play').trim(),
+          formationKey: formKey, formationName: getFormationName(formKey),
+          type: validType, defenseKey: defKey, notes: String(aiJson?.notes || '').trim(),
           players: [...offPlayers, ...defPlayers]
         },
         summary
@@ -1603,11 +1629,7 @@ STRICT COORDINATE & OUTPUT RULES:
     }
 
     function openAiBuildPlayModal() {
-      const isAdmin = (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
-      if (!canSaveToCloud && !isAdmin) {
-        document.getElementById('upgradeAiModal').classList.remove('hidden');
-        return;
-      }
+      if (!requirePaidTier('AI Play Builder')) return;
       populateFormationDropdowns();
       document.getElementById('aiPlayFormationSelect').value = currentFormationKey;
       document.getElementById('aiPlayTypeSelect').value = currentPlayType || 'run';
@@ -1634,6 +1656,7 @@ STRICT COORDINATE & OUTPUT RULES:
     });
 
     document.getElementById('generateAiPlayBtn')?.addEventListener('click', async () => {
+      if (!requirePaidTier('AI Play Builder')) return;
       const desc = document.getElementById('aiPlayDescInput').value.trim();
       const formKey = document.getElementById('aiPlayFormationSelect').value || currentFormationKey;
       const playType = document.getElementById('aiPlayTypeSelect').value || 'run';
@@ -1656,11 +1679,10 @@ STRICT COORDINATE & OUTPUT RULES:
       const rosterContext = (formPreset.players || []).map(p => ({
         playerId: p.id, label: p.label, role: p.role, isLine: !!p.isLine,
         xYdsFromCenter: Number((p.x / AI_PX_PER_YD).toFixed(1)),
-        yYdsFromLOS: Number(((-p.y) / AI_PX_PER_YD).toFixed(1)) // + = downfield, - = backfield
+        yYdsFromLOS: Number(((-p.y) / AI_PX_PER_YD).toFixed(1))
       }));
       const defContext = (defPreset.players || []).map(p => ({
-        label: p.label,
-        xYdsFromCenter: Number((p.x / AI_PX_PER_YD).toFixed(1)),
+        label: p.label, xYdsFromCenter: Number((p.x / AI_PX_PER_YD).toFixed(1)),
         yYdsFromLOS: Number(((-p.y) / AI_PX_PER_YD).toFixed(1))
       }));
 
@@ -1688,10 +1710,7 @@ STRICT COORDINATE & OUTPUT RULES:
         const modelUsed = (typeof res === 'object' && res.modelName) ? res.modelName : 'gemini';
         const aiJson = JSON.parse(rawText);
 
-        // Save snapshot for one-click Revert before drawing on canvas
-        if (!aiRevertSnapshot) {
-          aiRevertSnapshot = getRelativePlayData(null, currentFormationKey, currentPlayId);
-        }
+        if (!aiRevertSnapshot) aiRevertSnapshot = getRelativePlayData(null, currentFormationKey, currentPlayId);
 
         const { playData, summary } = materializeSemanticAiPlay(aiJson, formKey, defKey, playType);
         document.getElementById('aiPlayNameInput').value = playData.name;
@@ -1718,6 +1737,7 @@ STRICT COORDINATE & OUTPUT RULES:
     });
 
     document.getElementById('saveAiPlayBtn')?.addEventListener('click', () => {
+      if (!requirePaidTier('saving AI plays')) return;
       const name = document.getElementById('aiPlayNameInput').value.trim() || document.getElementById('activePlayNameHeader').textContent || 'AI Play';
       currentFormationKey = document.getElementById('aiPlayFormationSelect').value || currentFormationKey;
       currentFormationName = getFormationName(currentFormationKey);
@@ -1729,7 +1749,7 @@ STRICT COORDINATE & OUTPUT RULES:
       document.getElementById('aiBuildPlayModal').classList.add('hidden');
     });
 
-    // WIRE ALL UI BUTTONS & MODALS (ORIGINAL)
+    // WIRE ALL UI BUTTONS & MODALS (WITH FREE TIER GATES ON PERSISTENCE/FILES)
     document.querySelectorAll('.tool-btn, .mobile-tool-btn').forEach(b => b.onclick = () => setActiveTool(b.dataset.tool));
     document.getElementById('hudFinishRouteBtn').onclick = finishDrawingRoute;
     document.getElementById('hudSwitchMoveBtn').onclick = () => { if (isDrawing) finishDrawingRoute(); setActiveTool('select'); };
@@ -1750,6 +1770,7 @@ STRICT COORDINATE & OUTPUT RULES:
     document.getElementById('activePlayNameHeader').onclick = () => openRenamePlayModal(currentPlayId);
     document.getElementById('cancelRenamePlayBtn').onclick = document.getElementById('cancelRenamePlayBtn2').onclick = () => document.getElementById('renamePlayModal').classList.add('hidden');
     document.getElementById('confirmRenamePlayBtn').onclick = () => {
+      if (!requirePaidTier('renaming or moving plays')) return;
       const newName = document.getElementById('renamePlayInput').value.trim(), newFormKey = document.getElementById('renamePlayFormationSelect').value;
       if (!newName) { showToast('Enter a play name.'); return; }
       const plays = loadSavedPlays(), target = plays.find(p => p.id === (pendingRenamePlayId || currentPlayId));
@@ -1798,6 +1819,7 @@ STRICT COORDINATE & OUTPUT RULES:
     };
 
     function openSaveAsModal() {
+      if (!requirePaidTier('saving copies of plays')) return;
       populateFormationDropdowns();
       document.getElementById('saveAsNameInput').value = (document.getElementById('activePlayNameHeader').textContent || 'Play') + ' Copy';
       document.getElementById('saveAsTypeSelect').value = currentPlayType; document.getElementById('saveAsFormationSelect').value = currentFormationKey;
@@ -1807,6 +1829,7 @@ STRICT COORDINATE & OUTPUT RULES:
     document.getElementById('saveAsBtn').onclick = openSaveAsModal;
     document.getElementById('cancelSaveAsBtn').onclick = document.getElementById('cancelSaveAsBtn2').onclick = () => document.getElementById('saveAsModal').classList.add('hidden');
     document.getElementById('confirmSaveAsBtn').onclick = () => {
+      if (!requirePaidTier('saving copies of plays')) return;
       const name = document.getElementById('saveAsNameInput').value.trim() || 'Play Copy', formKey = document.getElementById('saveAsFormationSelect').value || currentFormationKey;
       currentPlayType = document.getElementById('saveAsTypeSelect').value || currentPlayType; updatePlayTypeUI();
       setPlayNotes(document.getElementById('saveAsNotesInput').value || '');
@@ -1816,9 +1839,10 @@ STRICT COORDINATE & OUTPUT RULES:
       document.getElementById('saveAsModal').classList.add('hidden'); saveCurrentPlay(false); render();
     };
 
-    document.getElementById('saveAsFormationBtn').onclick = () => { document.getElementById('newFormationNameInput').value = ''; document.getElementById('saveFormationModal').classList.remove('hidden'); };
+    document.getElementById('saveAsFormationBtn').onclick = () => { if (!requirePaidTier('saving custom formations')) return; document.getElementById('newFormationNameInput').value = ''; document.getElementById('saveFormationModal').classList.remove('hidden'); };
     document.getElementById('cancelSaveFormationBtn').onclick = document.getElementById('cancelSaveFormationBtn2').onclick = () => document.getElementById('saveFormationModal').classList.add('hidden');
     document.getElementById('confirmSaveFormationBtn').onclick = () => {
+      if (!requirePaidTier('saving custom formations')) return;
       const name = document.getElementById('newFormationNameInput').value.trim(); if (!name) { showToast('Enter a formation name.'); return; }
       const c = getFieldCenter(), offPlayers = players.filter(p => p.type === 'offense').map(p => ({ id: p.id, label: p.label, role: p.role, type: 'offense', isLine: !!p.isLine, x: Math.round(p.x - c.x), y: Math.round(p.y - c.y) }));
       const key = 'custom_' + Date.now(), custom = loadCustomFormations(); custom[key] = { name, players: offPlayers }; saveCustomFormations(custom);
@@ -1826,14 +1850,16 @@ STRICT COORDINATE & OUTPUT RULES:
     };
 
     function downloadJsonBackup() {
+      if (!requirePaidTier('downloading JSON backups')) return;
       saveCurrentPlay(true);
       const data = { version: '9.3', exportedAt: new Date().toISOString(), teamName: activeTeamName, plays: loadSavedPlays(), customFormations: loadCustomFormations(), armbandCards: loadArmBandSlots() };
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
       a.download = `${(activeTeamName || 'playmaker').toLowerCase().replace(/[^a-z0-9]+/g, '_')}_playbook.json`; a.click(); showToast('Playbook backup downloaded');
     }
     document.getElementById('backupJsonBtn').onclick = downloadJsonBackup;
-    document.getElementById('openJsonBtn').onclick = () => document.getElementById('jsonFileInput').click();
+    document.getElementById('openJsonBtn').onclick = () => { if (!requirePaidTier('opening JSON playbook files')) return; document.getElementById('jsonFileInput').click(); };
     document.getElementById('jsonFileInput').onchange = (e) => {
+      if (!requirePaidTier('opening JSON playbook files')) { e.target.value = ''; return; }
       const file = e.target.files?.[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
@@ -1848,6 +1874,7 @@ STRICT COORDINATE & OUTPUT RULES:
     };
     document.getElementById('cancelJsonImportBtn').onclick = () => { pendingImportData = null; document.getElementById('jsonImportModal').classList.add('hidden'); };
     document.getElementById('confirmMergeJsonBtn').onclick = () => {
+      if (!requirePaidTier('importing JSON playbooks')) return;
       if (!pendingImportData) return;
       const cur = loadSavedPlays(), existingIds = new Set(cur.map(p => p.id));
       savePlaysToStorage([...cur, ...pendingImportData.plays.map(p => existingIds.has(p.id) ? { ...p, id: 'play_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) } : p)]);
@@ -1856,6 +1883,7 @@ STRICT COORDINATE & OUTPUT RULES:
       document.getElementById('jsonImportModal').classList.add('hidden'); pendingImportData = null; showToast('Merged playbook!');
     };
     document.getElementById('confirmReplaceJsonBtn').onclick = () => {
+      if (!requirePaidTier('importing JSON playbooks')) return;
       if (!pendingImportData) return;
       savePlaysToStorage(pendingImportData.plays.length ? pendingImportData.plays : getDefaultPlays());
       if (pendingImportData.customFormations) saveCustomFormations(pendingImportData.customFormations);
@@ -1902,16 +1930,19 @@ STRICT COORDINATE & OUTPUT RULES:
     document.getElementById('qbCardSelector').onchange = setupArmBandEditor;
     document.getElementById('qbFormationFilterSelect').onchange = setupArmBandEditor;
     document.getElementById('clearArmBandBtn').onclick = () => {
+      if (!requirePaidTier('editing QB arm band cards')) return;
       const idx = parseInt(document.getElementById('qbCardSelector').value, 10) || 0, srcIdx = [2, 3, 6, 7].includes(idx) ? 2 : 0, ab = loadArmBandSlots();
       ab[srcIdx] = Array(12).fill(null); syncArmBandCards(ab); saveArmBandSlots(ab); setupArmBandEditor(); pushPlaybookToCloud(true); showToast('Cleared card set');
     };
     document.getElementById('autoFillArmBandBtn').onclick = () => {
+      if (!requirePaidTier('editing QB arm band cards')) return;
       const idx = parseInt(document.getElementById('qbCardSelector').value, 10) || 0, srcIdx = [2, 3, 6, 7].includes(idx) ? 2 : 0;
       const formFilter = document.getElementById('qbFormationFilterSelect').value || 'ALL', all = loadSavedPlays(), pool = formFilter === 'ALL' ? all : all.filter(p => p.formationKey === formFilter), ab = loadArmBandSlots();
       ab[srcIdx] = Array(12).fill(null).map((_, i) => pool[i] ? { playId: pool[i].id, name: pool[i].name, formation: resolvePlayFormationName(pool[i]), type: pool[i].type } : null);
       syncArmBandCards(ab); saveArmBandSlots(ab); setupArmBandEditor(); pushPlaybookToCloud(true); showToast('Filled card set');
     };
     document.getElementById('distributeArmBandBtn').onclick = () => {
+      if (!requirePaidTier('editing QB arm band cards')) return;
       const formFilter = document.getElementById('qbFormationFilterSelect').value || 'ALL', all = loadSavedPlays(), pool = formFilter === 'ALL' ? all : all.filter(p => p.formationKey === formFilter), ab = loadArmBandSlots();
       const toSlot = (p) => p ? { playId: p.id, name: p.name, formation: resolvePlayFormationName(p), type: p.type } : null;
       ab[0] = Array(12).fill(null).map((_, i) => toSlot(pool[i])); ab[2] = Array(12).fill(null).map((_, i) => toSlot(pool[i + 12]));
@@ -1933,6 +1964,7 @@ STRICT COORDINATE & OUTPUT RULES:
       populateFormationDropdowns(); renderCustomFormations(); resizeCanvas();
       const plays = loadSavedPlays(); if (plays.length) loadPlayIntoEditor(plays[0], true);
       setupArmBandEditor(); setActiveTool('select'); setFieldTheme('turf');
+      applyFreeTierLocks();
       initSquadOpExFirebase();
     });
   </script>
@@ -1954,7 +1986,6 @@ STRICT COORDINATE & OUTPUT RULES:
       const { systemInstruction = "", responseSchema = null } = options;
       let lastErr = "";
       for (const modelName of ["gemini-3.5-flash-lite", "gemini-3.8-flash"]) {
-        // First try with strict responseSchema; if SDK rejects schema format, retry cleanly with JSON mime type only
         const configs = responseSchema
           ? [{ temperature: 0.25, responseMimeType: "application/json", responseSchema }, { temperature: 0.25, responseMimeType: "application/json" }]
           : [{ temperature: 0.25, responseMimeType: "application/json" }];
@@ -1969,10 +2000,7 @@ STRICT COORDINATE & OUTPUT RULES:
           } catch (err) {
             lastErr = err.message || String(err);
             const lower = lastErr.toLowerCase();
-            // If schema format error on attempt 0, fall through to attempt 1 (JSON mime only)
-            if (i === 0 && (lower.includes("schema") || lower.includes("invalid_argument") || lower.includes("invalid argument"))) {
-              continue;
-            }
+            if (i === 0 && (lower.includes("schema") || lower.includes("invalid_argument") || lower.includes("invalid argument"))) continue;
             if (!lower.includes("404") && !lower.includes("not found") && !lower.includes("unavailable")) throw err;
             break;
           }
