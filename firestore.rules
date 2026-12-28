@@ -26,15 +26,17 @@ service cloud.firestore {
 
     function isOrgOwner(orgId) {
       return isSignedIn()
+        && exists(/databases/$(database)/documents/organizations/$(orgId))
         && get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid == request.auth.uid;
     }
 
     function isOrgAdmin(orgId) {
-      let orgData = get(/databases/$(database)/documents/organizations/$(orgId)).data;
-      return isSignedIn() && (
-        orgData.ownerUid == request.auth.uid
-        || request.auth.uid in orgData.get('adminUids', [])
-      );
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/organizations/$(orgId))
+        && (
+          get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid == request.auth.uid
+          || request.auth.uid in get(/databases/$(database)/documents/organizations/$(orgId)).data.get('adminUids', [])
+        );
     }
 
     function isMember(orgId) {
@@ -93,8 +95,11 @@ service cloud.firestore {
 
       match /members/{uid} {
         allow read: if isAdmin() || (isNotBlocked() && (isMember(orgId) || request.auth.uid == uid));
-        allow create, update: if isAdmin() || (isNotBlocked() && (isOrgAdmin(orgId)
-          || (request.auth.uid == uid && request.resource.data.role != "owner")));
+        allow create, update: if isAdmin() || (isNotBlocked() && (
+          isOrgAdmin(orgId)
+          || (request.auth.uid == uid && request.resource.data.role != "owner")
+          || (request.auth.uid == uid && getAfter(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid == request.auth.uid)
+        ));
         allow delete: if isAdmin() || (isNotBlocked() && isOrgAdmin(orgId));
       }
 
@@ -138,6 +143,10 @@ service cloud.firestore {
     }
 
     match /{path=**}/invites/{inviteId} {
+      allow read: if isAdmin() || (isNotBlocked() && authEmailLower() != "" && resource.data.emailLower == authEmailLower());
+    }
+
+    match /{path=**}/members/{uid} {
       allow read: if isAdmin() || (isNotBlocked() && authEmailLower() != "" && resource.data.emailLower == authEmailLower());
     }
 
