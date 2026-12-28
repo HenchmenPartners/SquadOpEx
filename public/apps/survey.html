@@ -23,6 +23,7 @@
     .sync-status { font-size: 0.7rem; padding: 4px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.15); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
     .sync-status.local { background: rgba(245, 158, 11, 0.15); color: var(--warning); border-color: rgba(245, 158, 11, 0.35); }
     .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .tier-locked { opacity: 0.5 !important; }
 
     /* Bottom Nav */
     nav.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 4px calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 100; }
@@ -207,8 +208,8 @@
         <div class="card-title">
           <span>Position Alignment Board</span>
           <div style="display:flex; gap:6px;">
-            <button class="btn-action btn-success" onclick="exportSummaryCSV()">⬇️ Export CSV</button>
-            <button class="btn-action" onclick="exportBackupJSON()">💾 Backup JSON</button>
+            <button id="exportCsvBtn" class="btn-action btn-success" onclick="exportSummaryCSV()">⬇️ Export CSV</button>
+            <button id="exportJsonBtn" class="btn-action" onclick="exportBackupJSON()">💾 Backup JSON</button>
           </div>
         </div>
         <p class="card-subtitle">Recommended Fits automatically sync back to your Roster Overview tab.</p>
@@ -276,8 +277,8 @@
   <!-- Modal: Free Tier Upgrade -->
   <div class="modal-overlay" id="upgradeAiModal">
     <div class="modal" style="max-width:400px; text-align:center;">
-      <h3 style="color:#fbbf24; margin-bottom:8px;">👑 Upgrade to Unlock AI Brief</h3>
-      <p style="font-size:0.82rem; color:#cbd5e1; margin-bottom:16px;">AI Coaching Briefs &amp; Cloud Sync are included with <strong>Single Team ($20/yr)</strong> and <strong>Organization ($80/yr)</strong> plans.</p>
+      <h3 style="color:#fbbf24; margin-bottom:8px;">👑 Upgrade Required</h3>
+      <p id="upgradeModalMsg" style="font-size:0.82rem; color:#cbd5e1; margin-bottom:16px;">AI Coaching Briefs, Cloud Auto-Save, and CSV/JSON Exports are included with <strong>Single Team ($20/yr)</strong> and <strong>Organization ($80/yr)</strong> plans.</p>
       <div style="display:flex; gap:8px; justify-content:center;">
         <button class="btn-action" onclick="closeModal('upgradeAiModal')">Not Now</button>
         <a href="../index.html#pricing-modal" target="_top" class="btn-action" style="background:#f59e0b; color:#0f172a; border-color:#f59e0b; text-decoration:none; font-weight:800;">Upgrade Plan →</a>
@@ -342,9 +343,9 @@
     const clientSessionId = "srv_" + Math.random().toString(36).slice(2);
 
     // State
-    let rosterPlayers = [];   // [{ num, firstName, lastName }] synced from apps/roster
-    let ratingsMap = {};      // { [num]: { courage, speed, leverage, iq, notes, recFit, updatedBy, updatedAt } }
-    let feedEntries = [];     // [{ id, coach, date, riser, struggler, miscast, scheme, timestamp }]
+    let rosterPlayers = [];
+    let ratingsMap = {};
+    let feedEntries = [];
 
     document.getElementById("surveyDate").value = new Date().toISOString().split("T")[0];
 
@@ -354,6 +355,25 @@
       if (v === "single_team" || v === "single-team" || v === "team") return "single_team";
       return "free";
     }
+
+    // FREE TIER GATE HELPERS
+    function requirePaidTier(featureName = "this feature") {
+      if (canSaveToCloud) return true;
+      const msg = document.getElementById("upgradeModalMsg");
+      if (msg) {
+        msg.innerHTML = `<strong>${esc(featureName)}</strong> is locked on the Free Tier. Upgrade to <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> to unlock full access.`;
+      }
+      openModal("upgradeAiModal");
+      return false;
+    }
+
+    function applyFreeTierLocks() {
+      const lock = !canSaveToCloud;
+      ["exportCsvBtn", "exportJsonBtn", "generateAiBriefBtn"].forEach(id => {
+        document.getElementById(id)?.classList.toggle("tier-locked", lock);
+      });
+    }
+
     const getScopeKey = () => `${activeOrgId || "local"}_${activeTeamId || "org"}`;
     const getLocalSurveyKey = () => `squadopex_survey_${getScopeKey()}`;
     const getScopedAppDocRef = (key) => !activeOrgId ? null : (activeTeamId ? doc(fbDb, "organizations", activeOrgId, "teams", activeTeamId, "apps", key) : doc(fbDb, "organizations", activeOrgId, "apps", key));
@@ -383,8 +403,9 @@
       document.getElementById("syncText").textContent = text;
     }
 
-    // Load / Save Survey Data
+    // Load / Save Survey Data (blocked on Free Tier)
     function saveLocalSurvey() {
+      if (!canSaveToCloud) return;
       try { localStorage.setItem(getLocalSurveyKey(), JSON.stringify({ ratings: ratingsMap, feed: feedEntries })); } catch (e) {}
     }
     function loadLocalSurvey() {
@@ -403,8 +424,11 @@
     }
 
     function scheduleCloudSave(immediate = false) {
+      if (!canSaveToCloud || !currentUser || !activeOrgId) {
+        setSyncUI(false, activeOrgId ? "Free Tier (Locked)" : "Local Mode");
+        return;
+      }
       saveLocalSurvey();
-      if (!canSaveToCloud || !currentUser || !activeOrgId) { setSyncUI(false, activeOrgId ? "Free Tier (Local)" : "Local Mode"); return; }
       setSyncUI(true, "Saving...");
       const run = async () => {
         try {
@@ -428,7 +452,6 @@
 
       if (!currentUser || !activeOrgId) return;
 
-      // 1. Live Roster Listener (Roster -> Survey)
       unsubRoster = onSnapshot(getScopedAppDocRef(ROSTER_APP_KEY), (snap) => {
         if (snap.exists()) {
           const d = snap.data()?.data || snap.data() || {};
@@ -440,7 +463,6 @@
         }
       });
 
-      // 2. Live Survey Listener
       unsubSurvey = onSnapshot(getScopedAppDocRef(APP_KEY), (snap) => {
         if (!snap.exists()) return;
         const wrap = snap.data() || {};
@@ -450,7 +472,7 @@
         feedEntries = Array.isArray(d.feed) ? d.feed : [];
         saveLocalSurvey();
         renderAll();
-        setSyncUI(canSaveToCloud, canSaveToCloud ? "Team Synced" : "Free Tier (Local)");
+        setSyncUI(canSaveToCloud, canSaveToCloud ? "Team Synced" : "Free Tier (Locked)");
       });
     }
 
@@ -484,7 +506,8 @@
         document.getElementById("loggedInCoachBadge").textContent = `👤 ${getCoachLabel()}`;
         if (!user || !activeOrgId) {
           canSaveToCloud = false;
-          setSyncUI(false, activeOrgId ? "Sign in via SquadOpEx" : "Local Mode");
+          applyFreeTierLocks();
+          setSyncUI(false, activeOrgId ? "Sign in via SquadOpEx" : "Free Tier (Locked)");
           updateHeaderBranding();
           subscribeTeamData();
           return;
@@ -497,8 +520,9 @@
           activeOrgTier = normalizeTier(orgData.tier);
           canSaveToCloud = isAdmin || activeOrgTier === "single_team" || activeOrgTier === "organization";
           isOwnerOrAdmin = isAdmin || orgData.ownerUid === user.uid;
+          applyFreeTierLocks();
           document.getElementById("clearFeedBtn").style.display = isOwnerOrAdmin ? "inline-flex" : "none";
-          setSyncUI(canSaveToCloud, canSaveToCloud ? "Team Synced" : "Free Tier (Local)");
+          setSyncUI(canSaveToCloud, canSaveToCloud ? "Team Synced" : "Free Tier (Locked)");
 
           if (activeOrgTier === "organization") {
             subscribeOrgTeams(activeOrgId);
@@ -508,6 +532,8 @@
             subscribeTeamData();
           }
         } catch (err) {
+          canSaveToCloud = false;
+          applyFreeTierLocks();
           setSyncUI(false, "Offline Mode");
           subscribeTeamData();
         }
@@ -634,9 +660,10 @@
 
     function renderAll() { renderMatrix(); renderSummary(); renderFeed(); }
 
-    // Survey Submit & Feed Deletion
+    // Survey Submit & Feed Deletion (gated on Free Tier)
     document.getElementById("surveyForm").addEventListener("submit", (e) => {
       e.preventDefault();
+      if (!requirePaidTier("Submitting & Saving Weekly Surveys")) return;
       feedEntries.unshift({
         id: "f_" + Date.now(),
         coach: getCoachLabel(),
@@ -670,8 +697,7 @@
     // 1-CLICK AI COACHING BRIEF (FIREBASE AI LOGIC + APP CHECK)
     // =========================================================================
     window.generateAiCoachingBrief = async function() {
-      const isAdmin = (currentUser?.email || "").toLowerCase() === ADMIN_EMAIL;
-      if (!canSaveToCloud && !isAdmin) { openModal("upgradeAiModal"); return; }
+      if (!requirePaidTier("AI Coaching Brief")) return;
 
       const btn = document.getElementById("generateAiBriefBtn");
       const st = document.getElementById("aiBriefStatus");
@@ -730,8 +756,9 @@ Produce a crisp, practical coaching brief with these 4 sections:
       } catch (e) {}
     };
 
-    // Exports, Tabs & Modals
+    // Exports (gated on Free Tier), Tabs & Modals
     window.exportSummaryCSV = function() {
+      if (!requirePaidTier("Exporting CSV reports")) return;
       let csv = "Jersey #,Player Name,Courage,Speed,Leverage,IQ,Recommended Fit,Last Updated By,Updated At\n";
       [...rosterPlayers].sort((a, b) => (parseInt(a.num) || 999) - (parseInt(b.num) || 999)).forEach(p => {
         const r = getPlayerRating(p.num);
@@ -744,6 +771,7 @@ Produce a crisp, practical coaching brief with these 4 sections:
     };
 
     window.exportBackupJSON = function() {
+      if (!requirePaidTier("Downloading JSON backups")) return;
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify({ org: activeOrgName, team: activeTeamName, exportedAt: new Date().toISOString(), ratings: ratingsMap, feed: feedEntries }, null, 2)], { type: "application/json" }));
       a.download = `${(activeTeamName || activeOrgName).toLowerCase().replace(/[^a-z0-9]+/g, "_")}_survey_backup.json`;
@@ -763,6 +791,7 @@ Produce a crisp, practical coaching brief with these 4 sections:
     window.openModal = (id) => { document.getElementById(id).style.display = "flex"; };
     window.closeModal = (id) => { document.getElementById(id).style.display = "none"; };
 
+    applyFreeTierLocks();
     initFirebase();
   </script>
 </body>
