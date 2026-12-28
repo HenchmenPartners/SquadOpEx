@@ -8,7 +8,7 @@
     :root {
       --bg: #070b14; --bg-soft: #0f172a; --card: #111827; --line: #1f2937;
       --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6; --accent-hover: #2563eb;
-      --green: #10b981; --red: #ef4444;
+      --green: #10b981; --red: #ef4444; --amber: #f59e0b;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -42,10 +42,12 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; }
     .icon-box { width: 42px; height: 42px; border-radius: 10px; background: rgba(59, 130, 246, 0.14); border: 1px solid rgba(59, 130, 246, 0.3); display: grid; place-items: center; font-size: 1.2rem; margin-bottom: 1rem; }
-    .card h3 { margin: 0 0 0.5rem; font-size: 1.2rem; }
+    .card h3 { margin: 0 0 0.5rem; font-size: 1.2rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
     .card p { margin: 0 0 1rem; color: var(--muted); font-size: 0.94rem; }
     .card ul { margin: 0 0 1.25rem; padding-left: 1.15rem; color: #cbd5e1; font-size: 0.89rem; }
     .card-link { color: #60a5fa; font-weight: 600; font-size: 0.9rem; }
+    .badge-tbd { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.2rem 0.55rem; border-radius: 999px; background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .card-tbd { border-style: dashed; border-color: #334155; }
     footer { border-top: 1px solid var(--line); padding: 2.25rem 0; color: #64748b; font-size: 0.88rem; }
     .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; align-items: center; }
     .modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(6px); display: none; place-items: center; padding: 1rem; }
@@ -77,6 +79,7 @@
       <a href="#" class="brand"><span class="brand-dot">SOE</span>SquadOpEx</a>
       <div class="nav-links">
         <a href="#tools">Coaching Suite</a>
+        <a href="#operations">Operations Suite</a>
         <button class="btn-link" type="button" data-open="pricing-modal">Pricing</button>
       </div>
       <div class="nav-actions">
@@ -157,9 +160,38 @@
     </div>
   </section>
 
+  <section id="operations" style="padding-top: 1.5rem;">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Operations Suite</h2>
+        <p>League finances, treasurer workflows, and board reporting — coming soon.</p>
+      </div>
+      <div class="grid">
+        <article class="card card-tbd">
+          <div>
+            <div class="icon-box">💰</div>
+            <h3>Budget Management <span class="badge-tbd">TBD</span></h3>
+            <p>Track season income, equipment &amp; field expenses, budget vs. actuals, and treasurer tasks in one organized hub.</p>
+            <ul><li>Season budget vs. actual tracking</li><li>Transaction &amp; receipt categorization</li><li>CSV / JSON backup &amp; export</li></ul>
+          </div>
+          <span class="card-link" style="color: #fbbf24;">Coming Soon (TBD)</span>
+        </article>
+        <article class="card card-tbd">
+          <div>
+            <div class="icon-box">🏛️</div>
+            <h3>Board Dashboard <span class="badge-tbd">TBD</span></h3>
+            <p>Clean, board-ready snapshots summarizing program health, compliance checklists, cash flow, and action items.</p>
+            <ul><li>Executive overview for board meetings</li><li>Compliance &amp; milestone task tracker</li><li>One-click printable board reports</li></ul>
+          </div>
+          <span class="card-link" style="color: #fbbf24;">Coming Soon (TBD)</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <footer>
     <div class="wrap footer-inner">
-      <div><strong>SquadOpEx</strong> &bull; Youth Football Coaching Suite</div>
+      <div><strong>SquadOpEx</strong> &bull; Youth Football Suite</div>
       <div style="display:flex;gap:1.25rem;">
         <button class="btn-link" type="button" data-open="pricing-modal">Pricing</button>
         <button class="btn-link" type="button" data-open="auth-modal">Sign In</button>
