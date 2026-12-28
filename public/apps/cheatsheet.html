@@ -34,6 +34,7 @@
     .btn-print { background: #22c55e; color: #052e16; font-weight: 800; }
     .btn-subtle { background: rgba(255, 255, 255, 0.15); color: #f1f5f9; }
     .btn-danger { background: #ef4444; color: #fff; }
+    .tier-locked { opacity: 0.55 !important; }
 
     .status-pill { font-size: 11px; padding: 4px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: #e2e8f0; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
     .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; flex-shrink: 0; }
@@ -185,7 +186,7 @@
       <div class="toolbar-actions">
         <button id="openAiBtn" type="button" class="btn btn-ai">✨ AI PDF Update</button>
         <button id="openBackupBtn" type="button" class="btn btn-backup">💾 Backups</button>
-        <label for="jsonImportInput" class="btn btn-subtle" style="cursor:pointer;">📂 JSON</label>
+        <label id="jsonImportLabel" for="jsonImportInput" class="btn btn-subtle" style="cursor:pointer;">📂 JSON</label>
         <button id="openResetBtn" type="button" class="btn btn-subtle">↺ Reset</button>
         <button id="printBtn" type="button" class="btn btn-print">🖨️ Print 1-Page PDF</button>
       </div>
@@ -215,7 +216,7 @@
     </div>
   </div>
 
-  <!-- MODAL 0: UNIFIED GAME-DAY PLAN (OPPONENT DEFENSE + PLAYMAKER PLAYS IN ONE VIEW) -->
+  <!-- MODAL 0: UNIFIED GAME-DAY PLAN -->
   <div id="gamePlanModal" class="modal-backdrop">
     <div class="modal modal-wide">
       <div class="modal-header">
@@ -224,7 +225,6 @@
       </div>
       <div class="modal-body">
 
-        <!-- SECTION A: SIMPLIFIED OPPONENT & DEFENSIVE LOOKS -->
         <div class="gp-section">
           <div class="gp-section-title">
             <span>🛡️ 1. Opponent &amp; Defensive Looks</span>
@@ -296,7 +296,6 @@
           <div id="definedDefensesList" class="def-builder-list"></div>
         </div>
 
-        <!-- SECTION B: PLAYMAKER PLAY SELECTOR -->
         <div class="gp-section">
           <div class="gp-section-title">
             <span>🏈 2. Select Game-Day Plays (Playmaker)</span>
@@ -307,7 +306,7 @@
             <div><strong style="color:#065f46;">Playmaker:</strong> <span id="pmConnectionStatus" style="color:#047857; font-weight:600;">Ready to sync</span></div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button id="pmRefreshBtn" type="button" class="btn btn-playmaker" style="padding:4px 9px; font-size:11px;">🔄 Sync</button>
-              <label for="pmJsonFileInput" class="btn btn-subtle" style="background:#e2e8f0; color:#0f172a; padding:4px 9px; font-size:11px; cursor:pointer;">📂 Load .json</label>
+              <label id="pmJsonFileLabel" for="pmJsonFileInput" class="btn btn-subtle" style="background:#e2e8f0; color:#0f172a; padding:4px 9px; font-size:11px; cursor:pointer;">📂 Load .json</label>
               <input type="file" id="pmJsonFileInput" accept=".json" style="display:none;" />
             </div>
           </div>
@@ -385,6 +384,25 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-subtle" style="color:#334155; background:#e2e8f0;" data-close-modal="resetModal">Cancel</button>
         <button id="confirmResetBtn" type="button" class="btn btn-danger">Yes, Reset Sheet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: FREE TIER UPGRADE GATE -->
+  <div id="upgradeTierModal" class="modal-backdrop" style="z-index: 3000;">
+    <div class="modal" style="max-width:430px; border: 2px solid #f59e0b;">
+      <div class="modal-header" style="background:#0f172a;">
+        <h2>👑 Upgrade Required</h2>
+        <button type="button" class="modal-close" data-close-modal="upgradeTierModal">&times;</button>
+      </div>
+      <div class="modal-body" style="text-align:center; padding: 20px 18px;">
+        <p id="upgradeTierMsg" style="font-size:13px; color:#334155; line-height:1.5;">
+          Saving, JSON backups/imports, cloud sync, and AI Play Calling require a <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> plan.
+        </p>
+      </div>
+      <div class="modal-footer" style="justify-content:center;">
+        <button type="button" class="btn btn-subtle" style="color:#334155; background:#e2e8f0;" data-close-modal="upgradeTierModal">Keep Browsing</button>
+        <a href="../index.html#pricing-modal" target="_top" class="btn" style="background:#f59e0b; color:#0f172a; text-decoration:none; font-weight:800;">Upgrade Plan →</a>
       </div>
     </div>
   </div>
@@ -507,7 +525,6 @@
 
     const cloneData = (o) => JSON.parse(JSON.stringify(o));
     const loadLocalSheet = () => { try { const r = localStorage.getItem(LOCAL_SHEET_KEY); if (r) return { ...cloneData(DEFAULT_DATA), ...JSON.parse(r) }; } catch (e) {} return cloneData(DEFAULT_DATA); };
-    const saveLocalSheet = () => { try { localStorage.setItem(LOCAL_SHEET_KEY, JSON.stringify(sheetData)); } catch (e) {} };
 
     let sheetData = loadLocalSheet(), isEditMode = true, autoSaveTimer = null, toastTimer = null;
     let pmPlays = [], pmArmbandMap = {}, pmSelectedIds = new Set(sheetData.selectedPlayIds || []);
@@ -520,6 +537,30 @@
     const openModal = (id) => document.getElementById(id)?.classList.add("open");
     const closeModal = (id) => document.getElementById(id)?.classList.remove("open");
     const formatTime = (ms) => ms ? new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Just now";
+
+    // FREE TIER GATE HELPERS
+    function requirePaidTier(featureName = "this feature") {
+      if (canSaveToCloud) return true;
+      const msg = document.getElementById("upgradeTierMsg");
+      if (msg) {
+        msg.innerHTML = `<strong>${escapeHtml(featureName)}</strong> is locked on the Free Tier. Upgrade to <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> to unlock full access.`;
+      }
+      openModal("upgradeTierModal");
+      return false;
+    }
+
+    function applyFreeTierLocks() {
+      const ids = ["openAiBtn", "openBackupBtn", "jsonImportLabel", "pmJsonFileLabel", "applyGamePlanAiBtn", "runAiBtn", "saveCloudBackupBtn", "downloadJsonBtn"];
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("tier-locked", !canSaveToCloud);
+      });
+    }
+
+    const saveLocalSheet = () => {
+      if (!canSaveToCloud) return;
+      try { localStorage.setItem(LOCAL_SHEET_KEY, JSON.stringify(sheetData)); } catch (e) {}
+    };
 
     function buildArmbandMap(rawArmband) {
       const map = {};
@@ -573,7 +614,14 @@
         currentUser = user;
         if (unsubLive) { unsubLive(); unsubLive = null; }
         if (unsubBackups) { unsubBackups(); unsubBackups = null; }
-        if (!user || !activeOrgId) { canSaveToCloud = false; setCloudStatus("", activeOrgId ? "Sign in via SquadOpEx" : "Local Mode"); await syncFromPlaymaker(true); renderBackupsList(); return; }
+        if (!user || !activeOrgId) {
+          canSaveToCloud = false;
+          applyFreeTierLocks();
+          setCloudStatus("", activeOrgId ? "Sign in via SquadOpEx" : "Free Tier (Locked)");
+          await syncFromPlaymaker(true);
+          renderBackupsList();
+          return;
+        }
         try {
           const isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL;
           const orgSnap = await getDoc(doc(fbDb, "organizations", activeOrgId));
@@ -581,12 +629,13 @@
           const tier = normalizeTier(orgData.tier);
           canSaveToCloud = isAdmin || tier === "single_team" || tier === "organization";
           isOwnerOrAdmin = isAdmin || orgData.ownerUid === user.uid;
+          applyFreeTierLocks();
 
           if (!urlParams.get("teamName") && activeTeamId) {
             try { const ts = await getDoc(doc(fbDb, "organizations", activeOrgId, "teams", activeTeamId)); if (ts.exists()) { const tName = ts.data()?.name || ts.data()?.teamName; if (tName) setTeamBadge(tName); } } catch (e) {}
           } else if (!resolvedTeamName && (orgData.name || orgData.orgName)) setTeamBadge(orgData.name || orgData.orgName);
 
-          setCloudStatus(canSaveToCloud ? "connected" : "", canSaveToCloud ? "Team Synced" : "Free Tier (Local)");
+          setCloudStatus(canSaveToCloud ? "connected" : "", canSaveToCloud ? "Team Synced" : "Free Tier (Locked)");
           unsubLive = onSnapshot(getScopedAppDocRef(APP_KEY), (snap) => {
             if (!snap.exists()) return;
             const wrap = snap.data() || {};
@@ -603,13 +652,21 @@
             });
           } else renderBackupsList();
           await syncFromPlaymaker(true);
-        } catch (err) { setCloudStatus("error", "Sync Error"); await syncFromPlaymaker(true); }
+        } catch (err) {
+          canSaveToCloud = false;
+          applyFreeTierLocks();
+          setCloudStatus("error", "Sync Error");
+          await syncFromPlaymaker(true);
+        }
       });
     }
 
     function scheduleAutoSave() {
+      if (!canSaveToCloud || !currentUser || !activeOrgId) {
+        setCloudStatus("", activeOrgId ? "Free Tier (Locked)" : "Local Mode");
+        return;
+      }
       saveLocalSheet();
-      if (!canSaveToCloud || !currentUser || !activeOrgId) { setCloudStatus("", activeOrgId ? "Free Tier (Local)" : "Saved Locally"); return; }
       setCloudStatus("saving", "Saving..."); clearTimeout(autoSaveTimer); autoSaveTimer = setTimeout(() => saveLiveSheetToCloud(), 600);
     }
 
@@ -623,7 +680,8 @@
     }
 
     async function createCloudBackup(customLabel = "") {
-      if (!canSaveToCloud || !currentUser || !activeOrgId) { showToast("Cloud backups require a paid SquadOpEx tier. Downloading JSON instead.", "warn"); downloadJsonBackup(); return; }
+      if (!requirePaidTier("Cloud backups")) return;
+      if (!currentUser || !activeOrgId) { showToast("Sign in via SquadOpEx to save cloud backups.", "warn"); return; }
       try {
         const label = customLabel.trim() || `${sheetData.opponentName || "Sideline"} Snapshot`;
         await addDoc(getScopedBackupsColRef(), { appKey: APP_KEY, label, createdAtMs: Date.now(), createdByUid: currentUser.uid, sheetJson: JSON.stringify(sheetData) });
@@ -644,6 +702,7 @@
     }
 
     function downloadJsonBackup() {
+      if (!requirePaidTier("Downloading JSON backups")) return;
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(sheetData, null, 2)], { type: "application/json" }));
       a.download = `${(resolvedTeamName || "cheatsheet").toLowerCase().replace(/[^a-z0-9]+/g, "_")}_callsheet.json`; a.click(); showToast("Downloaded local JSON backup.", "success");
     }
@@ -881,6 +940,7 @@
     const fileToBase64 = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res({ mimeType: file.type || "application/pdf", data: r.result.split(",")[1], name: file.name }); r.onerror = rej; r.readAsDataURL(file); });
 
     async function callFirebaseAIJson(promptText, extraParts = [], onProgress = () => {}) {
+      if (!requirePaidTier("AI Call Sheet generation")) throw new Error("Upgrade required for AI features.");
       const systemInstruction = `You are a veteran youth/JV football Offensive Coordinator creating a laminated, high-IQ, 1-page sideline play-calling cheat sheet.
 STRICT OUTPUT RULES:
 1. SECTION 2 FIRST COLUMN (badges[].text): MUST contain ONLY the actual numeric play/wristband number like '#1', '#2', '#14'. NEVER output '#A', '#B', 'A', or 'B' in badges[].text (put 'A' or 'B' only in the badges[].set field).
@@ -954,6 +1014,7 @@ STRICT OUTPUT RULES:
     }
 
     async function applyGamePlanWithAI() {
+      if (!requirePaidTier("AI Game Plan Builder")) return;
       saveGamePlanMetaFromModal();
       const selectedPlays = pmPlays.filter((p) => pmSelectedIds.has(p.id));
       const st = document.getElementById("gpAiStatus"), btn = document.getElementById("applyGamePlanAiBtn");
@@ -982,6 +1043,7 @@ DEFENSE:\n${JSON.stringify(defSummary)}\nPLAYS:\n${JSON.stringify(playPayload)}`
     }
 
     async function runAiUpdater() {
+      if (!requirePaidTier("AI PDF Playbook Updater")) return;
       const pbFiles = Array.from(document.getElementById("playbookFile").files), abFiles = Array.from(document.getElementById("armbandFile").files), coachNotes = document.getElementById("coachNotes").value.trim();
       const btn = document.getElementById("runAiBtn"), box = document.getElementById("aiStatusBox");
       const setSt = (m, err = false, load = true) => { box.className = "ai-status-box show" + (err ? " error" : ""); document.getElementById("aiSpinner").style.display = load ? "block" : "none"; document.getElementById("aiStatusText").textContent = m; };
@@ -1016,12 +1078,31 @@ DEFENSE:\n${JSON.stringify(defSummary)}\nPLAYS:\n${JSON.stringify(playPayload)}`
     function bindAllEvents() {
       document.getElementById("toggleEditBtn").addEventListener("click", () => { isEditMode = !isEditMode; document.body.classList.toggle("editing-active", isEditMode); document.getElementById("editHelperBar").classList.toggle("hidden", !isEditMode); const b = document.getElementById("toggleEditBtn"); b.textContent = isEditMode ? "✏️ Edit: ON" : "🔒 Edit: OFF"; b.className = isEditMode ? "btn btn-edit-on" : "btn btn-edit-off"; renderSheet(); });
       document.getElementById("openGamePlanBtn").addEventListener("click", openGamePlanModal);
-      document.getElementById("openAiBtn").addEventListener("click", () => openModal("aiModal"));
-      document.getElementById("openBackupBtn").addEventListener("click", () => { renderBackupsList(); openModal("backupModal"); });
+      document.getElementById("openAiBtn").addEventListener("click", () => { if (!requirePaidTier("AI PDF Playbook Updater")) return; openModal("aiModal"); });
+      document.getElementById("openBackupBtn").addEventListener("click", () => { if (!requirePaidTier("Cloud Backups & JSON Export")) return; renderBackupsList(); openModal("backupModal"); });
       document.getElementById("openResetBtn").addEventListener("click", () => openModal("resetModal"));
       document.getElementById("printBtn").addEventListener("click", () => { if (document.activeElement) document.activeElement.blur(); window.print(); });
       document.getElementById("pmRefreshBtn").addEventListener("click", () => syncFromPlaymaker(false));
-      document.getElementById("pmJsonFileInput").addEventListener("change", (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const p = JSON.parse(r.result); if (!Array.isArray(p.plays)) throw new Error("Not a Playmaker backup file."); pmPlays = p.plays; pmArmbandMap = buildArmbandMap(p.armbandCards || p.armband); if (p.teamName) setTeamBadge(p.teamName); pmSelectedIds = new Set(pmPlays.map((x) => x.id)); document.getElementById("pmConnectionStatus").textContent = `Loaded from ${f.name} (${pmPlays.length} plays)`; populatePlaymakerFilterDropdowns(); renderPlaymakerPlaysList(); showToast(`Loaded ${pmPlays.length} Playmaker plays`, "success"); } catch (err) { showToast(err.message, "error"); } }; r.readAsText(f); e.target.value = ""; });
+
+      // Block file pickers on Free Tier
+      document.getElementById("pmJsonFileLabel").addEventListener("click", (e) => { if (!requirePaidTier("Loading Playmaker JSON files")) e.preventDefault(); });
+      document.getElementById("pmJsonFileInput").addEventListener("click", (e) => { if (!requirePaidTier("Loading Playmaker JSON files")) e.preventDefault(); });
+      document.getElementById("pmJsonFileInput").addEventListener("change", (e) => {
+        if (!requirePaidTier("Loading Playmaker JSON files")) { e.target.value = ""; return; }
+        const f = e.target.files?.[0]; if (!f) return; const r = new FileReader();
+        r.onload = () => { try { const p = JSON.parse(r.result); if (!Array.isArray(p.plays)) throw new Error("Not a Playmaker backup file."); pmPlays = p.plays; pmArmbandMap = buildArmbandMap(p.armbandCards || p.armband); if (p.teamName) setTeamBadge(p.teamName); pmSelectedIds = new Set(pmPlays.map((x) => x.id)); document.getElementById("pmConnectionStatus").textContent = `Loaded from ${f.name} (${pmPlays.length} plays)`; populatePlaymakerFilterDropdowns(); renderPlaymakerPlaysList(); showToast(`Loaded ${pmPlays.length} Playmaker plays`, "success"); } catch (err) { showToast(err.message, "error"); } };
+        r.readAsText(f); e.target.value = "";
+      });
+
+      document.getElementById("jsonImportLabel").addEventListener("click", (e) => { if (!requirePaidTier("Opening JSON Call Sheet files")) e.preventDefault(); });
+      document.getElementById("jsonImportInput").addEventListener("click", (e) => { if (!requirePaidTier("Opening JSON Call Sheet files")) e.preventDefault(); });
+      document.getElementById("jsonImportInput").addEventListener("change", (ev) => {
+        if (!requirePaidTier("Opening JSON Call Sheet files")) { ev.target.value = ""; return; }
+        const f = ev.target.files[0]; if (!f) return; const r = new FileReader();
+        r.onload = (e) => { try { const p = JSON.parse(e.target.result); if (!p.defensiveMatrix || !p.masterPlays) throw new Error("Invalid call sheet JSON."); sheetData = { ...cloneData(DEFAULT_DATA), ...p }; renderSheet(); scheduleAutoSave(); showToast("Loaded " + f.name, "success"); } catch (err) { showToast(err.message, "error"); } };
+        r.readAsText(f); ev.target.value = "";
+      });
+
       document.getElementById("pmFilterFormation").addEventListener("change", renderPlaymakerPlaysList);
       document.getElementById("pmFilterType").addEventListener("change", renderPlaymakerPlaysList);
       document.getElementById("pmSearchInput").addEventListener("input", renderPlaymakerPlaysList);
@@ -1034,7 +1115,6 @@ DEFENSE:\n${JSON.stringify(defSummary)}\nPLAYS:\n${JSON.stringify(playPayload)}`
       document.getElementById("definedDefensesList").addEventListener("click", (e) => { const d = e.target.closest("[data-remove-opp-def]"); if (d) { sheetData.opponentDefenses.splice(+d.getAttribute("data-remove-opp-def"), 1); renderDefinedDefensesList(); } });
       document.getElementById("applyGamePlanBtn").addEventListener("click", applyGamePlanInstant);
       document.getElementById("applyGamePlanAiBtn").addEventListener("click", applyGamePlanWithAI);
-      document.getElementById("jsonImportInput").addEventListener("change", (ev) => { const f = ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = (e) => { try { const p = JSON.parse(e.target.result); if (!p.defensiveMatrix || !p.masterPlays) throw new Error("Invalid call sheet JSON."); sheetData = { ...cloneData(DEFAULT_DATA), ...p }; renderSheet(); scheduleAutoSave(); showToast("Loaded " + f.name, "success"); } catch (err) { showToast(err.message, "error"); } }; r.readAsText(f); ev.target.value = ""; });
       document.getElementById("editHelperBar").addEventListener("mousedown", (e) => { const t = e.target.closest("[data-insert-tag]"); if (t) { e.preventDefault(); insertStyledTag(t.getAttribute("data-insert-tag")); return; } const b = e.target.closest("[data-insert-badge]"); if (b) { e.preventDefault(); insertBadge(b.getAttribute("data-insert-badge")); } });
       document.getElementById("fontScaleSlider").addEventListener("input", (e) => { sheetData.fontScale = Number(e.target.value); applyFontScale(sheetData.fontScale); scheduleAutoSave(); });
       const sheetEl = document.getElementById("callSheet");
@@ -1059,6 +1139,7 @@ DEFENSE:\n${JSON.stringify(defSummary)}\nPLAYS:\n${JSON.stringify(playPayload)}`
 
     renderSheet();
     bindAllEvents();
+    applyFreeTierLocks();
     initSquadOpExFirebase();
   </script>
 </body>
