@@ -81,8 +81,8 @@
         <p id="orgSummaryText" class="text-xs text-slate-400 mt-0.5">Loading your program...</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <label class="text-xs text-slate-400 font-semibold">Program:</label>
-        <select id="orgSwitcherSelect" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-emerald-300 font-bold focus:outline-none focus:border-emerald-500"></select>
+        <span class="text-xs text-slate-400 font-semibold">Program:</span>
+        <span id="orgNameBadge" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs sm:text-sm text-emerald-300 font-bold">Loading...</span>
         <span id="orgTierBadge" class="px-3 py-1.5 rounded-xl bg-sky-950 border border-sky-700/60 text-sky-300 font-extrabold uppercase text-[11px]">FREE</span>
       </div>
     </div>
@@ -191,22 +191,31 @@
   <div id="staffModal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-        <h2 class="text-base font-bold text-white font-chalk">COACHING STAFF &amp; INVITES</h2>
+        <div>
+          <h2 class="text-base font-bold text-white font-chalk">COACHING STAFF &amp; INVITES</h2>
+          <p id="staffSeatLimitText" class="text-[11px] text-slate-400 mt-0.5"></p>
+        </div>
         <button id="closeStaffModalBtn" type="button" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form id="inviteCoachForm" class="space-y-3">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <input id="inviteEmailInput" type="email" required placeholder="assistant@league.org" class="sm:col-span-2 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
           <select id="inviteRoleSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white">
-            <option value="coach">Coach</option>
+            <option value="coach">Assistant Coach</option>
             <option value="head_coach">Head Coach</option>
           </select>
         </div>
-        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Send Staff Invite</button>
+        <button id="sendStaffInviteBtn" type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold">Send Staff Invite</button>
       </form>
       <div id="staffStatusMsg" class="text-xs text-emerald-400"></div>
-      <div id="membersList" class="space-y-1.5 text-xs"></div>
-      <div id="invitesList" class="space-y-1.5 text-xs text-slate-400"></div>
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-bold uppercase text-slate-400">Active Members</div>
+        <div id="membersList" class="space-y-1.5 text-xs"></div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-bold uppercase text-slate-400">Invites</div>
+        <div id="invitesList" class="space-y-1.5 text-xs text-slate-400"></div>
+      </div>
     </div>
   </div>
 
@@ -251,6 +260,7 @@
 
   <script>
     const ADMIN_EMAIL = "menaghattas@gmail.com";
+    const MAX_TEAM_TIER_ASSISTANTS = 5;
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
       authDomain: "squadopex-5c5f4.firebaseapp.com",
@@ -416,13 +426,11 @@
       }
 
       activeOrgTier = normalizeTier(activeOrgData.tier);
+      $("orgNameBadge").textContent = activeOrgData.name || orgId;
       $("orgTierBadge").textContent = activeOrgTier.replace("_", " ").toUpperCase();
       $("freeTierBanner").classList.toggle("hidden", activeOrgTier !== "free");
       const isOrgTier = activeOrgTier === "organization";
       $("orgTeamsSection").classList.toggle("hidden", !isOrgTier);
-
-      const opt = $("orgSwitcherSelect").querySelector(`option[value="${orgId}"]`);
-      if (opt && activeOrgData.name) opt.textContent = activeOrgData.name;
 
       if (isOrgTier) {
         subscribeTeams(orgId);
@@ -483,15 +491,13 @@
         }
       }
 
-      const sel = $("orgSwitcherSelect");
-      sel.innerHTML = "";
-      for (const id of orgIds) {
-        const s = await db.collection("organizations").doc(id).get().catch(() => null);
-        if (s && s.exists) sel.innerHTML += `<option value="${id}">${s.data().name || id}</option>`;
-      }
       const preferred = (effectiveUserDoc.defaultOrgId && orgIds.has(effectiveUserDoc.defaultOrgId)) ? effectiveUserDoc.defaultOrgId : Array.from(orgIds)[0];
-      if (preferred) { sel.value = preferred; await selectOrg(preferred); }
-      else { $("orgSummaryText").textContent = "No organization assigned yet."; }
+      if (preferred) {
+        await selectOrg(preferred);
+      } else {
+        $("orgNameBadge").textContent = "None";
+        $("orgSummaryText").textContent = "No organization assigned yet.";
+      }
     }
 
     // PROFILE MODAL LOGIC
@@ -569,7 +575,6 @@
       }
     });
 
-    $("orgSwitcherSelect").addEventListener("change", async (e) => { if (effectiveUid && e.target.value) await selectOrg(e.target.value); });
     $("acceptInviteBtn").addEventListener("click", async () => {
       if (!currentUser || !activeInviteDoc || isImpersonating) return;
       const { ref, orgId, data } = activeInviteDoc, batch = db.batch();
@@ -579,20 +584,96 @@
       await batch.commit(); await loadOrgsForEffectiveUser();
     });
 
+    // STAFF & INVITES LOGIC (WITH 5-ASSISTANT LIMIT ON SINGLE TEAM TIER)
+    async function refreshStaffLists() {
+      if (!activeOrgId) return { usedAssistants: 0 };
+      const [mSnap, iSnap] = await Promise.all([
+        db.collection("organizations").doc(activeOrgId).collection("members").get(),
+        db.collection("organizations").doc(activeOrgId).collection("invites").get()
+      ]);
+
+      const nonOwnerMembers = mSnap.docs.filter((d) => d.id !== activeOrgData.ownerUid).length;
+      const pendingInvites = iSnap.docs.filter((d) => d.data().status === "pending").length;
+      const usedAssistants = nonOwnerMembers + pendingInvites;
+
+      const limitEl = $("staffSeatLimitText");
+      const sendBtn = $("sendStaffInviteBtn");
+      if (activeOrgTier === "single_team") {
+        limitEl.textContent = `Single Team Tier: ${usedAssistants} / ${MAX_TEAM_TIER_ASSISTANTS} Assistant Coaches used (incl. pending invites)`;
+        sendBtn.disabled = usedAssistants >= MAX_TEAM_TIER_ASSISTANTS;
+      } else if (activeOrgTier === "organization") {
+        limitEl.textContent = "Organization Tier: Unlimited Assistant Coaches";
+        sendBtn.disabled = false;
+      } else {
+        limitEl.textContent = "Free Tier: Upgrade to Single Team or Organization to add staff.";
+        sendBtn.disabled = false;
+      }
+
+      $("membersList").innerHTML = mSnap.docs.map((d) =>
+        `<div class="flex justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2"><span>${d.data().email || d.id}</span><span class="uppercase text-emerald-400 font-bold">${d.data().role || "coach"}</span></div>`
+      ).join("") || `<div class="text-slate-500">No members yet.</div>`;
+
+      $("invitesList").innerHTML = iSnap.docs.map((d) =>
+        `<div class="flex justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2"><span>${d.data().email} (${d.data().role})</span><span class="uppercase text-amber-400 font-bold">${d.data().status}</span></div>`
+      ).join("") || `<div class="text-slate-500">No invites yet.</div>`;
+
+      return { usedAssistants };
+    }
+
     $("staffInviteBtn").addEventListener("click", async () => {
+      $("staffStatusMsg").textContent = "";
       $("staffModal").classList.remove("hidden");
-      if (!activeOrgId) return;
-      const [mSnap, iSnap] = await Promise.all([db.collection("organizations").doc(activeOrgId).collection("members").get(), db.collection("organizations").doc(activeOrgId).collection("invites").get()]);
-      $("membersList").innerHTML = mSnap.docs.map((d) => `<div class="flex justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2"><span>${d.data().email || d.id}</span><span class="uppercase text-emerald-400 font-bold">${d.data().role || "coach"}</span></div>`).join("");
-      $("invitesList").innerHTML = iSnap.docs.map((d) => `<div class="flex justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2"><span>${d.data().email} (${d.data().role})</span><span class="uppercase text-amber-400 font-bold">${d.data().status}</span></div>`).join("");
+      await refreshStaffLists();
     });
     $("closeStaffModalBtn").addEventListener("click", () => $("staffModal").classList.add("hidden"));
 
     $("inviteCoachForm").addEventListener("submit", async (e) => {
-      e.preventDefault(); if (!currentUser || !activeOrgId) return;
-      const email = $("inviteEmailInput").value.trim(), role = $("inviteRoleSelect").value;
-      await db.collection("organizations").doc(activeOrgId).collection("invites").add({ email, emailLower: normEmail(email), role, orgName: activeOrgData?.name || activeOrgId, status: "pending", invitedBy: effectiveUid, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-      $("inviteEmailInput").value = ""; $("staffStatusMsg").textContent = `Invite sent to ${email}.`;
+      e.preventDefault();
+      if (!currentUser || !activeOrgId) {
+        $("staffStatusMsg").textContent = "No active program selected.";
+        return;
+      }
+
+      const email = $("inviteEmailInput").value.trim();
+      const role = $("inviteRoleSelect").value;
+      const orgName = activeOrgData?.name || activeOrgId;
+      const appUrl = window.location.origin + window.location.pathname.replace(/app\.html$/i, "index.html");
+
+      $("staffStatusMsg").textContent = `Checking seats & sending invite to ${email}...`;
+
+      try {
+        const { usedAssistants } = await refreshStaffLists();
+        if (activeOrgTier === "single_team" && usedAssistants >= MAX_TEAM_TIER_ASSISTANTS) {
+          $("staffStatusMsg").textContent = `Limit reached: Single Team tier allows up to ${MAX_TEAM_TIER_ASSISTANTS} assistant coaches. Upgrade to Organization for unlimited staff.`;
+          return;
+        }
+
+        // 1. Save pending invite in Firestore
+        await db.collection("organizations").doc(activeOrgId).collection("invites").add({
+          email,
+          emailLower: normEmail(email),
+          role,
+          orgName,
+          status: "pending",
+          invitedBy: effectiveUid,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        // 2. Queue email via Firebase Trigger Email extension (mail collection)
+        await db.collection("mail").add({
+          to: [email],
+          message: {
+            subject: `You're invited to join ${orgName} on SquadOpEx`,
+            text: `You have been invited to join ${orgName} on SquadOpEx as a ${role.replace("_", " ")}.\n\nSign in or create a free account using this email address (${email}) at:\n${appUrl}\n\nOnce signed in, click "Join Program" at the top of your dashboard.`
+          }
+        });
+
+        $("inviteEmailInput").value = "";
+        $("staffStatusMsg").textContent = `✓ Invite saved & email queued for ${email}.`;
+        await refreshStaffLists();
+      } catch (err) {
+        $("staffStatusMsg").textContent = `Invite failed: ${err.message}`;
+      }
     });
 
     // HELP ME & HELP CENTER LOGIC
