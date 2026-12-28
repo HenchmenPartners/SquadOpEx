@@ -682,7 +682,7 @@
       }
     });
 
-    // STAFF & INVITES LOGIC (MAILTO + AUTO-JOIN + 5-ASSISTANT LIMIT ON SINGLE TEAM TIER)
+    // STAFF & INVITES LOGIC (MAILTO + AUTO-JOIN + CANCEL INVITE + 5-ASSISTANT LIMIT ON SINGLE TEAM TIER)
     async function refreshStaffLists() {
       if (!activeOrgId) return { usedAssistants: 0 };
       const [mSnap, iSnap] = await Promise.all([
@@ -711,9 +711,34 @@
         `<div class="flex justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2"><span>${d.data().email || d.id}</span><span class="uppercase text-emerald-400 font-bold">${d.data().role || "coach"}</span></div>`
       ).join("") || `<div class="text-slate-500">No members yet.</div>`;
 
-      $("invitesList").innerHTML = iSnap.docs.map((d) =>
-        `<div class="flex justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2"><span>${d.data().email} (${d.data().role})</span><span class="uppercase text-amber-400 font-bold">${d.data().status}</span></div>`
-      ).join("") || `<div class="text-slate-500">No invites yet.</div>`;
+      const canCancel = isCurrentUserOrgAdmin();
+      $("invitesList").innerHTML = iSnap.docs.map((d) => {
+        const inv = d.data();
+        const isPending = inv.status === "pending";
+        return `<div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2">
+          <span class="truncate">${inv.email} (${inv.role})</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="uppercase ${isPending ? "text-amber-400" : "text-emerald-400"} font-bold">${inv.status}</span>
+            ${isPending && canCancel ? `<button type="button" data-cancel-invite-id="${d.id}" data-cancel-invite-email="${(inv.email || "").replace(/"/g, "&quot;")}" class="cancel-invite-btn px-2 py-0.5 rounded bg-red-950/80 hover:bg-red-900 border border-red-700/60 text-red-200 text-[11px] font-bold">Cancel</button>` : ""}
+          </div>
+        </div>`;
+      }).join("") || `<div class="text-slate-500">No invites yet.</div>`;
+
+      document.querySelectorAll(".cancel-invite-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const invId = btn.dataset.cancelInviteId;
+          const invEmail = btn.dataset.cancelInviteEmail || "this coach";
+          if (!confirm(`Cancel the pending invite for ${invEmail}?`)) return;
+          $("staffStatusMsg").textContent = `Canceling invite for ${invEmail}...`;
+          try {
+            await db.collection("organizations").doc(activeOrgId).collection("invites").doc(invId).delete();
+            $("staffStatusMsg").textContent = `✓ Canceled invite for ${invEmail}.`;
+            await refreshStaffLists();
+          } catch (err) {
+            $("staffStatusMsg").textContent = `Cancel failed: ${err.message}`;
+          }
+        });
+      });
 
       return { usedAssistants };
     }
