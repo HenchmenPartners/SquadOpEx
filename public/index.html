@@ -100,7 +100,7 @@
         <button id="hero-start" class="btn-primary btn-lg" type="button">Launch Free Workspace</button>
         <button class="btn-ghost btn-lg" type="button" data-open="pricing-modal">View Pricing Plans</button>
       </div>
-      <div id="global-status" class="hero-note">Ready &bull; Free tier lets you explore all apps (saving requires a paid tier)</div>
+      <div id="global-status" class="hero-note">Ready &bull; Free tier lets you explore all apps (saving &amp; AI require a paid tier)</div>
     </div>
   </header>
 
@@ -116,7 +116,7 @@
             <div class="icon-box">📋</div>
             <h3>Playmaker &amp; Wristbands</h3>
             <p>Drag-and-drop 11-on-11 play designer with motion-plus-route and motion-plus-block paths, formation grouping, and printable QB wristband cards.</p>
-            <ul><li>Dotted motion into solid route or T-bar block</li><li>Cloud auto-save on paid tiers</li><li>Formation-filtered printing &amp; wristband sync</li></ul>
+            <ul><li>Dotted motion into solid route or T-bar block</li><li>Cloud auto-save &amp; 5 AI pulls/day on paid tiers</li><li>Formation-filtered printing &amp; wristband sync</li></ul>
           </div>
           <a class="card-link" href="./apps/showcase.html?app=playmaker">Preview Playmaker &rarr;</a>
         </article>
@@ -195,7 +195,6 @@
       <div style="display:flex;gap:1.25rem;">
         <button class="btn-link" type="button" data-open="pricing-modal">Pricing</button>
         <button class="btn-link" type="button" data-open="auth-modal">Sign In</button>
-        <a href="./app.html">Workspace</a>
       </div>
     </div>
   </footer>
@@ -229,15 +228,15 @@
     <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="pricing-title">
       <button class="modal-close" type="button" data-close="pricing-modal">&times;</button>
       <h2 id="pricing-title" style="margin:0 0 0.35rem;">Simple Season Pricing</h2>
-      <p style="margin:0;color:var(--muted);font-size:0.94rem;">Explore free with no saving, or request a paid tier and we'll activate it for your program.</p>
+      <p style="margin:0;color:var(--muted);font-size:0.94rem;">Explore free with no saving or AI, or request a paid tier and we'll activate it for your program.</p>
       <div class="price-grid">
         <div class="price-card">
           <div>
             <h3 style="margin:0;">Free Tier</h3>
             <div id="price-free-display" class="price">$0</div>
             <ul style="padding-left:1.1rem;color:var(--muted);font-size:0.9rem;">
-              <li>Access all 5 coaching apps</li>
-              <li>Nothing saves to the cloud</li>
+              <li>Explore all 5 coaching apps</li>
+              <li>No cloud saving or AI tools</li>
             </ul>
           </div>
           <button id="btn-free" class="btn-ghost" type="button" style="width:100%;">Launch Free</button>
@@ -249,6 +248,7 @@
             <ul style="padding-left:1.1rem;color:#cbd5e1;font-size:0.9rem;">
               <li>1 Head Coach + up to 5 Assistants</li>
               <li>Full cloud save &amp; backups</li>
+              <li>5 AI pulls/day included</li>
             </ul>
           </div>
           <button class="btn-primary" data-tier="single_team" type="button" style="width:100%;">Request Single Team</button>
@@ -260,6 +260,7 @@
             <ul style="padding-left:1.1rem;color:var(--muted);font-size:0.9rem;">
               <li>Unlimited teams &amp; assistants</li>
               <li>Multiple HCs + org team switcher</li>
+              <li>5 AI pulls/day included</li>
             </ul>
           </div>
           <button class="btn-ghost" data-tier="organization" type="button" style="width:100%;">Request Organization</button>
@@ -420,8 +421,16 @@
     });
 
     auth.onAuthStateChanged(async (user) => {
-      const isAdmin = user && (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      let hasAdminClaim = false;
+      if (user) {
+        try {
+          const token = await user.getIdTokenResult();
+          hasAdminClaim = token?.claims?.admin === true;
+        } catch (e) {}
+      }
+      const isAdmin = Boolean(user && (hasAdminClaim || ((user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase() && user.emailVerified)));
       $("nav-admin").classList.toggle("is-hidden", !isAdmin);
+
       if (!user) {
         activeOrgId = null;
         $("auth-out").classList.remove("is-hidden"); $("auth-in").classList.add("is-hidden");
