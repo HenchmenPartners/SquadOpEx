@@ -11,8 +11,21 @@ service cloud.firestore {
         : "";
     }
 
+    function isVerifiedEmail() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && authEmailLower() != "";
+    }
+
     function isAdmin() {
-      return isSignedIn() && authEmailLower() == "menaghattas@gmail.com";
+      return isSignedIn() && (
+        (request.auth.token.admin == true && isVerifiedEmail())
+        || (authEmailLower() == "menaghattas@gmail.com" && isVerifiedEmail())
+      );
+    }
+
+    function validDocId(docId) {
+      return docId is string && docId.matches('^[A-Za-z0-9_-]{6,64}$');
     }
 
     function isNotBlocked() {
@@ -24,164 +37,310 @@ service cloud.firestore {
       );
     }
 
-    function isOrgOwner(orgId) {
-      return isSignedIn()
-        && exists(/databases/$(database)/documents/organizations/$(orgId))
-        && get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid == request.auth.uid;
+    function orgExists(orgId) {
+      return exists(/databases/$(database)/documents/organizations/$(orgId));
     }
 
-    function isOrgAdmin(orgId) {
+    function orgData(orgId) {
+      return get(/databases/$(database)/documents/organizations/$(orgId)).data;
+    }
+
+    function isOrgOwner(orgId) {
       return isSignedIn()
-        && exists(/databases/$(database)/documents/organizations/$(orgId))
-        && (
-          get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid == request.auth.uid
-          || request.auth.uid in get(/databases/$(database)/documents/organizations/$(orgId)).data.get('adminUids', [])
-        );
+        && orgExists(orgId)
+        && orgData(orgId).ownerUid == request.auth.uid;
+    }
+
+    function memberDoc(orgId, uid) {
+      return get(/databases/$(database)/documents/organizations/$(orgId)/members/$(uid));
     }
 
     function isMember(orgId) {
       return isSignedIn()
+        && orgExists(orgId)
         && exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid));
     }
 
-    function isPaidOrg(orgId) {
-      let tier = get(/databases/$(database)/documents/organizations/$(orgId)).data.tier;
-      return tier == "single_team" || tier == "organization";
+    function isOrgAdmin(orgId) {
+      return isMember(orgId) && (
+        isOrgOwner(orgId)
+        || request.auth.uid in orgData(orgId).get('adminUids', [])
+        || memberDoc(orgId, request.auth.uid).data.get('role', '') in ['owner', 'admin']
+      );
     }
 
+    function isPaidActiveOrg(orgId) {
+      return orgExists(orgId)
+        && orgData(orgId).get('status', 'active') == 'active'
+        && orgData(orgId).get('tier', 'free') in ['single_team', 'organization']
+        && (
+          !('expiresAt' in orgData(orgId))
+          || orgData(orgId).expiresAt == null
+          || (orgData(orgId).expiresAt is timestamp && orgData(orgId).expiresAt > request.time)
+        );
+    }
+
+    function hasMatchingOrgInvite(orgId) {
+      return isVerifiedEmail()
+        && exists(/databases/$(database)/documents/organizations/$(orgId)/invites/$(authEmailLower()))
+        && get(/databases/$(database)/documents/organizations/$(orgId)/invites/$(authEmailLower())).data.get('status', 'pending') == 'pending';
+    }
+
+    function teamDoc(orgId, teamId) {
+      return get(/databases/$(database)/documents/organizations/$(orgId)/teams/$(teamId));
+    }
+
+    function isAssignedToTeam(orgId, teamId) {
+      return isOrgAdmin(orgId) || (
+        isMember(orgId)
+        && exists(/databases/$(database)/documents/organizations/$(orgId)/teams/$(teamId))
+        && (
+          !('coachUids' in teamDoc(orgId, teamId).data)
+          || request.auth.uid in teamDoc(orgId, teamId).data.coachUids
+        )
+      );
+    }
+
+    // Platform config & AI kill-switch / quota docs
     match /platform_config/{docId} {
-      allow read: if true;
+      allow read: if docId == 'pricing' || isSignedIn();
       allow write: if isAdmin();
     }
 
-    match /pending_invites/{emailLower} {
-      allow read: if isAdmin()
-        || (isNotBlocked() && authEmailLower() != "" && authEmailLower() == emailLower)
-        || (isNotBlocked() && resource != null && resource.data.get('orgId', '') != '' && isOrgAdmin(resource.data.orgId));
-      allow create, update: if isAdmin()
-        || (isNotBlocked() && request.resource.data.get('orgId', '') != '' && isOrgAdmin(request.resource.data.orgId));
-      allow delete: if isAdmin()
-        || (isNotBlocked() && authEmailLower() != "" && authEmailLower() == emailLower)
-        || (isNotBlocked() && resource != null && resource.data.get('orgId', '') != '' && isOrgAdmin(resource.data.orgId));
+    match /ai_usage_monthly/{usageId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow write: if false;
     }
 
+    match /ai_alerts/{alertId} {
+      allow read, write: if false;
+    }
+
+    // Legacy pending_invites locked down from cross-org hijacking; use /organizations/{orgId}/invites/{emailLower}
+    match /pending_invites/{emailLower} {
+      allow read: if isAdmin() || (isVerifiedEmail() && authEmailLower() == emailLower);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // User profiles
     match /users/{uid} {
-      allow read: if isAdmin()
-        || (isSignedIn() && request.auth.uid == uid)
-        || (isNotBlocked() && resource.data.get('defaultOrgId', '') != '' && isOrgAdmin(resource.data.defaultOrgId));
-      allow create: if isAdmin() || (isSignedIn() && request.auth.uid == uid && request.resource.data.get('blocked', false) == false);
-      allow update: if isAdmin()
-        || (
-          isSignedIn() && request.auth.uid == uid && isNotBlocked()
-          && request.resource.data.get('blocked', false) == resource.data.get('blocked', false)
-          && request.resource.data.get('archived', false) == resource.data.get('archived', false)
-        )
-        || (
-          isNotBlocked()
-          && resource.data.get('defaultOrgId', '') != ''
-          && isOrgAdmin(resource.data.defaultOrgId)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['archived', 'blocked', 'archivedAt', 'updatedAt', 'defaultOrgId'])
-          && request.resource.data.archived == true
-          && request.resource.data.blocked == true
-        );
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+
+      allow create: if isAdmin() || (
+        isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 320
+        && request.resource.data.get('blocked', false) == false
+        && request.resource.data.get('archived', false) == false
+        && !('role' in request.resource.data)
+      );
+
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && request.auth.uid == uid
+        && isNotBlocked()
+        && request.resource.data.email is string
+        && request.resource.data.email.lower() == resource.data.email.lower()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'blocked', 'archived', 'role', 'admin', 'plan', 'tier'
+        ])
+      );
+
       allow delete: if isAdmin();
     }
 
+    // Organizations & isolated free sandbox
     match /organizations/{orgId} {
       allow read: if isAdmin() || (isNotBlocked() && isMember(orgId));
-      allow create: if isAdmin() || (
-        isNotBlocked() && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.tier == "free"
-      );
-      allow update: if isAdmin() || (
-        isNotBlocked() && isOrgAdmin(orgId)
-        && request.resource.data.tier == resource.data.tier
-        && request.resource.data.maxTeams == resource.data.maxTeams
-        && request.resource.data.maxSeats == resource.data.maxSeats
-        && request.resource.data.ownerUid == resource.data.ownerUid
-        && request.resource.data.get('adminUids', []) == resource.data.get('adminUids', [])
-        && request.resource.data.get('expiresAt', '') == resource.data.get('expiresAt', '')
-      );
-      allow delete: if isAdmin() || (isNotBlocked() && isOrgOwner(orgId));
 
-      match /members/{uid} {
-        allow read: if isAdmin() || (isNotBlocked() && (isMember(orgId) || request.auth.uid == uid));
-        allow create, update: if isAdmin() || (isNotBlocked() && (
-          isOrgAdmin(orgId)
-          || (request.auth.uid == uid && request.resource.data.role != "owner")
-          || (request.auth.uid == uid && getAfter(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid == request.auth.uid)
-        ));
-        allow delete: if isAdmin() || (isNotBlocked() && isOrgAdmin(orgId));
+      allow create: if isAdmin() || (
+        isNotBlocked()
+        && validDocId(orgId)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.tier == 'free'
+        && request.resource.data.get('status', 'active') == 'active'
+        && request.resource.data.get('maxTeams', 1) == 1
+        && request.resource.data.get('maxSeats', 1) == 1
+        && !('expiresAt' in request.resource.data)
+      );
+
+      allow update: if isAdmin() || (
+        isNotBlocked()
+        && isOrgAdmin(orgId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 120
+      );
+
+      // Recursive deletion requires Admin SDK / Cloud Function so child collections cannot be orphaned or reused
+      allow delete: if false;
+
+      match /members/{memberUid} {
+        allow read: if isAdmin() || (isNotBlocked() && (isMember(orgId) || request.auth.uid == memberUid));
+
+        allow create: if isAdmin() || (
+          isNotBlocked()
+          && orgExists(orgId)
+          && request.auth.uid == memberUid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.emailLower == authEmailLower()
+          && (
+            // Owner bootstrapping their own free sandbox org
+            (
+              getAfter(/databases/$(database)/documents/organizations/$(orgId)).data.ownerUid == request.auth.uid
+              && request.resource.data.role == 'owner'
+            )
+            // Invited coach accepting a verified, org-scoped invite with invite-matched role
+            || (
+              hasMatchingOrgInvite(orgId)
+              && request.resource.data.role != 'owner'
+              && request.resource.data.role == get(/databases/$(database)/documents/organizations/$(orgId)/invites/$(authEmailLower())).data.role
+            )
+          )
+        );
+
+        allow update: if isAdmin() || (
+          isNotBlocked()
+          && isOrgAdmin(orgId)
+          && resource.data.get('role', '') != 'owner'
+          && request.resource.data.get('role', '') != 'owner'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teamIds', 'status', 'updatedAt'])
+        );
+
+        allow delete: if isAdmin() || (
+          isNotBlocked()
+          && isOrgAdmin(orgId)
+          && resource.data.get('role', '') != 'owner'
+        );
       }
 
-      match /invites/{inviteId} {
-        allow read: if isAdmin() || (isNotBlocked() && (isMember(orgId)
-          || (authEmailLower() != "" && resource.data.emailLower == authEmailLower())));
-        allow create, delete: if isAdmin() || (isNotBlocked() && isOrgAdmin(orgId));
-        allow update: if isAdmin() || (isNotBlocked() && (isOrgAdmin(orgId)
-          || (
-            authEmailLower() != ""
-            && resource.data.emailLower == authEmailLower()
-            && request.resource.data.status == "accepted"
-            && request.resource.data.acceptedBy == request.auth.uid
-          )));
+      match /invites/{inviteEmailLower} {
+        allow read: if isAdmin() || (
+          isNotBlocked()
+          && (
+            isOrgAdmin(orgId)
+            || (isVerifiedEmail() && resource.data.emailLower == authEmailLower())
+          )
+        );
+
+        allow create: if isAdmin() || (
+          isNotBlocked()
+          && isOrgAdmin(orgId)
+          && inviteEmailLower == authEmailLower() == false
+          && request.resource.data.orgId == orgId
+          && request.resource.data.emailLower is string
+          && request.resource.data.emailLower == inviteEmailLower
+          && request.resource.data.role in ['coach', 'assistant', 'admin']
+          && request.resource.data.status == 'pending'
+        );
+
+        allow update: if isAdmin() || (
+          isNotBlocked()
+          && isVerifiedEmail()
+          && resource.data.emailLower == authEmailLower()
+          && resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedBy', 'acceptedAt'])
+          && request.resource.data.status in ['accepted', 'declined']
+          && request.resource.data.acceptedBy == request.auth.uid
+        );
+
+        allow delete: if isAdmin() || (isNotBlocked() && isOrgAdmin(orgId));
       }
 
       match /apps/{appKey} {
         allow read: if isAdmin() || (isNotBlocked() && isMember(orgId));
-        allow write: if isAdmin() || (isNotBlocked() && isMember(orgId) && isPaidOrg(orgId));
+        allow create, update: if isAdmin() || (
+          isNotBlocked()
+          && isMember(orgId)
+          && isPaidActiveOrg(orgId)
+          && request.resource.data.keys().hasAny(['data', 'updatedAt'])
+        );
+        allow delete: if isAdmin();
       }
 
       match /teams/{teamId} {
-        allow read: if isAdmin() || (isNotBlocked() && isMember(orgId));
-        allow create, update, delete: if isAdmin() || (isNotBlocked() && isMember(orgId) && isPaidOrg(orgId));
+        allow read: if isAdmin() || (isNotBlocked() && isAssignedToTeam(orgId, teamId));
+        allow create, delete: if isAdmin();
+        allow update: if isAdmin() || (
+          isNotBlocked()
+          && isOrgAdmin(orgId)
+          && isPaidActiveOrg(orgId)
+        );
 
         match /apps/{appKey} {
-          allow read: if isAdmin() || (isNotBlocked() && isMember(orgId));
-          allow write: if isAdmin() || (isNotBlocked() && isMember(orgId) && isPaidOrg(orgId));
+          allow read: if isAdmin() || (isNotBlocked() && isAssignedToTeam(orgId, teamId));
+          allow create, update: if isAdmin() || (
+            isNotBlocked()
+            && isAssignedToTeam(orgId, teamId)
+            && isPaidActiveOrg(orgId)
+            && request.resource.data.keys().hasAny(['data', 'updatedAt'])
+          );
+          allow delete: if isAdmin();
         }
 
         match /backups/{backupId} {
-          allow read, create: if isAdmin() || (isNotBlocked() && isMember(orgId) && isPaidOrg(orgId));
+          allow read: if isAdmin() || (isNotBlocked() && isAssignedToTeam(orgId, teamId));
+          allow create: if isAdmin() || (
+            isNotBlocked()
+            && isAssignedToTeam(orgId, teamId)
+            && isPaidActiveOrg(orgId)
+          );
           allow delete: if isAdmin() || (isNotBlocked() && isOrgAdmin(orgId));
         }
       }
 
       match /backups/{backupId} {
-        allow read, create: if isAdmin() || (isNotBlocked() && isMember(orgId) && isPaidOrg(orgId));
+        allow read: if isAdmin() || (isNotBlocked() && isMember(orgId));
+        allow create: if isAdmin() || (isNotBlocked() && isMember(orgId) && isPaidActiveOrg(orgId));
         allow delete: if isAdmin() || (isNotBlocked() && isOrgAdmin(orgId));
       }
     }
 
+    // Scoped collection-group reads only for the caller's own verified email / uid
     match /{path=**}/invites/{inviteId} {
-      allow read: if isAdmin() || (isNotBlocked() && authEmailLower() != "" && resource.data.emailLower == authEmailLower());
+      allow read: if isAdmin() || (isVerifiedEmail() && resource.data.emailLower == authEmailLower());
     }
 
     match /{path=**}/members/{uid} {
-      allow read: if isAdmin() || (isNotBlocked() && authEmailLower() != "" && resource.data.emailLower == authEmailLower());
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
     }
 
+    // Request queues with safe ID validation
     match /upgrade_requests/{reqId} {
-      allow create: if isNotBlocked() && request.resource.data.uid == request.auth.uid;
+      allow create: if isNotBlocked()
+        && isVerifiedEmail()
+        && validDocId(reqId)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.requestedTier in ['single_team', 'organization'];
       allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
       allow update, delete: if isAdmin();
     }
 
     match /admin_requests/{reqId} {
-      allow create: if isNotBlocked() && request.resource.data.uid == request.auth.uid;
+      allow create: if isNotBlocked()
+        && isVerifiedEmail()
+        && validDocId(reqId)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending';
       allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
       allow update, delete: if isAdmin();
     }
 
     match /support_requests/{reqId} {
-      allow create: if isNotBlocked() && request.resource.data.uid == request.auth.uid;
+      allow create: if isNotBlocked()
+        && isVerifiedEmail()
+        && validDocId(reqId)
+        && request.resource.data.uid == request.auth.uid;
       allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
       allow update, delete: if isAdmin();
     }
 
+    // Server-only outbound mail queue (blocks client spam/phishing relay)
     match /mail/{mailId} {
-      allow create: if isNotBlocked();
-      allow read, update, delete: if isAdmin();
+      allow read, write: if false;
     }
   }
 }
