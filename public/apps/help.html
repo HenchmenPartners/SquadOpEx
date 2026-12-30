@@ -109,8 +109,8 @@
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
     import { getFirestore, initializeFirestore, doc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
-    import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-ai.js";
     import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
+    import { callSquadOpExAI } from "./ai-client.js";
 
     const SQUADOPEX_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
@@ -124,7 +124,7 @@
 
     const ADMIN_EMAIL = "menaghattas@gmail.com";
     const RECAPTCHA_SITE_KEY = "6LeoqVEuAAAAALpkThdUbeFtWrIYPgUR0SQ8aT7Z";
-    const AI_MODEL_CHAIN = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+    const AI_MODEL_DEFAULT = "gemini-3.5-flash-lite";
 
     // Apps scanned when Admin clicks "Scan All Apps & Update Help"
     const APP_FILES_TO_SCAN = [
@@ -143,10 +143,12 @@
       isTokenAutoRefreshEnabled: true
     });
     const auth = getAuth(app);
-    const ai = getAI(app, { backend: new GoogleAIBackend() });
     let db;
     try { db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true }); }
     catch (e) { db = getFirestore(app); }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const activeOrgId = urlParams.get("orgId") || "platform_admin";
 
     const CATEGORIES = [
       { id: "all", label: "All Topics", icon: "fa-layer-group", badgeColor: "text-slate-300 bg-slate-800 border-slate-700" },
@@ -209,10 +211,10 @@
       {
         id: "pm-ai", category: "playmaker", badge: "Playmaker",
         title: "Using the AI Play Builder",
-        keywords: "ai play builder generate canvas diagram prompt gemini",
+        keywords: "ai play builder generate canvas diagram prompt gemini quota limit",
         summary: "Describe a play in plain English and have AI draw all 11 offensive players and routes on the canvas.",
         steps: [
-          "Click **AI Build Play** in the top toolbar (available on Single Team and Organization plans).",
+          "Click **AI Build Play** in the top toolbar (available on Single Team and Organization plans; up to **5 AI pulls/day**).",
           "Describe the formation, routes, blocks, and reads.",
           "Click **1. Generate on Canvas** to review, tweak any route if needed, then click **2. Save to Playbook**."
         ]
@@ -235,8 +237,8 @@
         summary: "Link your Playmaker plays directly into a laminatable 1-page game-day call sheet.",
         steps: [
           "Open **Game-Day Call Sheet** from the Dashboard—it pulls your team's saved Playmaker plays and wristband numbers automatically.",
-          "Use the **Gameplay Plan** pop-out to organize plays by down, distance, field zone, and defensive looks.",
-          "Use the AI tools to generate situational scripts and setup/counter-punch combos, then print on one page."
+          "Use the **Game Plan (Playmaker)** pop-out to organize plays by down, distance, field zone, and defensive looks.",
+          "Use the AI tools (up to **5 AI pulls/day** on paid plans) to generate situational scripts and setup/counter-punch combos, then print on one page."
         ]
       },
       {
@@ -256,7 +258,7 @@
         keywords: "ai drill generator describe target skill suggest options approve diagram",
         summary: "Generate brand-new drills with custom turf diagrams and coaching points in two ways.",
         steps: [
-          "Click **✨ AI Drill Generator** in the Swap-In Alternates bar of any circuit.",
+          "Click **✨ AI Drill Generator** in the Swap-In Alternates bar of any circuit (up to **5 AI pulls/day** on paid plans).",
           "**Option 1 (Describe a Drill):** Type how your drill works and click **Generate Drill & Turf Diagram**.",
           "**Option 2 (Target a Skill):** Enter a weakness or focus area, click **Suggest Drills**, and pick one of the 4 options to draw.",
           "Review the diagram and cues, then click **Approve & Add to Alternates**."
@@ -292,7 +294,7 @@
         summary: "Turn your staff's weekly surveys and matrix ratings into a 1-page coaches meeting brief.",
         steps: [
           "Open the **AI Brief** tab in Coaches Survey.",
-          "Click **✨ Generate AI Coaching Brief** (paid plans).",
+          "Click **✨ Generate AI Coaching Brief** (paid plans, **5 AI pulls/day**).",
           "Review the 4-part brief and click **📋 Copy Brief** to share with your coaching staff."
         ]
       },
@@ -321,12 +323,12 @@
       {
         id: "bl-tiers", category: "billing", badge: "Plans & Sync",
         title: "Free Tier vs. Paid Plans, Cloud Sync & Renewals",
-        keywords: "free tier single team organization pricing cloud save expired subscription renew",
+        keywords: "free tier single team organization pricing cloud save expired subscription renew ai limit",
         summary: "Understand what saves to the cloud, how AI access works, and how to upgrade or renew.",
         steps: [
-          "**Free Tier:** Explore all 5 apps using local browser storage. Cloud Auto-Save and AI tools require a paid plan.",
-          "**Single Team:** Unlocks real-time cloud sync, AI tools, and up to 6 coaching seats for one team.",
-          "**Organization:** Unlocks unlimited teams with isolated data, unlimited staff seats, and the in-app Team Switcher.",
+          "**Free Tier:** Explore all apps in sandbox mode. Cloud Auto-Save and AI tools (**Not available on free tier**) require a paid plan.",
+          "**Single Team:** Unlocks real-time cloud sync, **5 AI pulls/day**, and up to 6 coaching seats for one team.",
+          "**Organization:** Unlocks unlimited teams with isolated data, **5 AI pulls/day**, unlimited staff seats, and the in-app Team Switcher.",
           "To upgrade or renew an expired subscription, click **Request Upgrade** from the banner or Pricing modal."
         ]
       }
@@ -390,7 +392,7 @@
     }
 
     // =========================================================================
-    // ADMIN AUTO-SCAN: FETCHES ALL LIVE APPS & REWRITES HELP VIA FIREBASE AI
+    // ADMIN AUTO-SCAN: FETCHES ALL LIVE APPS & REWRITES HELP VIA squadOpExAi
     // =========================================================================
     function extractUiDigest(htmlText, appLabel) {
       const parsed = new DOMParser().parseFromString(htmlText, "text/html");
@@ -450,17 +452,17 @@
         }
 
         if (scannedCount === 0) {
-          throw new Error("Could not fetch app files. Make sure you are running on your hosted GitHub Pages URL (not file://).");
+          throw new Error("Could not fetch app files. Make sure you are running on your hosted site (not file://).");
         }
 
-        status.textContent = `2/3 Read ${scannedCount} apps. Generating updated help guides with AI...`;
+        status.textContent = `2/3 Read ${scannedCount} apps. Generating updated help guides via squadOpExAi...`;
 
         const prompt = `You are writing the official searchable Help Center for SquadOpEx, a youth tackle football coaching web platform.
 Below is a live UI scan extracted directly from the platform's HTML files:
 
 ${digests.join("\n\n")}
 
-Generate 14 to 18 crisp, practical help articles covering every major feature, button, tab, AI tool, cross-app sync (Playmaker->Call Sheet, Roster<->Survey, Drills->Weekly Planner), printing option, profile/org-admin workflow, and subscription/sync rule found in the scan.
+Generate 14 to 18 crisp, practical help articles covering every major feature, button, tab, AI tool (5 AI pulls/day on paid plans; blocked on free tier), cross-app sync (Playmaker->Call Sheet, Roster<->Survey, Drills->Weekly Planner), printing option, profile/org-admin workflow, and subscription/sync rule found in the scan.
 
 Return ONLY valid JSON with this exact schema:
 {
@@ -481,41 +483,31 @@ Rules:
 - Keep steps concrete, accurate to the scanned UI labels, and easy for a busy youth football coach to follow.
 - Do not mention internal code, HTML, Firestore, or file names.`;
 
-        let generated = null;
-        let lastErr = "";
-        for (const modelName of AI_MODEL_CHAIN) {
-          status.textContent = `2/3 Generating guides with ${modelName}...`;
-          try {
-            const model = getGenerativeModel(ai, {
-              model: modelName,
-              generationConfig: { responseMimeType: "application/json" }
-            });
-            const resp = await model.generateContent(prompt);
-            let raw = (resp.response.text() || "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed.articles) && parsed.articles.length >= 5) {
-              generated = parsed.articles;
-              break;
-            }
-          } catch (err) {
-            lastErr = err.message || String(err);
-            const lower = lastErr.toLowerCase();
-            if (!lower.includes("404") && !lower.includes("not found") && !lower.includes("unavailable")) throw err;
-          }
-        }
+        const resp = await callSquadOpExAI({
+          app,
+          orgId: activeOrgId,
+          feature: "help_center_scan",
+          prompt,
+          responseSchema: null,
+          model: AI_MODEL_DEFAULT
+        });
 
-        if (!generated) throw new Error(lastErr || "AI did not return valid help articles.");
+        const raw = String(resp?.text || "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.articles) || parsed.articles.length < 5) {
+          throw new Error("AI did not return valid help articles.");
+        }
 
         status.textContent = "3/3 Publishing updated Help Center to all users...";
         await setDoc(doc(db, "platform_config", "help_articles"), {
-          articles: generated,
+          articles: parsed.articles,
           scannedAppsCount: scannedCount,
           updatedBy: auth.currentUser?.email || ADMIN_EMAIL,
           updatedAt: serverTimestamp(),
           updatedAtMs: Date.now()
         }, { merge: true });
 
-        status.textContent = `✓ Updated ${generated.length} help guides from ${scannedCount} live apps!`;
+        status.textContent = `✓ Updated ${parsed.articles.length} help guides from ${scannedCount} live apps!`;
       } catch (err) {
         status.textContent = `Update failed: ${err.message}`;
       } finally {
@@ -541,9 +533,19 @@ Rules:
       renderArticles();
     });
 
-    // Auth Check for Admin Button Visibility
-    onAuthStateChanged(auth, (user) => {
-      isPlatformAdmin = Boolean(user && (user.email || "").toLowerCase() === ADMIN_EMAIL);
+    // Auth Check for Admin Button Visibility (supports custom claim + verified fallback)
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        isPlatformAdmin = false;
+        document.getElementById("adminHelpBar").classList.add("hidden");
+        return;
+      }
+      let hasAdminClaim = false;
+      try {
+        const token = await user.getIdTokenResult();
+        hasAdminClaim = token?.claims?.admin === true;
+      } catch (e) {}
+      isPlatformAdmin = Boolean(hasAdminClaim || ((user.email || "").toLowerCase() === ADMIN_EMAIL && user.emailVerified));
       document.getElementById("adminHelpBar").classList.toggle("hidden", !isPlatformAdmin);
     });
 
