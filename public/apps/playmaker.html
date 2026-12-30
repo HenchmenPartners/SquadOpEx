@@ -9,6 +9,7 @@
   <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-functions-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
@@ -104,7 +105,7 @@
         <span id="cloudSyncText">Connecting...</span>
       </span>
 
-      <button id="openAiBuildPlayBtn" class="px-2.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center space-x-1.5 transition active:scale-95 shadow" title="Build Play with Gemini AI">
+      <button id="openAiBuildPlayBtn" class="px-2.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center space-x-1.5 transition active:scale-95 shadow" title="Build Play with AI (Paid Plans: 5/month)">
         <i class="fa-solid fa-wand-magic-sparkles"></i>
         <span>AI Build Play</span>
       </button>
@@ -405,7 +406,7 @@
     </div>
   </div>
 
-  <!-- MODAL: AI PLAY BUILDER POP-OUT (UPGRADED SEMANTIC OC ENGINE, NO API KEY INPUT) -->
+  <!-- MODAL: AI PLAY BUILDER POP-OUT (SERVER-ENFORCED VIA squadOpExAi) -->
   <div id="aiBuildPlayModal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
     <div class="bg-slate-900 border border-purple-500/50 rounded-2xl w-full max-w-xl p-5 shadow-2xl space-y-3.5 max-h-[94vh] overflow-y-auto scrollbar-thin">
       <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
@@ -413,6 +414,7 @@
           <div class="flex items-center space-x-2">
             <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i>
             <h3 class="text-base font-bold text-white font-chalk">AI PLAY BUILDER</h3>
+            <span id="aiQuotaBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-950 border border-purple-600/60 text-purple-300">5/5 left this month</span>
           </div>
           <p class="text-[11px] text-slate-400 mt-0.5">AI picks legal assignments &amp; yard offsets; Playmaker snaps exact alignment &amp; routes.</p>
         </div>
@@ -495,7 +497,7 @@
       <div>
         <h3 class="text-lg font-bold text-white font-chalk">UPGRADE REQUIRED</h3>
         <p id="upgradeModalMsg" class="text-xs text-slate-300 mt-1.5 leading-relaxed">
-          AI Play Builder, Cloud Auto-Save, and JSON Backups/Imports are included with <strong>Single Team ($20/yr)</strong> and <strong>Organization ($80/yr)</strong> plans.
+          Not available on free tier. AI Play Builder (5 pulls/month), Cloud Auto-Save, and JSON Backups/Imports are included with <strong>Single Team ($20/yr)</strong> and <strong>Organization ($80/yr)</strong> plans.
         </p>
       </div>
       <div class="flex justify-center gap-2 pt-1">
@@ -604,7 +606,7 @@
 
   <div id="toastMessage" class="fixed bottom-16 sm:bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-slate-700 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-2xl z-50 pointer-events-none opacity-0 transition-opacity duration-200"></div>
 
-  <script>
+    <script>
     // =========================================================================
     // SQUADOPEX SHARED FIREBASE + STRICT TEAM ISOLATION + FREE TIER GATES
     // =========================================================================
@@ -619,12 +621,22 @@
     };
     const APP_KEY = "playmaker";
     const ADMIN_EMAIL = "menaghattas@gmail.com";
+    const DAILY_AI_LIMIT = 5;
 
     function normalizeTier(raw) {
       const v = String(raw || "free").trim().toLowerCase();
       if (v === "org" || v === "organization") return "organization";
       if (v === "single_team" || v === "single-team" || v === "team") return "single_team";
       return "free";
+    }
+
+    function isOrgNotExpired(orgData) {
+      const exp = orgData?.expiresAt;
+      if (!exp) return true;
+      if (typeof exp.toMillis === "function") return exp.toMillis() > Date.now();
+      if (typeof exp.seconds === "number") return exp.seconds * 1000 > Date.now();
+      const parsed = Date.parse(exp);
+      return Number.isNaN(parsed) ? true : parsed > Date.now();
     }
 
     if (!firebase.apps.length) firebase.initializeApp(SQUADOPEX_CONFIG);
@@ -641,14 +653,14 @@
     const STORAGE_KEY_FORMATIONS = `squadopex_pm_forms_${SCOPE_KEY}`;
     const STORAGE_KEY_ARMBAND = `squadopex_pm_armband_${SCOPE_KEY}`;
 
-    let currentUser = null, canSaveToCloud = false, cloudSaveTimer = null, localAutoSaveTimer = null, firestoreUnsubscribe = null, activeListenerScope = '';
+    let currentUser = null, canSaveToCloud = false, hasLoadedInitialCloud = false, cloudSaveTimer = null, localAutoSaveTimer = null, firestoreUnsubscribe = null, activeListenerScope = '';
 
     function requirePaidTier(featureName = 'this feature') {
       const isAdmin = (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
       if (canSaveToCloud || isAdmin) return true;
       const msg = document.getElementById('upgradeModalMsg');
       if (msg) {
-        msg.innerHTML = `<strong>${escapeHtml(featureName)}</strong> is locked on the Free Tier. Upgrade to <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> to unlock full access.`;
+        msg.innerHTML = `Not available on free tier. <strong>${escapeHtml(featureName)}</strong> is locked on the Free Tier. Upgrade to <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> to unlock full access (including 5 AI pulls/day).`;
       }
       document.getElementById('upgradeAiModal')?.classList.remove('hidden');
       return false;
@@ -666,6 +678,29 @@
         const el = document.getElementById(id);
         if (el) el.classList.toggle('opacity-50', !unlocked);
       });
+    }
+
+    function updateAiQuotaBadge(used = null, remaining = null) {
+      const badge = document.getElementById('aiQuotaBadge');
+      if (!badge) return;
+      const isAdmin = (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
+      if (isAdmin) {
+        badge.textContent = 'Admin • Unlimited';
+        return;
+      }
+      if (!canSaveToCloud) {
+        badge.textContent = 'Free Tier • Locked';
+        return;
+      }
+      if (typeof remaining === 'number') {
+        badge.textContent = `${Math.max(0, remaining)}/${DAILY_AI_LIMIT} left today`;
+        return;
+      }
+      if (typeof used === 'number') {
+        badge.textContent = `${Math.max(0, DAILY_AI_LIMIT - used)}/${DAILY_AI_LIMIT} left today`;
+        return;
+      }
+      badge.textContent = `${DAILY_AI_LIMIT}/${DAILY_AI_LIMIT} left today`;
     }
 
     function setTeamScopeBadge(name) {
@@ -757,6 +792,7 @@
     }
 
     function escapeHtml(str) { return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s])); }
+    function safeDomId(id) { return String(id || '').replace(/[^A-Za-z0-9_-]/g, ''); }
     function loadCustomFormations() { try { const r = localStorage.getItem(STORAGE_KEY_FORMATIONS); return r ? JSON.parse(r) : {}; } catch (e) { return {}; } }
     function saveCustomFormations(d) {
       const isAdmin = (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
@@ -809,7 +845,7 @@
         setCloudSyncStatus('local', 'Free Tier (Locked)');
         return;
       }
-      if (!currentUser || !activeOrgId) { setCloudSyncStatus('local', 'Local Mode'); return; }
+      if (!currentUser || !activeOrgId || !hasLoadedInitialCloud) { setCloudSyncStatus('local', 'Loading...'); return; }
       const exec = () => {
         setCloudSyncStatus('saving', 'Saving...');
         const payload = JSON.parse(JSON.stringify({
@@ -825,6 +861,7 @@
     function scheduleAutoSave(immediate = false) {
       const isAdmin = (currentUser?.email || '').toLowerCase() === ADMIN_EMAIL;
       if (!canSaveToCloud && !isAdmin) { setCloudSyncStatus('local', 'Free Tier (Locked)'); return; }
+      if (!hasLoadedInitialCloud) return;
       clearTimeout(localAutoSaveTimer);
       const run = () => { saveCurrentPlay(true); pushPlaybookToCloud(immediate); };
       if (immediate) run(); else localAutoSaveTimer = setTimeout(run, 180);
@@ -833,21 +870,35 @@
     function initSquadOpExFirebase() {
       fbAuth.onAuthStateChanged(async (user) => {
         currentUser = user;
+        hasLoadedInitialCloud = false;
         if (firestoreUnsubscribe) { firestoreUnsubscribe(); firestoreUnsubscribe = null; }
-        if (!user || !activeOrgId) { canSaveToCloud = false; applyFreeTierLocks(); setCloudSyncStatus('local', 'Free Tier (Locked)'); return; }
+        if (!user || !activeOrgId) {
+          canSaveToCloud = false; applyFreeTierLocks(); updateAiQuotaBadge();
+          setCloudSyncStatus('local', 'Free Tier (Locked)');
+          return;
+        }
         try {
           const isAdmin = (user.email || '').toLowerCase() === ADMIN_EMAIL;
           const orgSnap = await fbDb.collection('organizations').doc(activeOrgId).get();
           const orgData = orgSnap.data() || {};
           await resolveTeamDisplayName(orgData);
           const tier = normalizeTier(orgData.tier);
-          canSaveToCloud = isAdmin || tier === 'single_team' || tier === 'organization';
+          const activePaid = (orgData.status || 'active') === 'active' && (tier === 'single_team' || tier === 'organization') && isOrgNotExpired(orgData);
+          canSaveToCloud = isAdmin || activePaid;
           applyFreeTierLocks();
+          updateAiQuotaBadge();
           activeListenerScope = SCOPE_KEY;
           setCloudSyncStatus(canSaveToCloud ? 'synced' : 'local', canSaveToCloud ? 'Team Synced' : 'Free Tier (Locked)');
 
           const primaryRef = getScopedDocRef(), snap0 = await primaryRef.get();
-          if (!snap0.exists && activeTeamId) {
+          if (snap0.exists) {
+            const d0 = snap0.data()?.data || snap0.data() || {};
+            if (Array.isArray(d0.plays) && d0.plays.length) savePlaysToStorage(d0.plays);
+            if (d0.customFormations) saveCustomFormations(d0.customFormations);
+            const ab0 = unpackArmBandFromFirestore(d0); if (ab0) saveArmBandSlots(ab0);
+            populateFormationDropdowns(); renderCustomFormations(); refreshSavedPlaysList(); setupArmBandEditor();
+            if (Array.isArray(d0.plays) && d0.plays.length) loadPlayIntoEditor(d0.plays[0], true);
+          } else if (activeTeamId) {
             const fb = await getOrgFallbackDocRef().get();
             if (fb.exists && fb.data()?.data?.plays?.length) {
               const fd = fb.data().data;
@@ -858,6 +909,8 @@
               loadPlayIntoEditor(fd.plays[0], true);
             }
           }
+          hasLoadedInitialCloud = true;
+
           firestoreUnsubscribe = primaryRef.onSnapshot((docSnap) => {
             if (activeListenerScope !== SCOPE_KEY || !docSnap.exists || isDragging || isDrawing) return;
             const wrap = docSnap.data();
@@ -869,7 +922,10 @@
             populateFormationDropdowns(); renderCustomFormations(); refreshSavedPlaysList(); setupArmBandEditor();
             if (Array.isArray(d.plays) && d.plays.length) loadPlayIntoEditor(d.plays.find(p => p.id === currentPlayId) || d.plays[0], true);
           });
-        } catch (err) { canSaveToCloud = false; applyFreeTierLocks(); setCloudSyncStatus('local', 'Offline Mode'); }
+        } catch (err) {
+          canSaveToCloud = false; applyFreeTierLocks(); updateAiQuotaBadge();
+          setCloudSyncStatus('local', 'Offline Mode');
+        }
       });
     }
 
@@ -1127,6 +1183,8 @@
 
     function loadPlayIntoEditor(pd, silent = false) {
       stopSimulation(true);
+      historyStack = [];
+      cancelDrawingRoute();
       const c = getFieldCenter();
       currentPlayId = pd.id || ('play_' + Date.now()); currentFormationKey = pd.formationKey || 'single_wing_beast';
       currentFormationName = resolvePlayFormationName(pd); currentPlayType = pd.type || 'run'; setPlayNotes(pd.notes || ''); updatePlayTypeUI();
@@ -1139,13 +1197,13 @@
     function populateFormationDropdowns() {
       const all = { ...FORMATION_PRESETS, ...loadCustomFormations() }, plays = loadSavedPlays();
       const fs = document.getElementById('formationFilterSelect');
-      if (fs) { fs.innerHTML = `<option value="ALL">All Formations (${plays.length})</option>` + Object.keys(all).map(k => `<option value="${k}">${escapeHtml(getFormationName(k))} (${plays.filter(p => p.formationKey === k).length})</option>`).join(''); fs.value = activeFormationFilter; }
+      if (fs) { fs.innerHTML = `<option value="ALL">All Formations (${plays.length})</option>` + Object.keys(all).map(k => `<option value="${escapeHtml(k)}">${escapeHtml(getFormationName(k))} (${plays.filter(p => p.formationKey === k).length})</option>`).join(''); fs.value = activeFormationFilter; }
       const qbFs = document.getElementById('qbFormationFilterSelect');
-      if (qbFs) { const pv = qbFs.value || 'ALL'; qbFs.innerHTML = `<option value="ALL">All Formations (${plays.length})</option>` + Object.keys(all).map(k => `<option value="${k}">${escapeHtml(getFormationName(k))} (${plays.filter(p => p.formationKey === k).length})</option>`).join(''); qbFs.value = pv; }
+      if (qbFs) { const pv = qbFs.value || 'ALL'; qbFs.innerHTML = `<option value="ALL">All Formations (${plays.length})</option>` + Object.keys(all).map(k => `<option value="${escapeHtml(k)}">${escapeHtml(getFormationName(k))} (${plays.filter(p => p.formationKey === k).length})</option>`).join(''); qbFs.value = pv; }
       ['newPlayFormationSelect', 'saveAsFormationSelect', 'renamePlayFormationSelect', 'aiPlayFormationSelect', 'printFormationSelect'].forEach(id => {
         const el = document.getElementById(id); if (!el) return;
         const prev = el.value;
-        el.innerHTML = Object.keys(all).map(k => `<option value="${k}">${escapeHtml(getFormationName(k))}</option>`).join('');
+        el.innerHTML = Object.keys(all).map(k => `<option value="${escapeHtml(k)}">${escapeHtml(getFormationName(k))}</option>`).join('');
         el.value = (prev && all[prev]) ? prev : currentFormationKey;
       });
     }
@@ -1172,7 +1230,7 @@
       const container = document.getElementById('customFormationsContainer'); if (!container) return;
       const custom = loadCustomFormations(), keys = Object.keys(custom);
       if (!keys.length) { container.innerHTML = ''; return; }
-      container.innerHTML = keys.map(k => `<div data-formation="${k}" class="custom-formation-btn flex items-center justify-between p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-sky-700/50 cursor-pointer text-xs transition"><div class="truncate"><span class="font-bold text-sky-300 text-[11px]">${escapeHtml(custom[k].name)}</span> <span class="text-[9px] text-slate-400">Custom</span></div><button class="del-custom-form text-slate-500 hover:text-red-400 px-1" title="Delete Custom Formation"><i class="fa-solid fa-trash text-[10px]"></i></button></div>`).join('');
+      container.innerHTML = keys.map(k => `<div data-formation="${escapeHtml(k)}" class="custom-formation-btn flex items-center justify-between p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-sky-700/50 cursor-pointer text-xs transition"><div class="truncate"><span class="font-bold text-sky-300 text-[11px]">${escapeHtml(custom[k].name)}</span> <span class="text-[9px] text-slate-400">Custom</span></div><button class="del-custom-form text-slate-500 hover:text-red-400 px-1" title="Delete Custom Formation"><i class="fa-solid fa-trash text-[10px]"></i></button></div>`).join('');
       container.querySelectorAll('.custom-formation-btn').forEach(el => {
         const key = el.dataset.formation;
         el.onclick = (e) => { if (e.target.closest('.del-custom-form')) return; loadFormation(key); scheduleAutoSave(false); showToast(`Loaded ${getFormationName(key)}`); };
@@ -1196,7 +1254,7 @@
       const plays = loadSavedPlays(), list = activeFormationFilter === 'ALL' ? plays : plays.filter(p => p.formationKey === activeFormationFilter);
       document.getElementById('filterFormationNameText').textContent = activeFormationFilter === 'ALL' ? 'All Formations' : getFormationName(activeFormationFilter);
       document.getElementById('filteredPlaysCountBadge').textContent = `${list.length} ${list.length === 1 ? 'play' : 'plays'}`;
-      c.innerHTML = list.map(p => `<div draggable="true" class="play-card-item p-2 rounded-lg ${p.id === currentPlayId ? 'bg-emerald-950/50 border-emerald-500/70' : 'bg-slate-800 border-slate-700 hover:border-slate-600'} border flex items-center justify-between gap-1.5 cursor-pointer" data-id="${p.id}"><div class="flex items-center space-x-2 min-w-0 flex-1"><span class="drag-handle text-slate-500 hover:text-slate-300 px-0.5 shrink-0" title="Drag to reorder"><i class="fa-solid fa-grip-vertical text-[11px]"></i></span><div class="truncate"><div class="font-bold text-white text-xs truncate">${escapeHtml(p.name)}</div><div class="text-[10px] text-slate-400 truncate">${escapeHtml(resolvePlayFormationName(p))}</div></div></div><div class="flex items-center space-x-1 shrink-0"><button class="edit-play-btn text-slate-400 hover:text-amber-300 px-1 text-[11px]" title="Rename or Move"><i class="fa-solid fa-pen"></i></button><button class="del-btn text-slate-500 hover:text-red-400 px-1 text-xs" title="Delete Play"><i class="fa-solid fa-trash"></i></button></div></div>`).join('');
+      c.innerHTML = list.map(p => `<div draggable="true" class="play-card-item p-2 rounded-lg ${p.id === currentPlayId ? 'bg-emerald-950/50 border-emerald-500/70' : 'bg-slate-800 border-slate-700 hover:border-slate-600'} border flex items-center justify-between gap-1.5 cursor-pointer" data-id="${escapeHtml(p.id)}"><div class="flex items-center space-x-2 min-w-0 flex-1"><span class="drag-handle text-slate-500 hover:text-slate-300 px-0.5 shrink-0" title="Drag to reorder"><i class="fa-solid fa-grip-vertical text-[11px]"></i></span><div class="truncate"><div class="font-bold text-white text-xs truncate">${escapeHtml(p.name)}</div><div class="text-[10px] text-slate-400 truncate">${escapeHtml(resolvePlayFormationName(p))}</div></div></div><div class="flex items-center space-x-1 shrink-0"><button class="edit-play-btn text-slate-400 hover:text-amber-300 px-1 text-[11px]" title="Rename or Move"><i class="fa-solid fa-pen"></i></button><button class="del-btn text-slate-500 hover:text-red-400 px-1 text-xs" title="Delete Play"><i class="fa-solid fa-trash"></i></button></div></div>`).join('');
 
       c.querySelectorAll('.play-card-item').forEach(el => {
         const pid = el.dataset.id;
@@ -1210,7 +1268,7 @@
           if (currentPlayId === pid) { const next = loadSavedPlays()[0]; if (next) loadPlayIntoEditor(next, true); }
           populateFormationDropdowns(); refreshSavedPlaysList(); setupArmBandEditor(); pushPlaybookToCloud(true);
         };
-        el.addEventListener('dragstart', (e) => { draggedPlayId = pid; el.classList.add('play-card-dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', pid); });
+        el.addEventListener('dragstart', (e) => { draggedPlayId = pid; el.classList.add('play-card-dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', safeDomId(pid)); });
         el.addEventListener('dragover', (e) => {
           if (!draggedPlayId || draggedPlayId === pid) return;
           e.preventDefault(); e.dataTransfer.dropEffect = 'move';
@@ -1267,7 +1325,7 @@
       c.innerHTML = cur.map((item, i) => {
         const opts = [...filteredPlays];
         if (item?.playId && !opts.some(p => p.id === item.playId)) { const ex = allPlays.find(p => p.id === item.playId); if (ex) opts.unshift(ex); }
-        return `<div class="flex items-center space-x-2 bg-slate-950/70 p-1.5 rounded-lg border border-slate-800"><div class="w-7 h-6 rounded ${isB ? 'bg-sky-500' : 'bg-amber-500'} text-slate-950 font-black text-xs flex items-center justify-center font-chalk">${start + i}</div><select data-slot="${i}" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white"><option value="">-- Open --</option>${opts.map(p => `<option value="${p.id}" ${item?.playId === p.id ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(resolvePlayFormationName(p))})</option>`).join('')}</select></div>`;
+        return `<div class="flex items-center space-x-2 bg-slate-950/70 p-1.5 rounded-lg border border-slate-800"><div class="w-7 h-6 rounded ${isB ? 'bg-sky-500' : 'bg-amber-500'} text-slate-950 font-black text-xs flex items-center justify-center font-chalk">${start + i}</div><select data-slot="${i}" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white"><option value="">-- Open --</option>${opts.map(p => `<option value="${escapeHtml(p.id)}" ${item?.playId === p.id ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(resolvePlayFormationName(p))})</option>`).join('')}</select></div>`;
       }).join('');
       c.querySelectorAll('select').forEach(s => s.onchange = (e) => {
         if (!requirePaidTier('editing QB arm band cards')) { setupArmBandEditor(); return; }
@@ -1320,10 +1378,14 @@
       renderPrintPreview();
     }
 
+        <script type="module">
+    import { callSquadOpExAI } from "./ai-client.js";
+
     // =========================================================================
-    // UPGRADED AI BUILD PLAY POP-OUT (SEMANTIC OC ENGINE + PLAYBOOK LEARNING)
+    // UPGRADED AI BUILD PLAY POP-OUT (SEMANTIC OC ENGINE + 5/DAY SERVER GATE)
     // =========================================================================
     const AI_PX_PER_YD = 15; // Matches FORMATION_PRESETS & DEFENSE_PRESETS scale
+    const DAILY_AI_LIMIT = 5;
     let aiRevertSnapshot = null;
 
     // Semantic assignments in relative yards (+dx = RIGHT, +dy = DOWNFIELD)
@@ -1634,6 +1696,7 @@ STRICT COORDINATE & OUTPUT RULES:
       document.getElementById('aiPlayFormationSelect').value = currentFormationKey;
       document.getElementById('aiPlayTypeSelect').value = currentPlayType || 'run';
       document.getElementById('aiPlayStatus').textContent = '';
+      updateAiQuotaBadge();
       updateAiPlaybookStats();
       document.getElementById('aiBuildPlayModal').classList.remove('hidden');
     }
@@ -1669,8 +1732,8 @@ STRICT COORDINATE & OUTPUT RULES:
       const metaBadge = document.getElementById('aiGeneratedMetaBadge');
 
       if (!desc) { st.textContent = 'Enter a play description first.'; return; }
-      if (typeof window.generatePlayWithFirebaseAI !== 'function') {
-        st.textContent = 'Firebase AI is still initializing. Try again in a second.';
+      if (!currentUser || !activeOrgId) {
+        st.textContent = 'Sign in to an active team organization to use AI Play Builder.';
         return;
       }
 
@@ -1700,14 +1763,21 @@ STRICT COORDINATE & OUTPUT RULES:
       ].join('\n');
 
       btn.disabled = true;
-      st.textContent = 'Designing play with Semantic OC Engine...';
+      st.textContent = 'Designing play via squadOpExAi (5/day quota check)...';
       try {
-        const res = await window.generatePlayWithFirebaseAI(promptText, {
+        const res = await callSquadOpExAI({
+          app: firebase.app(),
+          orgId: activeOrgId,
+          feature: 'playmaker_build_play',
+          prompt: promptText,
           systemInstruction: buildAiSystemInstruction(),
-          responseSchema: AI_RESPONSE_SCHEMA
+          responseSchema: AI_RESPONSE_SCHEMA,
+          model: 'gemini-3.5-flash-lite'
         });
-        const rawText = (typeof res === 'string' ? res : res.text).replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-        const modelUsed = (typeof res === 'object' && res.modelName) ? res.modelName : 'gemini';
+
+        const rawText = String(res?.text || '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        const quota = res?.quota || {};
+        updateAiQuotaBadge(quota.used, quota.remaining);
         const aiJson = JSON.parse(rawText);
 
         if (!aiRevertSnapshot) aiRevertSnapshot = getRelativePlayData(null, currentFormationKey, currentPlayId);
@@ -1725,12 +1795,21 @@ STRICT COORDINATE & OUTPUT RULES:
             return `<div class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 truncate"><strong class="text-white">${escapeHtml(s.label)}:</strong> <span class="${c} uppercase text-[9px] font-bold">${escapeHtml(s.type.replace('_', ' '))}</span> — ${escapeHtml(s.cue)}</div>`;
           }).join('');
         }
-        if (metaBadge) metaBadge.textContent = `${playData.type.toUpperCase()} • ${defPreset.name} • ${modelUsed}`;
+        if (metaBadge) {
+          const qText = typeof quota.remaining === 'number' ? `${quota.remaining}/${DAILY_AI_LIMIT} left today` : 'gemini-3.5-flash-lite';
+          metaBadge.textContent = `${playData.type.toUpperCase()} • ${defPreset.name} • ${qText}`;
+        }
         previewBox?.classList.remove('hidden');
         document.getElementById('aiRevertPlayBtn')?.classList.remove('hidden');
         st.textContent = '✓ Loaded on canvas! Review assignments, revert if needed, or click "2. Save to Playbook".';
       } catch (e) {
-        st.textContent = `AI Generation failed: ${e.message}`;
+        const msg = String(e?.message || 'AI Generation failed.');
+        if (msg.includes('Not available on free tier')) {
+          document.getElementById('aiBuildPlayModal').classList.add('hidden');
+          requirePaidTier('AI Play Builder');
+          return;
+        }
+        st.textContent = `AI Generation failed: ${msg}`;
       } finally {
         btn.disabled = false;
       }
@@ -1965,49 +2044,9 @@ STRICT COORDINATE & OUTPUT RULES:
       const plays = loadSavedPlays(); if (plays.length) loadPlayIntoEditor(plays[0], true);
       setupArmBandEditor(); setActiveTool('select'); setFieldTheme('turf');
       applyFreeTierLocks();
+      updateAiQuotaBadge();
       initSquadOpExFirebase();
     });
-  </script>
-
-  <!-- FIREBASE AI LOGIC + APP CHECK (RECAPTCHA ENTERPRISE) -->
-  <script type="module">
-    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
-    import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-ai.js";
-    import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
-
-    const modApp = getApps().find((a) => a.name === "pm-ai-mod") || initializeApp(SQUADOPEX_CONFIG, "pm-ai-mod");
-    initializeAppCheck(modApp, {
-      provider: new ReCaptchaEnterpriseProvider("6LeoqVEuAAAAALpkThdUbeFtWrIYPgUR0SQ8aT7Z"),
-      isTokenAutoRefreshEnabled: true
-    });
-    const modAi = getAI(modApp, { backend: new GoogleAIBackend() });
-
-    window.generatePlayWithFirebaseAI = async (promptText, options = {}) => {
-      const { systemInstruction = "", responseSchema = null } = options;
-      let lastErr = "";
-      for (const modelName of ["gemini-3.5-flash-lite", "gemini-3.8-flash"]) {
-        const configs = responseSchema
-          ? [{ temperature: 0.25, responseMimeType: "application/json", responseSchema }, { temperature: 0.25, responseMimeType: "application/json" }]
-          : [{ temperature: 0.25, responseMimeType: "application/json" }];
-
-        for (let i = 0; i < configs.length; i++) {
-          try {
-            const modelOpts = { model: modelName, generationConfig: configs[i] };
-            if (systemInstruction) modelOpts.systemInstruction = systemInstruction;
-            const model = getGenerativeModel(modAi, modelOpts);
-            const res = await model.generateContent(promptText);
-            return { text: res.response.text(), modelName };
-          } catch (err) {
-            lastErr = err.message || String(err);
-            const lower = lastErr.toLowerCase();
-            if (i === 0 && (lower.includes("schema") || lower.includes("invalid_argument") || lower.includes("invalid argument"))) continue;
-            if (!lower.includes("404") && !lower.includes("not found") && !lower.includes("unavailable")) throw err;
-            break;
-          }
-        }
-      }
-      throw new Error(lastErr || "Firebase AI Logic failed. Make sure AI Logic is enabled in Firebase Console.");
-    };
   </script>
 </body>
 </html>
