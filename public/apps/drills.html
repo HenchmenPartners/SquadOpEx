@@ -234,9 +234,7 @@
     </div>
   </footer>
 
-  <!-- ======================================================================= -->
-  <!-- MODAL: ADD / EDIT PRACTICE SLOT                                         -->
-  <!-- ======================================================================= -->
+  <!-- MODAL: ADD / EDIT PRACTICE SLOT -->
   <div id="addSlotModal" class="fixed inset-0 z-50 hidden bg-navy-950/80 backdrop-blur-xs overflow-y-auto p-4 no-print">
     <div class="max-w-lg mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-10">
       <div class="bg-navy-900 text-white px-5 py-4 flex items-center justify-between">
@@ -303,21 +301,21 @@
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- MODAL: AI DRILL GENERATOR (2 OPTIONS + LIVE CANVAS PREVIEW & APPROVAL)  -->
-  <!-- ======================================================================= -->
+  <!-- MODAL: AI DRILL GENERATOR (SERVER-ENFORCED VIA squadOpExAi • 5/DAY) -->
   <div id="aiDrillModal" class="fixed inset-0 z-50 hidden bg-navy-950/80 backdrop-blur-xs overflow-y-auto p-3 sm:p-4 no-print">
     <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-6">
       <div class="bg-gradient-to-r from-navy-900 to-purple-900 text-white px-5 py-4 flex items-center justify-between">
         <div>
-          <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Firebase AI Logic • Alternate Drill Studio</span>
-          <h3 class="font-display text-xl font-bold uppercase">✨ AI Drill Generator — <span id="aiModalCircuitLabel">Circuit</span></h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Server-Protected AI • Alternate Drill Studio</span>
+            <span id="aiQuotaBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-950/80 border border-purple-400/60 text-purple-200">5/5 left today</span>
+          </div>
+          <h3 class="font-display text-xl font-bold uppercase mt-0.5">✨ AI Drill Generator — <span id="aiModalCircuitLabel">Circuit</span></h3>
         </div>
         <button type="button" data-action="close-ai-drill-modal" class="text-slate-300 hover:text-white font-bold cursor-pointer">✕</button>
       </div>
 
       <div class="p-5 space-y-4">
-        <!-- 2 Mode Tabs -->
         <div class="grid grid-cols-2 gap-2">
           <button type="button" id="aiTabDescribe" data-action="switch-ai-mode" data-aimode="describe" class="px-3 py-2.5 rounded-xl text-xs font-extrabold bg-purple-600 text-white shadow cursor-pointer">
             1. Describe a Drill (AI Draws &amp; Writes It)
@@ -327,7 +325,6 @@
           </button>
         </div>
 
-        <!-- Option 1: Describe Drill -->
         <div id="aiPaneDescribe" class="space-y-3">
           <div>
             <label class="block text-xs font-extrabold uppercase text-slate-700 mb-1">Describe the drill you want AI to build &amp; diagram:</label>
@@ -338,7 +335,6 @@
           </button>
         </div>
 
-        <!-- Option 2: Target Skill -> Options -> Draw -->
         <div id="aiPaneTarget" class="hidden space-y-3">
           <div>
             <label class="block text-xs font-extrabold uppercase text-slate-700 mb-1">What skill, weakness, or game situation do you want to target?</label>
@@ -354,7 +350,6 @@
 
         <div id="aiDrillStatus" class="text-xs font-bold text-purple-700 min-h-[1rem]"></div>
 
-        <!-- Review & Approve Preview Card -->
         <div id="aiPreviewBox" class="hidden border-2 border-emerald-500 rounded-xl overflow-hidden bg-slate-50">
           <div class="bg-emerald-600 text-white px-4 py-2 text-xs font-extrabold uppercase flex justify-between items-center">
             <span>Review Generated Drill &amp; Diagram</span>
@@ -393,7 +388,7 @@
       <div class="w-12 h-12 mx-auto rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl">👑</div>
       <h3 class="font-display text-xl font-bold uppercase text-navy-900">Upgrade Required</h3>
       <p id="upgradeModalMsg" class="text-xs text-slate-600 leading-relaxed">
-        AI Drill Generation, JSON Backups/Imports, and Cloud Auto-Save are included with <strong>Single Team ($20/yr)</strong> and <strong>Organization ($80/yr)</strong> plans.
+        Not available on free tier. AI Drill Generation (5 pulls/day), JSON Backups/Imports, and Cloud Auto-Save are included with <strong>Single Team ($20/yr)</strong> and <strong>Organization ($80/yr)</strong> plans.
       </p>
       <div class="flex justify-center gap-2 pt-1">
         <button type="button" data-action="close-upgrade-modal" class="px-4 py-2 rounded-lg bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Not Now</button>
@@ -596,8 +591,8 @@
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
     import { getFirestore, initializeFirestore, doc, getDoc, setDoc, collection, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
-    import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-ai.js";
     import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
+    import { callSquadOpExAI } from "./ai-client.js";
 
     const SQUADOPEX_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
@@ -612,7 +607,8 @@
     const APP_KEY = "drills";
     const ADMIN_EMAIL = "menaghattas@gmail.com";
     const RECAPTCHA_SITE_KEY = "6LeoqVEuAAAAALpkThdUbeFtWrIYPgUR0SQ8aT7Z";
-    const AI_MODEL_CHAIN = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+    const DAILY_AI_LIMIT = 5;
+    const AI_MODEL_DEFAULT = "gemini-3.5-flash-lite";
 
     const fbApp = getApps().length ? getApps()[0] : initializeApp(SQUADOPEX_CONFIG);
     initializeAppCheck(fbApp, {
@@ -620,7 +616,6 @@
       isTokenAutoRefreshEnabled: true
     });
     const fbAuth = getAuth(fbApp);
-    const fbAi = getAI(fbApp, { backend: new GoogleAIBackend() });
     let fbDb;
     try { fbDb = initializeFirestore(fbApp, { experimentalAutoDetectLongPolling: true }); }
     catch (e) { fbDb = getFirestore(fbApp); }
@@ -632,15 +627,17 @@
       if (str === null || str === undefined) return "";
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
+    function safeNum(v, fallback = 0) { const n = Number(v); return Number.isFinite(n) ? n : fallback; }
+    function safeColor(c, fallback = "#fbbf24") { return /^#[0-9A-Fa-f]{3,8}$/.test(String(c || "")) ? String(c) : fallback; }
     function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
     function isLinearShape(s) { return Boolean(s && (s.type === "arrow" || s.type === "passArc" || s.type === "wave")); }
 
     function getLineEndpoints(s) {
       if (s.type === "wave" && typeof s.x2 !== "number") {
-        const w = s.w || 48;
-        return { x1: s.x - w / 2, y1: s.y, x2: s.x + w / 2, y2: s.y };
+        const w = safeNum(s.w, 48);
+        return { x1: safeNum(s.x) - w / 2, y1: safeNum(s.y), x2: safeNum(s.x) + w / 2, y2: safeNum(s.y) };
       }
-      return { x1: s.x, y1: s.y, x2: typeof s.x2 === "number" ? s.x2 : s.x + 55, y2: typeof s.y2 === "number" ? s.y2 : s.y };
+      return { x1: safeNum(s.x), y1: safeNum(s.y), x2: typeof s.x2 === "number" ? s.x2 : safeNum(s.x) + 55, y2: typeof s.y2 === "number" ? s.y2 : safeNum(s.y) };
     }
 
     function getLineControlPoint(s) {
@@ -657,7 +654,8 @@
     }
 
     function getLineStyleProps(s) {
-      const color = s.color || (s.type === "passArc" ? "#7dd3fc" : s.type === "wave" ? "#ffffff" : s.variant === "def" ? "#fca5a5" : "#fbbf24");
+      const fallback = s.type === "passArc" ? "#7dd3fc" : s.type === "wave" ? "#ffffff" : s.variant === "def" ? "#fca5a5" : "#fbbf24";
+      const color = safeColor(s.color, fallback);
       const dashed = typeof s.dashed === "boolean" ? s.dashed : s.type === "passArc";
       const cap = s.cap || (s.type === "wave" ? "none" : "arrow");
       return { color, dashed, cap };
@@ -694,7 +692,7 @@
       const interactive = Boolean(opts.interactive);
       const selectedIdx = typeof opts.selectedIdx === "number" ? opts.selectedIdx : -1;
 
-      let gridSvg = `
+      const gridSvg = `
         <rect x="0" y="0" width="320" height="185" fill="#14532d" />
         <rect x="0" y="0" width="320" height="37" fill="#166534" opacity="0.55" />
         <rect x="0" y="74" width="320" height="37" fill="#166534" opacity="0.55" />
@@ -712,6 +710,7 @@
       (d.shapes || []).forEach((s, idx) => {
         const isSel = interactive && idx === selectedIdx;
         const attr = interactive ? `data-shape-idx="${idx}" style="cursor:grab;"` : "";
+        const sx = safeNum(s.x, 160), sy = safeNum(s.y, 92);
 
         if (isLinearShape(s)) {
           const { x1, y1, x2, y2 } = getLineEndpoints(s);
@@ -736,24 +735,24 @@
             shapesSvg += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="#7dd3fc" stroke-width="1" stroke-dasharray="2,2" /><line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#7dd3fc" stroke-width="1" stroke-dasharray="2,2" /><circle data-handle="start" data-shape-idx="${idx}" cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="5.5" fill="#10b981" stroke="#ffffff" stroke-width="1.5" style="cursor:crosshair;" /><circle data-handle="curve" data-shape-idx="${idx}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="#38bdf8" stroke="#ffffff" stroke-width="1.5" style="cursor:move;" /><circle data-handle="end" data-shape-idx="${idx}" cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="5.5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5" style="cursor:crosshair;" />`;
           }
         } else if (s.type === "cone") {
-          shapesSvg += `<g ${attr} transform="translate(${s.x},${s.y})">${isSel ? `<circle cx="0" cy="0" r="10" fill="none" stroke="#38bdf8" stroke-width="2" />` : ""}<polygon points="0,-6 6,5 -6,5" fill="#f97316" stroke="#ffffff" stroke-width="1.2" />${s.label ? `<text x="0" y="13" text-anchor="middle" fill="#fed7aa" font-family="Inter, sans-serif" font-size="7" font-weight="800">${escapeHtml(s.label)}</text>` : ""}</g>`;
+          shapesSvg += `<g ${attr} transform="translate(${sx},${sy})">${isSel ? `<circle cx="0" cy="0" r="10" fill="none" stroke="#38bdf8" stroke-width="2" />` : ""}<polygon points="0,-6 6,5 -6,5" fill="#f97316" stroke="#ffffff" stroke-width="1.2" />${s.label ? `<text x="0" y="13" text-anchor="middle" fill="#fed7aa" font-family="Inter, sans-serif" font-size="7" font-weight="800">${escapeHtml(s.label)}</text>` : ""}</g>`;
         } else if (s.type === "bag") {
-          const w = s.w || 28, h = s.h || 12, ang = s.angle || 0;
-          shapesSvg += `<g ${attr} transform="translate(${s.x},${s.y}) rotate(${ang})">${isSel ? `<rect x="${-w / 2 - 4}" y="${-h / 2 - 4}" width="${w + 8}" height="${h + 8}" rx="4" fill="none" stroke="#38bdf8" stroke-width="2" />` : ""}<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="3" fill="#facc15" stroke="#0f172a" stroke-width="1.5" />${s.label ? `<text x="0" y="2.8" text-anchor="middle" fill="#0f172a" font-family="Inter, sans-serif" font-size="6.8" font-weight="900">${escapeHtml(s.label)}</text>` : ""}</g>`;
+          const w = safeNum(s.w, 28), h = safeNum(s.h, 12), ang = safeNum(s.angle, 0);
+          shapesSvg += `<g ${attr} transform="translate(${sx},${sy}) rotate(${ang})">${isSel ? `<rect x="${-w / 2 - 4}" y="${-h / 2 - 4}" width="${w + 8}" height="${h + 8}" rx="4" fill="none" stroke="#38bdf8" stroke-width="2" />` : ""}<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="3" fill="#facc15" stroke="#0f172a" stroke-width="1.5" />${s.label ? `<text x="0" y="2.8" text-anchor="middle" fill="#0f172a" font-family="Inter, sans-serif" font-size="6.8" font-weight="900">${escapeHtml(s.label)}</text>` : ""}</g>`;
         } else if (s.type === "ring") {
-          const r = s.r || 15;
-          shapesSvg += `<g ${attr} transform="translate(${s.x},${s.y})">${isSel ? `<circle cx="0" cy="0" r="${r + 4}" fill="none" stroke="#38bdf8" stroke-width="2" />` : ""}<circle cx="0" cy="0" r="${r}" fill="#facc15" fill-opacity="0.18" stroke="#facc15" stroke-width="3" />${s.label ? `<text x="0" y="${r + 9}" text-anchor="middle" fill="#fef08a" font-family="Inter, sans-serif" font-size="7" font-weight="800">${escapeHtml(s.label)}</text>` : ""}</g>`;
+          const r = safeNum(s.r, 15);
+          shapesSvg += `<g ${attr} transform="translate(${sx},${sy})">${isSel ? `<circle cx="0" cy="0" r="${r + 4}" fill="none" stroke="#38bdf8" stroke-width="2" />` : ""}<circle cx="0" cy="0" r="${r}" fill="#facc15" fill-opacity="0.18" stroke="#facc15" stroke-width="3" />${s.label ? `<text x="0" y="${r + 9}" text-anchor="middle" fill="#fef08a" font-family="Inter, sans-serif" font-size="7" font-weight="800">${escapeHtml(s.label)}</text>` : ""}</g>`;
         } else if (s.type === "zone") {
-          const w = s.w || 70, h = s.h || 44;
-          shapesSvg += `<g ${attr} transform="translate(${s.x},${s.y})">${isSel ? `<rect x="${-w / 2 - 3}" y="${-h / 2 - 3}" width="${w + 6}" height="${h + 6}" rx="5" fill="none" stroke="#38bdf8" stroke-width="2" />` : ""}<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="4" fill="#38bdf8" fill-opacity="0.16" stroke="#7dd3fc" stroke-width="1.5" stroke-dasharray="4,3" />${s.label ? `<text x="0" y="3" text-anchor="middle" fill="#e0f2fe" font-family="Inter, sans-serif" font-size="7.5" font-weight="800">${escapeHtml(s.label)}</text>` : ""}</g>`;
+          const w = safeNum(s.w, 70), h = safeNum(s.h, 44);
+          shapesSvg += `<g ${attr} transform="translate(${sx},${sy})">${isSel ? `<rect x="${-w / 2 - 3}" y="${-h / 2 - 3}" width="${w + 6}" height="${h + 6}" rx="5" fill="none" stroke="#38bdf8" stroke-width="2" />` : ""}<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="4" fill="#38bdf8" fill-opacity="0.16" stroke="#7dd3fc" stroke-width="1.5" stroke-dasharray="4,3" />${s.label ? `<text x="0" y="3" text-anchor="middle" fill="#e0f2fe" font-family="Inter, sans-serif" font-size="7.5" font-weight="800">${escapeHtml(s.label)}</text>` : ""}</g>`;
         } else if (s.type === "playerO" || s.type === "playerD" || s.type === "coach") {
           const fill = s.type === "playerO" ? "#2563eb" : s.type === "playerD" ? "#dc2626" : "#f59e0b";
           const textFill = s.type === "coach" ? "#071120" : "#ffffff";
           const lbl = s.label || (s.type === "playerO" ? "O" : s.type === "playerD" ? "D" : "C");
-          shapesSvg += `<g ${attr} transform="translate(${s.x},${s.y})">${isSel ? `<circle cx="0" cy="0" r="13" fill="none" stroke="#38bdf8" stroke-width="2.2" />` : ""}<circle cx="0" cy="0" r="9.5" fill="${fill}" stroke="#ffffff" stroke-width="1.8" /><text x="0" y="3" text-anchor="middle" fill="${textFill}" font-family="Inter, sans-serif" font-size="7.5" font-weight="900">${escapeHtml(lbl)}</text></g>`;
+          shapesSvg += `<g ${attr} transform="translate(${sx},${sy})">${isSel ? `<circle cx="0" cy="0" r="13" fill="none" stroke="#38bdf8" stroke-width="2.2" />` : ""}<circle cx="0" cy="0" r="9.5" fill="${fill}" stroke="#ffffff" stroke-width="1.8" /><text x="0" y="3" text-anchor="middle" fill="${textFill}" font-family="Inter, sans-serif" font-size="7.5" font-weight="900">${escapeHtml(lbl)}</text></g>`;
         } else if (s.type === "label") {
           const lbl = s.label || "NOTE", boxW = Math.max(44, lbl.length * 5.2 + 12);
-          shapesSvg += `<g ${attr} transform="translate(${s.x},${s.y})">${isSel ? `<rect x="${-boxW / 2 - 3}" y="-9" width="${boxW + 6}" height="18" rx="4" fill="none" stroke="#38bdf8" stroke-width="1.8" />` : ""}<rect x="${-boxW / 2}" y="-6.5" width="${boxW}" height="13" rx="3" fill="#071120" fill-opacity="0.82" stroke="#475569" stroke-width="0.8" /><text x="0" y="2.5" text-anchor="middle" fill="#f8fafc" font-family="Inter, sans-serif" font-size="7.5" font-weight="800">${escapeHtml(lbl)}</text></g>`;
+          shapesSvg += `<g ${attr} transform="translate(${sx},${sy})">${isSel ? `<rect x="${-boxW / 2 - 3}" y="-9" width="${boxW + 6}" height="18" rx="4" fill="none" stroke="#38bdf8" stroke-width="1.8" />` : ""}<rect x="${-boxW / 2}" y="-6.5" width="${boxW}" height="13" rx="3" fill="#071120" fill-opacity="0.82" stroke="#475569" stroke-width="0.8" /><text x="0" y="2.5" text-anchor="middle" fill="#f8fafc" font-family="Inter, sans-serif" font-size="7.5" font-weight="800">${escapeHtml(lbl)}</text></g>`;
         }
       });
 
@@ -863,6 +862,7 @@
         ]
       }
     ];
+
     // =========================================================================
     // 4. SQUADOPEX STATE, FIREBASE SYNC & ORGANIZATION TEAM SWITCHER
     // =========================================================================
@@ -935,6 +935,7 @@
       orgTier: "free",
       user: null,
       canSaveToCloud: false,
+      hasLoadedInitialCloud: false,
       unsubDoc: null,
       unsubTeams: null,
       cloudTimer: null,
@@ -977,12 +978,20 @@
       return "free";
     }
 
-    // FREE TIER GATE HELPERS
+    function isOrgNotExpired(orgData) {
+      const exp = orgData?.expiresAt;
+      if (!exp) return true;
+      if (typeof exp.toMillis === "function") return exp.toMillis() > Date.now();
+      if (typeof exp.seconds === "number") return exp.seconds * 1000 > Date.now();
+      const parsed = Date.parse(exp);
+      return Number.isNaN(parsed) ? true : parsed > Date.now();
+    }
+
     function requirePaidTier(featureName = "this feature") {
       if (state.canSaveToCloud) return true;
       const msg = document.getElementById("upgradeModalMsg");
       if (msg) {
-        msg.innerHTML = `<strong>${escapeHtml(featureName)}</strong> is locked on the Free Tier. Upgrade to <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> to unlock full access.`;
+        msg.innerHTML = `Not available on free tier. <strong>${escapeHtml(featureName)}</strong> is locked on the Free Tier. Upgrade to <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> to unlock full access (including 5 AI pulls/day).`;
       }
       document.getElementById("upgradeAiModal").classList.remove("hidden");
       return false;
@@ -995,6 +1004,17 @@
       document.querySelectorAll('[data-action="open-ai-drill-modal"]').forEach(el => {
         el.classList.toggle("tier-locked", lock);
       });
+    }
+
+    function updateAiQuotaBadge(used = null, remaining = null) {
+      const badge = document.getElementById("aiQuotaBadge");
+      if (!badge) return;
+      const isAdmin = (state.user?.email || "").toLowerCase() === ADMIN_EMAIL;
+      if (isAdmin) { badge.textContent = "Admin • Unlimited"; return; }
+      if (!state.canSaveToCloud) { badge.textContent = "Free Tier • Locked"; return; }
+      if (typeof remaining === "number") { badge.textContent = `${Math.max(0, remaining)}/${DAILY_AI_LIMIT} left today`; return; }
+      if (typeof used === "number") { badge.textContent = `${Math.max(0, DAILY_AI_LIMIT - used)}/${DAILY_AI_LIMIT} left today`; return; }
+      badge.textContent = `${DAILY_AI_LIMIT}/${DAILY_AI_LIMIT} left today`;
     }
 
     const getScopeKey = () => `${state.orgId || "local"}_${state.teamId || "org"}`;
@@ -1050,6 +1070,10 @@
         updateAutoSaveIndicators(state.orgId ? "Free Tier (Locked)" : "Local Mode", "warn");
         return;
       }
+      if (!state.hasLoadedInitialCloud) {
+        updateAutoSaveIndicators("Loading...", "warn");
+        return;
+      }
       saveLocal();
       updateAutoSaveIndicators("Syncing...", "warn");
       const exec = async () => {
@@ -1079,6 +1103,7 @@
 
     function subscribeActiveDoc() {
       if (state.unsubDoc) { state.unsubDoc(); state.unsubDoc = null; }
+      state.hasLoadedInitialCloud = false;
       state.playbook = deepClone(DEFAULT_PLAYBOOK);
       state.practicePlans = [createBlankWeekPlan(new Date().toISOString().split("T")[0])];
       state.savedSlots = deepClone(DEFAULT_SAVED_SLOTS);
@@ -1088,7 +1113,14 @@
       if (!state.user || !state.orgId) return;
       const ref = getScopedDocRef();
       getDoc(ref).then(async (snap0) => {
-        if (!snap0.exists() && state.teamId) {
+        if (snap0.exists()) {
+          const d0 = snap0.data()?.data || snap0.data() || {};
+          if (Array.isArray(d0.playbook) && d0.playbook.length) state.playbook = d0.playbook;
+          if (Array.isArray(d0.practicePlans) && d0.practicePlans.length) state.practicePlans = d0.practicePlans;
+          if (Array.isArray(d0.savedSlots) && d0.savedSlots.length) state.savedSlots = d0.savedSlots;
+          if (!state.practicePlans.some(w => w.id === state.activeWeekId)) state.activeWeekId = state.practicePlans[0].id;
+          saveLocal(); renderAll();
+        } else if (state.teamId) {
           const fb = await getDoc(getOrgFallbackRef()).catch(() => null);
           if (fb && fb.exists()) {
             const d = fb.data()?.data || fb.data();
@@ -1100,7 +1132,8 @@
             }
           }
         }
-      }).catch(() => {});
+        state.hasLoadedInitialCloud = true;
+      }).catch(() => { state.hasLoadedInitialCloud = true; });
 
       state.unsubDoc = onSnapshot(ref, (snap) => {
         if (!snap.exists() || state.editorCtx) return;
@@ -1111,6 +1144,7 @@
         if (Array.isArray(d.practicePlans) && d.practicePlans.length) state.practicePlans = d.practicePlans;
         if (Array.isArray(d.savedSlots) && d.savedSlots.length) state.savedSlots = d.savedSlots;
         if (!state.practicePlans.some(w => w.id === state.activeWeekId)) state.activeWeekId = state.practicePlans[0].id;
+        state.hasLoadedInitialCloud = true;
         saveLocal();
         renderAll();
         updateAutoSaveIndicators("Team Synced", "ok");
@@ -1126,7 +1160,7 @@
         if (!teams.length) { sel.classList.add("hidden"); badge.classList.remove("hidden"); return; }
         if (!state.teamId || !teams.some(t => t.id === state.teamId)) state.teamId = teams[0].id;
         state.teamName = (teams.find(t => t.id === state.teamId) || teams[0]).name;
-        sel.innerHTML = teams.map(t => `<option value="${t.id}" ${t.id === state.teamId ? "selected" : ""}>${escapeHtml(t.name)}</option>`).join("");
+        sel.innerHTML = teams.map(t => `<option value="${escapeHtml(t.id)}" ${t.id === state.teamId ? "selected" : ""}>${escapeHtml(t.name)}</option>`).join("");
         sel.classList.remove("hidden");
         badge.classList.add("hidden");
         updateHeaderBranding();
@@ -1137,12 +1171,13 @@
     function initFirebase() {
       onAuthStateChanged(fbAuth, async (user) => {
         state.user = user;
+        state.hasLoadedInitialCloud = false;
         if (state.unsubDoc) { state.unsubDoc(); state.unsubDoc = null; }
         if (state.unsubTeams) { state.unsubTeams(); state.unsubTeams = null; }
 
         if (!user || !state.orgId) {
           state.canSaveToCloud = false;
-          applyFreeTierLocks();
+          applyFreeTierLocks(); updateAiQuotaBadge();
           updateHeaderBranding();
           updateAutoSaveIndicators(state.orgId ? "Sign in via SquadOpEx" : "Free Tier (Locked)", "warn");
           subscribeActiveDoc();
@@ -1154,8 +1189,9 @@
           const orgData = orgSnap.exists() ? (orgSnap.data() || {}) : {};
           state.orgName = orgData.name || orgData.orgName || state.orgName;
           state.orgTier = normalizeTier(orgData.tier);
-          state.canSaveToCloud = isAdmin || state.orgTier === "single_team" || state.orgTier === "organization";
-          applyFreeTierLocks();
+          const activePaid = (orgData.status || "active") === "active" && (state.orgTier === "single_team" || state.orgTier === "organization") && isOrgNotExpired(orgData);
+          state.canSaveToCloud = isAdmin || activePaid;
+          applyFreeTierLocks(); updateAiQuotaBadge();
           updateAutoSaveIndicators(state.canSaveToCloud ? "Team Synced" : "Free Tier (Locked)", state.canSaveToCloud ? "ok" : "warn");
           document.getElementById("footerCloudInfo").textContent = state.canSaveToCloud ? "SquadOpEx Cloud Sync Active" : "Free Tier (Locked)";
 
@@ -1169,7 +1205,7 @@
           }
         } catch (err) {
           state.canSaveToCloud = false;
-          applyFreeTierLocks();
+          applyFreeTierLocks(); updateAiQuotaBadge();
           updateAutoSaveIndicators("Offline Mode", "warn");
           subscribeActiveDoc();
         }
@@ -1198,7 +1234,7 @@
       }
       box.innerHTML = state.savedSlots.map((s, idx) => `
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-300 text-xs font-bold text-navy-900">
-          <span>${escapeHtml(s.title)} (${s.duration}m)</span>
+          <span>${escapeHtml(s.title)} (${escapeHtml(s.duration)}m)</span>
           <button type="button" data-action="delete-saved-slot" data-slot-idx="${idx}" class="text-slate-400 hover:text-red-600 font-black cursor-pointer" title="Remove">×</button>
         </span>
       `).join("");
@@ -1209,7 +1245,7 @@
       const sel = document.getElementById("savedWeeksSelect");
       if (sel) {
         const sortedWeeks = [...state.practicePlans].sort((a, b) => (a.weekStartDate || "").localeCompare(b.weekStartDate || ""));
-        sel.innerHTML = sortedWeeks.map(w => `<option value="${w.id}" ${w.id === wk.id ? "selected" : ""}>Week of ${formatShortDate(w.weekStartDate)} — ${escapeHtml(w.focusTitle)}</option>`).join("");
+        sel.innerHTML = sortedWeeks.map(w => `<option value="${escapeHtml(w.id)}" ${w.id === wk.id ? "selected" : ""}>Week of ${formatShortDate(w.weekStartDate)} — ${escapeHtml(w.focusTitle)}</option>`).join("");
       }
       document.getElementById("weekStartDateInput").value = wk.weekStartDate;
       document.getElementById("weekFocusTitleInput").value = wk.focusTitle || "";
@@ -1262,7 +1298,7 @@
                         <div class="flex items-center gap-2 flex-wrap">
                           <span class="px-1.5 py-0.5 rounded bg-navy-900 text-amber-300 font-mono text-[10px] font-bold">${escapeHtml(sl.time || (sl.duration + "m"))}</span>
                           <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded ${sl.sourceType === "circuit" ? "bg-blue-100 text-blue-800" : sl.sourceType === "drill" ? "bg-purple-100 text-purple-800" : "bg-slate-200 text-slate-700"}">${escapeHtml(sl.sourceType || "block")}</span>
-                          <span class="text-[10px] font-bold text-slate-500">${sl.duration || 15}m</span>
+                          <span class="text-[10px] font-bold text-slate-500">${escapeHtml(sl.duration || 15)}m</span>
                         </div>
                         <div class="text-xs font-extrabold text-navy-900 mt-1">${escapeHtml(sl.title)}</div>
                         ${sl.notes ? `<div class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(sl.notes)}</div>` : ""}
@@ -1298,7 +1334,7 @@
       });
       document.getElementById("slotDrillSelect").innerHTML = allDrills.map(d => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.label)}</option>`).join("");
       document.getElementById("slotSavedSelect").innerHTML = state.savedSlots.length
-        ? state.savedSlots.map((s, i) => `<option value="${i}">${escapeHtml(s.title)} (${s.duration}m)</option>`).join("")
+        ? state.savedSlots.map((s, i) => `<option value="${i}">${escapeHtml(s.title)} (${escapeHtml(s.duration)}m)</option>`).join("")
         : `<option value="">-- No saved slots yet --</option>`;
 
       document.getElementById("slotSourceType").value = "circuit";
@@ -1381,7 +1417,7 @@
                     <tbody>
                       ${(d.slots || []).map(sl => `
                         <tr style="border-bottom:1px solid #cbd5e1;">
-                          <td style="padding:4px 5px; font-weight:700; vertical-align:top;">${escapeHtml(sl.time)}<br><span style="font-size:7.5pt; color:#64748b;">(${sl.duration}m)</span></td>
+                          <td style="padding:4px 5px; font-weight:700; vertical-align:top;">${escapeHtml(sl.time)}<br><span style="font-size:7.5pt; color:#64748b;">(${escapeHtml(sl.duration)}m)</span></td>
                           <td style="padding:4px 5px;"><strong>${escapeHtml(sl.title)}</strong>${sl.notes ? `<div style="font-size:7.5pt; color:#334155;">${escapeHtml(sl.notes)}</div>` : ""}</td>
                         </tr>
                       `).join("")}
@@ -1401,29 +1437,23 @@
     }
 
     // =========================================================================
-    // 6. 2-MODE AI DRILL GENERATOR (FIREBASE AI LOGIC + APP CHECK)
+    // 6. 2-MODE AI DRILL GENERATOR (SERVER-ENFORCED VIA squadOpExAi • 5/DAY)
     // =========================================================================
-    async function callFirebaseAIJson(promptText, onProgress = () => {}) {
-      if (!requirePaidTier("AI Drill Generator")) throw new Error("Upgrade required for AI features.");
-      let lastErr = "";
-      for (const modelName of AI_MODEL_CHAIN) {
-        onProgress(`Generating with ${modelName}...`);
-        try {
-          const model = getGenerativeModel(fbAi, {
-            model: modelName,
-            generationConfig: { temperature: 0.3, responseMimeType: "application/json" }
-          });
-          const res = await model.generateContent(promptText);
-          let txt = res.response.text() || "";
-          txt = txt.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
-          return JSON.parse(txt);
-        } catch (err) {
-          lastErr = err.message || String(err);
-          const lower = lastErr.toLowerCase();
-          if (!lower.includes("404") && !lower.includes("not found") && !lower.includes("unavailable")) throw err;
-        }
-      }
-      throw new Error(lastErr || "Firebase AI Logic failed.");
+    async function callFirebaseAIJson(promptText, feature, onProgress = () => {}) {
+      if (!requirePaidTier("AI Drill Generator")) throw new Error("Not available on free tier");
+      if (!state.user || !state.orgId) throw new Error("Sign in to an active team organization to use AI.");
+      onProgress("Checking 5/day quota via squadOpExAi...");
+      const res = await callSquadOpExAI({
+        app: fbApp,
+        orgId: state.orgId,
+        feature,
+        prompt: promptText,
+        responseSchema: null,
+        model: AI_MODEL_DEFAULT
+      });
+      if (res?.quota) updateAiQuotaBadge(res.quota.used, res.quota.remaining);
+      let txt = String(res?.text || "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+      return JSON.parse(txt);
     }
 
     function openAiDrillModal(circuitId) {
@@ -1433,6 +1463,7 @@
       state.aiCircuitId = circuitId;
       state.aiDraftDrill = null;
       state.aiSuggestions = [];
+      updateAiQuotaBadge();
       document.getElementById("aiModalCircuitLabel").textContent = c.shortName;
       document.getElementById("aiDescribeInput").value = "";
       document.getElementById("aiTargetInput").value = "";
@@ -1487,10 +1518,15 @@ Return ONLY valid JSON matching this exact schema:
 }
 Valid shape types: cone, bag, ring, zone, playerO, playerD, coach, label, arrow, passArc, wave. Coordinates MUST stay within x: 30..290, y: 25..165. Include 6 to 12 clear shapes showing the exact drill layout.`;
       try {
-        const result = await callFirebaseAIJson(prompt, (m) => { st.textContent = m; });
+        const result = await callFirebaseAIJson(prompt, "drills_generate_drill", (m) => { st.textContent = m; });
         st.textContent = "Drill generated! Review below and click Approve.";
         showAiDrillPreview(result);
       } catch (err) {
+        if (String(err?.message || "").includes("Not available on free tier")) {
+          document.getElementById("aiDrillModal").classList.add("hidden");
+          requirePaidTier("AI Drill Generator");
+          return;
+        }
         st.textContent = `AI Error: ${err.message}`;
       }
     }
@@ -1503,7 +1539,11 @@ Valid shape types: cone, bag, ring, zone, playerO, playerD, coach, label, arrow,
       if (!target) { st.textContent = "Enter a skill or weakness to target first."; return; }
       listEl.innerHTML = "";
       try {
-        const res = await callFirebaseAIJson(`Suggest 4 practical youth tackle football station drills that specifically target: "${target}". Return ONLY valid JSON: {"options":[{"title":"Drill Name","summary":"1-sentence description of how it fixes the issue"}]}`, (m) => { st.textContent = m; });
+        const res = await callFirebaseAIJson(
+          `Suggest 4 practical youth tackle football station drills that specifically target: "${target}". Return ONLY valid JSON: {"options":[{"title":"Drill Name","summary":"1-sentence description of how it fixes the issue"}]}`,
+          "drills_suggest_options",
+          (m) => { st.textContent = m; }
+        );
         state.aiSuggestions = Array.isArray(res.options) ? res.options : [];
         st.textContent = "Pick an option below to have AI draw the diagram and write the coaching points:";
         listEl.innerHTML = state.aiSuggestions.map((opt, idx) => `
@@ -1513,6 +1553,11 @@ Valid shape types: cone, bag, ring, zone, playerO, playerD, coach, label, arrow,
           </button>
         `).join("");
       } catch (err) {
+        if (String(err?.message || "").includes("Not available on free tier")) {
+          document.getElementById("aiDrillModal").classList.add("hidden");
+          requirePaidTier("AI Drill Suggestions");
+          return;
+        }
         st.textContent = `AI Error: ${err.message}`;
       }
     }
@@ -1785,7 +1830,6 @@ Valid shape types: cone, bag, ring, zone, playerO, playerD, coach, label, arrow,
       syncDraftToPlaybook(false);
     });
 
-    // Gate Import JSON file picker on Free Tier
     document.getElementById("importJsonLabel").addEventListener("click", (e) => {
       if (!requirePaidTier("Importing JSON drill files")) e.preventDefault();
     });
@@ -1799,10 +1843,19 @@ Valid shape types: cone, bag, ring, zone, playerO, playerD, coach, label, arrow,
       r.onload = (ev) => {
         try {
           const p = JSON.parse(String(ev.target.result));
+          const hasValidPlaybook = Array.isArray(p) ? p.length > 0 && p.every(c => c && Array.isArray(c.coreDrills)) : Array.isArray(p?.playbook);
+          if (!hasValidPlaybook) throw new Error("Invalid drill JSON schema");
           if (Array.isArray(p)) state.playbook = p;
-          else { if (Array.isArray(p.playbook)) state.playbook = p.playbook; if (Array.isArray(p.practicePlans)) state.practicePlans = p.practicePlans; if (Array.isArray(p.savedSlots)) state.savedSlots = p.savedSlots; }
+          else {
+            state.playbook = p.playbook;
+            if (Array.isArray(p.practicePlans)) state.practicePlans = p.practicePlans;
+            if (Array.isArray(p.savedSlots)) state.savedSlots = p.savedSlots;
+          }
           savePlaybook(true); renderAll();
-        } catch (err) {}
+        } catch (err) {
+          const banner = document.getElementById("runtimeErrorBanner");
+          if (banner) { banner.textContent = "Invalid JSON drill file: " + err.message; banner.classList.remove("hidden"); setTimeout(() => banner.classList.add("hidden"), 4000); }
+        }
       };
       r.readAsText(f); e.target.value = "";
     });
@@ -1837,7 +1890,6 @@ Valid shape types: cone, bag, ring, zone, playerO, playerD, coach, label, arrow,
       else if (a === "confirm-reset") { state.playbook = deepClone(DEFAULT_PLAYBOOK); document.getElementById("resetConfirmModal").classList.add("hidden"); savePlaybook(true); renderAll(); }
       else if (a === "select-tab") { state.activeTab = el.getAttribute("data-tab"); renderTabs(); renderCircuits(); }
       else if (a === "clear-search") { state.searchQuery = ""; document.getElementById("searchInput").value = ""; document.getElementById("clearSearchBtn").classList.add("hidden"); renderCircuits(); }
-      // Planner Actions
       else if (a === "create-new-week") { const wk = createBlankWeekPlan(addDaysToISO(getActiveWeek().weekStartDate, 7)); state.practicePlans.push(wk); state.activeWeekId = wk.id; savePlaybook(true); renderPlannerView(); }
       else if (a === "duplicate-current-week") { const cur = getActiveWeek(), copy = deepClone(cur); copy.id = "wk_" + Date.now(); copy.weekStartDate = addDaysToISO(cur.weekStartDate, 7); copy.focusTitle = `Week of ${formatShortDate(copy.weekStartDate)} (Copy)`; state.practicePlans.push(copy); state.activeWeekId = copy.id; savePlaybook(true); renderPlannerView(); }
       else if (a === "delete-current-week") { if (state.practicePlans.length <= 1) return; state.practicePlans = state.practicePlans.filter(w => w.id !== state.activeWeekId); state.activeWeekId = state.practicePlans[0].id; savePlaybook(true); renderPlannerView(); }
@@ -1846,7 +1898,6 @@ Valid shape types: cone, bag, ring, zone, playerO, playerD, coach, label, arrow,
       else if (a === "confirm-add-slot") confirmAddSlot();
       else if (a === "remove-day-slot") { const wk = getActiveWeek(); wk.days[el.getAttribute("data-day-key")].slots.splice(+el.getAttribute("data-slot-idx"), 1); savePlaybook(true); renderPlannerView(); }
       else if (a === "delete-saved-slot") { state.savedSlots.splice(+el.getAttribute("data-slot-idx"), 1); savePlaybook(true); renderSavedSlotsShelf(); }
-      // AI Drill Generator Actions
       else if (a === "open-ai-drill-modal") openAiDrillModal(el.getAttribute("data-circuit"));
       else if (a === "close-ai-drill-modal") document.getElementById("aiDrillModal").classList.add("hidden");
       else if (a === "close-upgrade-modal") document.getElementById("upgradeAiModal").classList.add("hidden");
@@ -1855,7 +1906,6 @@ Valid shape types: cone, bag, ring, zone, playerO, playerD, coach, label, arrow,
       else if (a === "run-ai-suggest") runAiTargetSuggestions();
       else if (a === "pick-ai-suggestion") { const opt = state.aiSuggestions[+el.getAttribute("data-sug-idx")]; if (opt) generateFullAiDrill(`${opt.title}: ${opt.summary}`); }
       else if (a === "approve-ai-drill") approveAiDrill(el.getAttribute("data-open-editor") === "1");
-      // Drill & Diagram Actions
       else if (a === "open-drill-editor") openDrillEditor(el.getAttribute("data-circuit"), el.getAttribute("data-drill"));
       else if (a === "close-drill-editor") closeDrillEditor();
       else if (a === "set-draw-tool") state.activeTool = el.getAttribute("data-tool");
@@ -1879,6 +1929,7 @@ Valid shape types: cone, bag, ring, zone, playerO, playerD, coach, label, arrow,
 
     setupDiagramPointerEvents();
     applyFreeTierLocks();
+    updateAiQuotaBadge();
     renderAll();
     initFirebase();
   </script>
