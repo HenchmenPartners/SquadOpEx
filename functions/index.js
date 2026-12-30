@@ -7,7 +7,7 @@ if (!admin.apps.length) {
 }
 
 const db = admin.firestore();
-const MONTHLY_AI_LIMIT = 5;
+const DAILY_AI_LIMIT = 5;
 const PAID_TIERS = new Set(["single_team", "organization"]);
 const ALLOWED_MODELS = new Set([
   "gemini-3.5-flash-lite",
@@ -15,13 +15,29 @@ const ALLOWED_MODELS = new Set([
   "gemini-2.5-flash"
 ]);
 
-function monthKeyUTC(date = new Date()) {
-  return date.toISOString().slice(0, 7); // YYYY-MM
+function utcDayKey(date = new Date()) {
+  return date.toISOString().slice(0, 10); // YYYY-MM-DD
 }
 
-function isKillSwitchActive(cfg) {
-  if (!cfg || !cfg.exists) return false;
-  const data = cfg.data() || {};
+function normalizeTier(raw) {
+  const v = String(raw || "free").trim().toLowerCase();
+  if (v === "org" || v === "organization") return "organization";
+  if (v === "single_team" || v === "single-team" || v === "team") return "single_team";
+  return "free";
+}
+
+function isOrgNotExpired(orgData) {
+  const exp = orgData?.expiresAt;
+  if (!exp) return true;
+  if (typeof exp.toMillis === "function") return exp.toMillis() > Date.now();
+  if (typeof exp.seconds === "number") return exp.seconds * 1000 > Date.now();
+  const parsed = Date.parse(exp);
+  return Number.isNaN(parsed) ? true : parsed > Date.now();
+}
+
+function isKillSwitchActive(cfgSnap) {
+  if (!cfgSnap || !cfgSnap.exists) return false;
+  const data = cfgSnap.data() || {};
   return data.killSwitch === true || data.enabled === false;
 }
 
@@ -49,9 +65,9 @@ exports.squadOpExAi = onCall(
 
     const uid = auth.uid;
     const isPlatformAdmin = auth.token?.admin === true;
-    const monthKey = monthKeyUTC();
+    const dayKey = utcDayKey();
     const controlRef = db.collection("platform_config").doc("ai_controls");
-    const usageRef = db.collection("ai_usage_monthly").doc(`${uid}_${monthKey}`);
+    const usageRef = db.collection("ai_usage_daily").doc(`${uid}_${dayKey}`);
     const orgRef = db.collection("organizations").doc(orgId);
     const memberRef = orgRef.collection("members").doc(uid);
 
@@ -78,27 +94,24 @@ exports.squadOpExAi = onCall(
       }
 
       const org = orgSnap.data() || {};
-      const tier = String(org.tier || "free").toLowerCase();
-      const expiresMs = org.expiresAt && typeof org.expiresAt.toMillis === "function"
-        ? org.expiresAt.toMillis()
-        : null;
-      const notExpired = expiresMs === null || expiresMs > Date.now();
-      const isPaidActive = org.status === "active" && PAID_TIERS.has(tier) && notExpired;
+      const tier = normalizeTier(org.tier);
+      const status = String(org.status || "active").toLowerCase();
+      const isPaidActive = status === "active" && PAID_TIERS.has(tier) && isOrgNotExpired(org);
 
       if (!isPlatformAdmin && !isPaidActive) {
         throw new HttpsError("permission-denied", "Not available on free tier");
       }
 
       const currentCount = usageSnap.exists ? Number(usageSnap.data()?.count || 0) : 0;
-      if (!isPlatformAdmin && currentCount >= MONTHLY_AI_LIMIT) {
+      if (!isPlatformAdmin && currentCount >= DAILY_AI_LIMIT) {
         throw new HttpsError(
           "resource-exhausted",
-          `Monthly AI limit reached (${MONTHLY_AI_LIMIT}/${MONTHLY_AI_LIMIT} pulls used for ${monthKey}).`
+          `Daily AI limit reached (${DAILY_AI_LIMIT}/${DAILY_AI_LIMIT} pulls used for ${dayKey}).`
         );
       }
 
       const nextCount = currentCount + 1;
-      const alertThreshold = Number(ctrlSnap.data()?.alertAt || MONTHLY_AI_LIMIT);
+      const alertThreshold = Math.max(1, Number(ctrlSnap.data()?.alertAt || DAILY_AI_LIMIT));
       const reachedAlert = nextCount >= alertThreshold;
 
       tx.set(
@@ -107,9 +120,9 @@ exports.squadOpExAi = onCall(
           uid,
           email: auth.token?.email || "",
           orgId,
-          monthKey,
+          dayKey,
           count: nextCount,
-          limit: MONTHLY_AI_LIMIT,
+          limit: DAILY_AI_LIMIT,
           lastFeature: String(feature || "unknown"),
           alertTriggeredAt: reachedAlert
             ? (usageSnap.data()?.alertTriggeredAt || admin.firestore.FieldValue.serverTimestamp())
@@ -120,16 +133,16 @@ exports.squadOpExAi = onCall(
       );
 
       if (reachedAlert && !usageSnap.data()?.alertTriggeredAt) {
-        const alertRef = db.collection("ai_alerts").doc(`${uid}_${monthKey}`);
+        const alertRef = db.collection("ai_alerts").doc(`${uid}_${dayKey}`);
         tx.set(
           alertRef,
           {
             uid,
             email: auth.token?.email || "",
             orgId,
-            monthKey,
+            dayKey,
             count: nextCount,
-            limit: MONTHLY_AI_LIMIT,
+            limit: DAILY_AI_LIMIT,
             feature: String(feature || "unknown"),
             createdAt: admin.firestore.FieldValue.serverTimestamp()
           },
@@ -137,7 +150,7 @@ exports.squadOpExAi = onCall(
         );
       }
 
-      return { used: nextCount, remaining: Math.max(0, MONTHLY_AI_LIMIT - nextCount), monthKey };
+      return { used: nextCount, remaining: Math.max(0, DAILY_AI_LIMIT - nextCount), dayKey };
     });
 
     const chosenModel = ALLOWED_MODELS.has(model) ? model : "gemini-3.5-flash-lite";
