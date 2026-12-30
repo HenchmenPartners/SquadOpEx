@@ -320,7 +320,7 @@
       <div>
         <h3 class="text-lg font-extrabold text-white">Upgrade Required</h3>
         <p id="upgradeTierMsg" class="text-xs text-slate-300 mt-1.5 leading-relaxed">
-          Saving, exporting, importing, and cloud sync require a <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> plan.
+          Not available on free tier. Saving, exporting, importing, and cloud sync (plus 5 AI pulls/day across the suite) require a <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> plan.
         </p>
       </div>
       <div class="flex justify-center gap-2 pt-1">
@@ -335,7 +335,6 @@
 
   <!-- DYNAMIC PRINT TARGET CONTAINER -->
   <div id="printTargetArea"></div>
-
   <script>
     // =========================================================================
     // SQUADOPEX SHARED FIREBASE + STRICT TEAM ISOLATION + SURVEY FIT SYNC
@@ -363,7 +362,9 @@
     let activeTeamName = urlParams.get('teamName') || urlParams.get('orgName') || '';
     let activeOrgTier = 'free';
     let currentUser = null;
+    let isPlatformAdmin = false;
     let canSaveToCloud = false;
+    let hasLoadedInitialCloud = false;
     let cloudSaveTimer = null;
     let unsubRosterDoc = null;
     let unsubSurveyDoc = null;
@@ -378,11 +379,20 @@
       return 'free';
     }
 
+    function isOrgNotExpired(orgData) {
+      const exp = orgData?.expiresAt;
+      if (!exp) return true;
+      if (typeof exp.toMillis === 'function') return exp.toMillis() > Date.now();
+      if (typeof exp.seconds === 'number') return exp.seconds * 1000 > Date.now();
+      const parsed = Date.parse(exp);
+      return Number.isNaN(parsed) ? true : parsed > Date.now();
+    }
+
     function requirePaidTier(featureName = 'this feature') {
       if (canSaveToCloud) return true;
       const msg = document.getElementById('upgradeTierMsg');
       if (msg) {
-        msg.innerHTML = `<strong>${escapeHtml(featureName)}</strong> is locked on the Free Tier. Upgrade to <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> to unlock full access.`;
+        msg.innerHTML = `Not available on free tier. <strong>${escapeHtml(featureName)}</strong> is locked on the Free Tier. Upgrade to <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> to unlock full access (including 5 AI pulls/day across the suite).`;
       }
       document.getElementById('upgradeTierModal')?.classList.remove('hidden');
       return false;
@@ -558,8 +568,8 @@
         setSaveStatus('local', activeOrgId ? '● Free Tier (Locked)' : '● Local Mode');
         return;
       }
-      if (!currentUser || !activeOrgId) {
-        setSaveStatus('local', '● Local Mode');
+      if (!currentUser || !activeOrgId || !hasLoadedInitialCloud) {
+        setSaveStatus('local', '● Loading...');
         return;
       }
       const exec = () => {
@@ -590,16 +600,23 @@
       if (unsubRosterDoc) { unsubRosterDoc(); unsubRosterDoc = null; }
       if (unsubSurveyDoc) { unsubSurveyDoc(); unsubSurveyDoc = null; }
 
+      hasLoadedInitialCloud = false;
       loadLocalData();
       loadLocalSurveyFallback();
       renderCard();
 
       if (!currentUser || !activeOrgId) return;
 
-      // 1. Live Roster Listener
+      // 1. Live Roster Listener with initial-load guard
       const primaryRef = getScopedAppDocRef(APP_KEY);
       primaryRef.get().then(async (snap0) => {
-        if (!snap0.exists && activeTeamId) {
+        if (snap0.exists) {
+          const d0 = snap0.data()?.data || snap0.data();
+          if (d0 && Array.isArray(d0.players)) {
+            applyLoadedPayload(d0);
+            saveLocalData(false);
+          }
+        } else if (activeTeamId) {
           const fb = await getOrgFallbackDocRef(APP_KEY).get().catch(() => null);
           if (fb && fb.exists) {
             const fd = fb.data()?.data || fb.data();
@@ -609,7 +626,10 @@
             }
           }
         }
-      }).catch(() => {});
+        hasLoadedInitialCloud = true;
+      }).catch(() => {
+        hasLoadedInitialCloud = true;
+      });
 
       unsubRosterDoc = primaryRef.onSnapshot((docSnap) => {
         if (!docSnap.exists) return;
@@ -617,6 +637,7 @@
         if (wrap.updatedBySession === clientSessionId) return;
         const d = wrap.data || wrap;
         applyLoadedPayload(d);
+        hasLoadedInitialCloud = true;
         saveLocalData(false);
         setSaveStatus('synced', '● Team Synced');
       });
@@ -642,7 +663,7 @@
       surveyRatings = {};
       subscribeToActiveRosterDoc();
       renderCard();
-      showToast(`Switched to ${activeTeamName}`, 'info');
+      showToast(`Switched to ${escapeHtml(activeTeamName)}`, 'info');
     }
 
     function subscribeOrgTeams(orgId) {
@@ -667,7 +688,7 @@
         const activeTeamObj = teams.find(t => t.id === activeTeamId);
         updateTeamBadgeUI(activeTeamObj ? activeTeamObj.name : teams[0].name);
 
-        sel.innerHTML = teams.map(t => `<option value="${t.id}" ${t.id === activeTeamId ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('');
+        sel.innerHTML = teams.map(t => `<option value="${escapeHtml(t.id)}" ${t.id === activeTeamId ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('');
         sel.classList.remove('hidden');
         badge.classList.add('hidden');
         subscribeToActiveRosterDoc();
@@ -677,11 +698,13 @@
     function initSquadOpExFirebase() {
       fbAuth.onAuthStateChanged(async (user) => {
         currentUser = user;
+        hasLoadedInitialCloud = false;
         if (unsubRosterDoc) { unsubRosterDoc(); unsubRosterDoc = null; }
         if (unsubSurveyDoc) { unsubSurveyDoc(); unsubSurveyDoc = null; }
         if (unsubOrgTeams) { unsubOrgTeams(); unsubOrgTeams = null; }
 
         if (!user || !activeOrgId) {
+          isPlatformAdmin = false;
           canSaveToCloud = false;
           applyFreeTierLocks();
           updateTeamBadgeUI(activeTeamName || 'Local Roster');
@@ -692,11 +715,20 @@
         }
 
         try {
-          const isAdmin = (user.email || '').toLowerCase() === ADMIN_EMAIL;
+          let hasAdminClaim = false;
+          try {
+            const token = await user.getIdTokenResult();
+            hasAdminClaim = token?.claims?.admin === true;
+          } catch (e) {}
+          isPlatformAdmin = Boolean(hasAdminClaim || ((user.email || '').toLowerCase() === ADMIN_EMAIL && user.emailVerified));
+
           const orgSnap = await fbDb.collection('organizations').doc(activeOrgId).get();
           const orgData = orgSnap.exists ? (orgSnap.data() || {}) : {};
           activeOrgTier = normalizeTier(orgData.tier);
-          canSaveToCloud = isAdmin || activeOrgTier === 'single_team' || activeOrgTier === 'organization';
+          const activePaid = (orgData.status || 'active') === 'active'
+            && (activeOrgTier === 'single_team' || activeOrgTier === 'organization')
+            && isOrgNotExpired(orgData);
+          canSaveToCloud = isPlatformAdmin || activePaid;
           applyFreeTierLocks();
           setSaveStatus(canSaveToCloud ? 'synced' : 'local', canSaveToCloud ? '● Team Synced' : '● Free Tier (Locked)');
 
@@ -729,7 +761,7 @@
       const el = document.createElement('div');
       const bg = type === 'error' ? 'bg-red-600' : type === 'success' ? 'bg-emerald-600' : 'bg-slate-800';
       el.className = `${bg} text-white px-3.5 py-2 rounded-lg text-xs font-bold shadow-xl border border-white/20 transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto flex items-center gap-2`;
-      el.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '⚠️' : 'ℹ️'}</span><span>${message}</span>`;
+      el.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '⚠️' : 'ℹ️'}</span><span>${escapeHtml(message)}</span>`;
       container.appendChild(el);
       setTimeout(() => el.classList.remove('translate-y-2', 'opacity-0'), 10);
       setTimeout(() => { el.classList.add('opacity-0', 'translate-y-2'); setTimeout(() => el.remove(), 300); }, 2500);
