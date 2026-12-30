@@ -23,6 +23,7 @@
     .sync-status { font-size: 0.7rem; padding: 4px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.15); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
     .sync-status.local { background: rgba(245, 158, 11, 0.15); color: var(--warning); border-color: rgba(245, 158, 11, 0.35); }
     .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .quota-pill { font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(168, 85, 247, 0.22); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.45); }
     .tier-locked { opacity: 0.5 !important; }
 
     /* Bottom Nav */
@@ -234,8 +235,11 @@
     <!-- TAB 5: 1-CLICK AI COACHING BRIEF -->
     <section id="tab-gemini" class="tab-content">
       <div class="card" style="background:linear-gradient(135deg, rgba(37,99,235,0.18), rgba(168,85,247,0.18)); border-color:rgba(168,85,247,0.45);">
-        <h2 class="card-title">✨ AI Coaching Staff Brief</h2>
-        <p class="card-subtitle" style="margin-bottom:12px;">Synthesizes your latest weekly survey feedback and player attribute ratings into an actionable meeting brief.</p>
+        <h2 class="card-title">
+          <span>✨ AI Coaching Staff Brief</span>
+          <span id="aiQuotaBadge" class="quota-pill">5/5 left today</span>
+        </h2>
+        <p class="card-subtitle" style="margin-bottom:12px;">Synthesizes your latest weekly survey feedback and player attribute ratings into an actionable meeting brief (5 AI pulls/day on paid plans).</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button id="generateAiBriefBtn" class="btn-submit" style="background:var(--purple); flex:2;" onclick="generateAiCoachingBrief()">
             ✨ Generate AI Coaching Brief
@@ -278,7 +282,7 @@
   <div class="modal-overlay" id="upgradeAiModal">
     <div class="modal" style="max-width:400px; text-align:center;">
       <h3 style="color:#fbbf24; margin-bottom:8px;">👑 Upgrade Required</h3>
-      <p id="upgradeModalMsg" style="font-size:0.82rem; color:#cbd5e1; margin-bottom:16px;">AI Coaching Briefs, Cloud Auto-Save, and CSV/JSON Exports are included with <strong>Single Team ($20/yr)</strong> and <strong>Organization ($80/yr)</strong> plans.</p>
+      <p id="upgradeModalMsg" style="font-size:0.82rem; color:#cbd5e1; margin-bottom:16px;">Not available on free tier. AI Coaching Briefs (5 pulls/day), Cloud Auto-Save, and CSV/JSON Exports are included with <strong>Single Team ($20/yr)</strong> and <strong>Organization ($80/yr)</strong> plans.</p>
       <div style="display:flex; gap:8px; justify-content:center;">
         <button class="btn-action" onclick="closeModal('upgradeAiModal')">Not Now</button>
         <a href="../index.html#pricing-modal" target="_top" class="btn-action" style="background:#f59e0b; color:#0f172a; border-color:#f59e0b; text-decoration:none; font-weight:800;">Upgrade Plan →</a>
@@ -300,13 +304,12 @@
       <button class="btn-submit" onclick="closeModal('rubricModal')">Got It</button>
     </div>
   </div>
-
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
     import { getFirestore, initializeFirestore, doc, getDoc, setDoc, collection, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
-    import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-ai.js";
     import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
+    import { callSquadOpExAI } from "./ai-client.js";
 
     const SQUADOPEX_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
@@ -322,12 +325,12 @@
     const ROSTER_APP_KEY = "roster";
     const ADMIN_EMAIL = "menaghattas@gmail.com";
     const RECAPTCHA_SITE_KEY = "6LeoqVEuAAAAALpkThdUbeFtWrIYPgUR0SQ8aT7Z";
-    const AI_MODEL_CHAIN = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+    const DAILY_AI_LIMIT = 5;
+    const AI_MODEL_DEFAULT = "gemini-3.5-flash-lite";
 
     const app = getApps().length ? getApps()[0] : initializeApp(SQUADOPEX_CONFIG);
     initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
     const fbAuth = getAuth(app);
-    const fbAi = getAI(app, { backend: new GoogleAIBackend() });
     let fbDb;
     try { fbDb = initializeFirestore(app, { experimentalAutoDetectLongPolling: true }); }
     catch (e) { fbDb = getFirestore(app); }
@@ -338,7 +341,7 @@
     let activeOrgName = urlParams.get("orgName") || "Program";
     let activeTeamName = urlParams.get("teamName") || "";
     let activeOrgTier = "free";
-    let currentUser = null, canSaveToCloud = false, isOwnerOrAdmin = false;
+    let currentUser = null, isPlatformAdmin = false, canSaveToCloud = false, isOwnerOrAdmin = false, hasLoadedInitialCloud = false;
     let unsubSurvey = null, unsubRoster = null, unsubTeams = null, saveTimer = null;
     const clientSessionId = "srv_" + Math.random().toString(36).slice(2);
 
@@ -356,12 +359,20 @@
       return "free";
     }
 
-    // FREE TIER GATE HELPERS
+    function isOrgNotExpired(orgData) {
+      const exp = orgData?.expiresAt;
+      if (!exp) return true;
+      if (typeof exp.toMillis === "function") return exp.toMillis() > Date.now();
+      if (typeof exp.seconds === "number") return exp.seconds * 1000 > Date.now();
+      const parsed = Date.parse(exp);
+      return Number.isNaN(parsed) ? true : parsed > Date.now();
+    }
+
     function requirePaidTier(featureName = "this feature") {
       if (canSaveToCloud) return true;
       const msg = document.getElementById("upgradeModalMsg");
       if (msg) {
-        msg.innerHTML = `<strong>${esc(featureName)}</strong> is locked on the Free Tier. Upgrade to <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> to unlock full access.`;
+        msg.innerHTML = `Not available on free tier. <strong>${esc(featureName)}</strong> is locked on the Free Tier. Upgrade to <strong>Single Team ($20/yr)</strong> or <strong>Organization ($80/yr)</strong> to unlock full access (including 5 AI pulls/day).`;
       }
       openModal("upgradeAiModal");
       return false;
@@ -372,6 +383,16 @@
       ["exportCsvBtn", "exportJsonBtn", "generateAiBriefBtn"].forEach(id => {
         document.getElementById(id)?.classList.toggle("tier-locked", lock);
       });
+    }
+
+    function updateAiQuotaBadge(used = null, remaining = null) {
+      const badge = document.getElementById("aiQuotaBadge");
+      if (!badge) return;
+      if (isPlatformAdmin) { badge.textContent = "Admin • Unlimited"; return; }
+      if (!canSaveToCloud) { badge.textContent = "Free Tier • Locked"; return; }
+      if (typeof remaining === "number") { badge.textContent = `${Math.max(0, remaining)}/${DAILY_AI_LIMIT} left today`; return; }
+      if (typeof used === "number") { badge.textContent = `${Math.max(0, DAILY_AI_LIMIT - used)}/${DAILY_AI_LIMIT} left today`; return; }
+      badge.textContent = `${DAILY_AI_LIMIT}/${DAILY_AI_LIMIT} left today`;
     }
 
     const getScopeKey = () => `${activeOrgId || "local"}_${activeTeamId || "org"}`;
@@ -403,7 +424,6 @@
       document.getElementById("syncText").textContent = text;
     }
 
-    // Load / Save Survey Data (blocked on Free Tier)
     function saveLocalSurvey() {
       if (!canSaveToCloud) return;
       try { localStorage.setItem(getLocalSurveyKey(), JSON.stringify({ ratings: ratingsMap, feed: feedEntries })); } catch (e) {}
@@ -428,6 +448,10 @@
         setSyncUI(false, activeOrgId ? "Free Tier (Locked)" : "Local Mode");
         return;
       }
+      if (!hasLoadedInitialCloud) {
+        setSyncUI(false, "Loading...");
+        return;
+      }
       saveLocalSurvey();
       setSyncUI(true, "Saving...");
       const run = async () => {
@@ -446,11 +470,26 @@
     function subscribeTeamData() {
       if (unsubSurvey) { unsubSurvey(); unsubSurvey = null; }
       if (unsubRoster) { unsubRoster(); unsubRoster = null; }
+      hasLoadedInitialCloud = false;
       loadLocalSurvey();
       rosterPlayers = loadLocalRosterFallback();
       renderAll();
 
       if (!currentUser || !activeOrgId) return;
+
+      const surveyRef = getScopedAppDocRef(APP_KEY);
+      getDoc(surveyRef).then((snap0) => {
+        if (snap0.exists()) {
+          const d0 = snap0.data()?.data || snap0.data() || {};
+          ratingsMap = d0.ratings || {};
+          feedEntries = Array.isArray(d0.feed) ? d0.feed : [];
+          saveLocalSurvey();
+          renderAll();
+        }
+        hasLoadedInitialCloud = true;
+      }).catch(() => {
+        hasLoadedInitialCloud = true;
+      });
 
       unsubRoster = onSnapshot(getScopedAppDocRef(ROSTER_APP_KEY), (snap) => {
         if (snap.exists()) {
@@ -463,13 +502,14 @@
         }
       });
 
-      unsubSurvey = onSnapshot(getScopedAppDocRef(APP_KEY), (snap) => {
+      unsubSurvey = onSnapshot(surveyRef, (snap) => {
         if (!snap.exists()) return;
         const wrap = snap.data() || {};
         if (wrap.updatedBySession === clientSessionId) return;
         const d = wrap.data || wrap;
         ratingsMap = d.ratings || {};
         feedEntries = Array.isArray(d.feed) ? d.feed : [];
+        hasLoadedInitialCloud = true;
         saveLocalSurvey();
         renderAll();
         setSyncUI(canSaveToCloud, canSaveToCloud ? "Team Synced" : "Free Tier (Locked)");
@@ -493,7 +533,7 @@
         if (!teams.length) { sel.style.display = "none"; return; }
         if (!activeTeamId || !teams.some(t => t.id === activeTeamId)) activeTeamId = teams[0].id;
         activeTeamName = (teams.find(t => t.id === activeTeamId) || teams[0]).name;
-        sel.innerHTML = teams.map(t => `<option value="${t.id}" ${t.id === activeTeamId ? "selected" : ""}>${esc(t.name)}</option>`).join("");
+        sel.innerHTML = teams.map(t => `<option value="${esc(t.id)}" ${t.id === activeTeamId ? "selected" : ""}>${esc(t.name)}</option>`).join("");
         sel.style.display = "inline-block";
         updateHeaderBranding();
         subscribeTeamData();
@@ -503,24 +543,38 @@
     function initFirebase() {
       onAuthStateChanged(fbAuth, async (user) => {
         currentUser = user;
+        hasLoadedInitialCloud = false;
         document.getElementById("loggedInCoachBadge").textContent = `👤 ${getCoachLabel()}`;
         if (!user || !activeOrgId) {
+          isPlatformAdmin = false;
           canSaveToCloud = false;
+          isOwnerOrAdmin = false;
           applyFreeTierLocks();
+          updateAiQuotaBadge();
           setSyncUI(false, activeOrgId ? "Sign in via SquadOpEx" : "Free Tier (Locked)");
           updateHeaderBranding();
           subscribeTeamData();
           return;
         }
         try {
-          const isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL;
+          let hasAdminClaim = false;
+          try {
+            const token = await user.getIdTokenResult();
+            hasAdminClaim = token?.claims?.admin === true;
+          } catch (e) {}
+          isPlatformAdmin = Boolean(hasAdminClaim || ((user.email || "").toLowerCase() === ADMIN_EMAIL && user.emailVerified));
+
           const orgSnap = await getDoc(doc(fbDb, "organizations", activeOrgId));
           const orgData = orgSnap.exists() ? (orgSnap.data() || {}) : {};
           activeOrgName = orgData.name || orgData.orgName || activeOrgName;
           activeOrgTier = normalizeTier(orgData.tier);
-          canSaveToCloud = isAdmin || activeOrgTier === "single_team" || activeOrgTier === "organization";
-          isOwnerOrAdmin = isAdmin || orgData.ownerUid === user.uid;
+          const activePaid = (orgData.status || "active") === "active"
+            && (activeOrgTier === "single_team" || activeOrgTier === "organization")
+            && isOrgNotExpired(orgData);
+          canSaveToCloud = isPlatformAdmin || activePaid;
+          isOwnerOrAdmin = isPlatformAdmin || orgData.ownerUid === user.uid;
           applyFreeTierLocks();
+          updateAiQuotaBadge();
           document.getElementById("clearFeedBtn").style.display = isOwnerOrAdmin ? "inline-flex" : "none";
           setSyncUI(canSaveToCloud, canSaveToCloud ? "Team Synced" : "Free Tier (Locked)");
 
@@ -534,6 +588,7 @@
         } catch (err) {
           canSaveToCloud = false;
           applyFreeTierLocks();
+          updateAiQuotaBadge();
           setSyncUI(false, "Offline Mode");
           subscribeTeamData();
         }
@@ -694,16 +749,20 @@
     };
 
     // =========================================================================
-    // 1-CLICK AI COACHING BRIEF (FIREBASE AI LOGIC + APP CHECK)
+    // 1-CLICK AI COACHING BRIEF (SERVER-ENFORCED VIA squadOpExAi • 5/DAY)
     // =========================================================================
     window.generateAiCoachingBrief = async function() {
       if (!requirePaidTier("AI Coaching Brief")) return;
+      if (!currentUser || !activeOrgId) {
+        document.getElementById("aiBriefStatus").textContent = "Sign in to an active team organization to use AI.";
+        return;
+      }
 
       const btn = document.getElementById("generateAiBriefBtn");
       const st = document.getElementById("aiBriefStatus");
       const out = document.getElementById("aiBriefOutput");
       btn.disabled = true;
-      st.textContent = "Generating coaching brief with Firebase AI...";
+      st.textContent = "Checking 5/day quota via squadOpExAi...";
 
       const recentFeed = feedEntries.slice(0, 6).map(f => `[${f.date}] ${f.coach} | Riser: ${f.riser} | Struggler: ${f.struggler} | Miscast: ${f.miscast} | Scheme: ${f.scheme}`).join("\n");
       const matrixSummary = rosterPlayers.map(p => {
@@ -724,27 +783,33 @@ Produce a crisp, practical coaching brief with these 4 sections:
 3. Recommended Position Adjustments (Miscast Players & Matrix Fits)
 4. Scheme & Practice Priorities for This Week`;
 
-      let lastErr = "";
-      for (const modelName of AI_MODEL_CHAIN) {
-        try {
-          st.textContent = `Analyzing with ${modelName}...`;
-          const model = getGenerativeModel(fbAi, { model: modelName, generationConfig: { temperature: 0.3 } });
-          const res = await model.generateContent(prompt);
-          const text = res.response.text();
-          out.textContent = text;
-          out.style.display = "block";
-          document.getElementById("copyBriefBtn").style.display = "inline-flex";
-          st.textContent = `Brief generated via ${modelName}.`;
-          btn.disabled = false;
+      try {
+        const res = await callSquadOpExAI({
+          app,
+          orgId: activeOrgId,
+          feature: "survey_coaching_brief",
+          prompt,
+          responseSchema: null,
+          model: AI_MODEL_DEFAULT
+        });
+        if (res?.quota) updateAiQuotaBadge(res.quota.used, res.quota.remaining);
+        out.textContent = String(res?.text || "").trim();
+        out.style.display = "block";
+        document.getElementById("copyBriefBtn").style.display = "inline-flex";
+        st.textContent = res?.quota && typeof res.quota.remaining === "number"
+          ? `Brief generated (${res.quota.remaining}/${DAILY_AI_LIMIT} pulls left today).`
+          : "Brief generated via squadOpExAi.";
+      } catch (err) {
+        const msg = String(err?.message || "AI Brief failed.");
+        if (msg.includes("Not available on free tier")) {
+          requirePaidTier("AI Coaching Brief");
+          st.textContent = "";
           return;
-        } catch (err) {
-          lastErr = err.message || String(err);
-          const lower = lastErr.toLowerCase();
-          if (!lower.includes("404") && !lower.includes("not found") && !lower.includes("unavailable")) break;
         }
+        st.textContent = `AI Brief failed: ${msg}`;
+      } finally {
+        btn.disabled = false;
       }
-      st.textContent = `AI Brief failed: ${lastErr}`;
-      btn.disabled = false;
     };
 
     window.copyAiBrief = async function() {
@@ -792,6 +857,7 @@ Produce a crisp, practical coaching brief with these 4 sections:
     window.closeModal = (id) => { document.getElementById(id).style.display = "none"; };
 
     applyFreeTierLocks();
+    updateAiQuotaBadge();
     initFirebase();
   </script>
 </body>
