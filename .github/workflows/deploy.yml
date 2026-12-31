@@ -18,8 +18,9 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install and syntax-check Functions
+      - name: Clean install and syntax-check Functions
         run: |
+          rm -rf functions/node_modules functions/package-lock.json
           npm --prefix functions install --no-audit --no-fund
           npm --prefix functions run check
 
@@ -33,4 +34,14 @@ jobs:
           npx --yes firebase-tools@latest deploy \
             --only hosting,firestore:rules,functions:default:squadOpExAi \
             --project squadopex-5c5f4 \
-            --non-interactive
+            --non-interactive \
+            --force \
+            --debug
+
+      - name: Upload Firebase debug log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firebase-debug-log
+          path: firebase-debug.log
+          if-no-files-found: ignore
