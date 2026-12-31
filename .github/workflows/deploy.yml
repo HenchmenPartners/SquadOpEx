@@ -13,7 +13,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node 22 for Functions
+      - name: Set up Node 22
         uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -23,9 +23,14 @@ jobs:
           npm --prefix functions install --no-audit --no-fund
           npm --prefix functions run check
 
-      - name: Deploy Hosting, Firestore rules, and squadOpExAi
-        uses: w9jds/firebase-action@master
+      - name: Authenticate GCP service account
+        uses: google-github-actions/auth@v2
         with:
-          args: deploy --only hosting,firestore:rules,functions:default:squadOpExAi --project squadopex-5c5f4
-        env:
-          GCP_SA_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Deploy Hosting, Firestore rules, and squadOpExAi
+        run: |
+          npx --yes firebase-tools@latest deploy \
+            --only hosting,firestore:rules,functions:default:squadOpExAi \
+            --project squadopex-5c5f4 \
+            --non-interactive
