@@ -1,6 +1,9 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { defineSecret } = require("firebase-functions/params");
 const admin = require("firebase-admin");
 const { GoogleGenAI } = require("@google/genai");
+
+const geminiApiKey = defineSecret("GEMINI_API_KEY");
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -16,7 +19,7 @@ const ALLOWED_MODELS = new Set([
 ]);
 
 function utcDayKey(date = new Date()) {
-  return date.toISOString().slice(0, 10); // YYYY-MM-DD
+  return date.toISOString().slice(0, 10);
 }
 
 function normalizeTier(raw) {
@@ -45,7 +48,7 @@ exports.squadOpExAi = onCall(
   {
     region: "us-central1",
     enforceAppCheck: true,
-    secrets: ["GEMINI_API_KEY"],
+    secrets: [geminiApiKey],
     timeoutSeconds: 120,
     maxInstances: 20
   },
@@ -79,7 +82,6 @@ exports.squadOpExAi = onCall(
         tx.get(usageRef)
       ]);
 
-      // Emergency kill switch
       if (isKillSwitchActive(ctrlSnap)) {
         const reason = ctrlSnap.data()?.reason || "AI is temporarily paused by platform admin.";
         throw new HttpsError("unavailable", reason);
@@ -156,17 +158,23 @@ exports.squadOpExAi = onCall(
     const chosenModel = ALLOWED_MODELS.has(model) ? model : "gemini-3.5-flash-lite";
 
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const apiKey = geminiApiKey.value() || process.env.GEMINI_API_KEY;
+      const ai = new GoogleGenAI({ apiKey });
       const contents = Array.isArray(parts) && parts.length ? [...parts, prompt] : prompt;
+
+      const config = {
+        ...(systemInstruction ? { systemInstruction } : {}),
+        ...(responseSchema ? { responseMimeType: "application/json", responseSchema } : {})
+      };
+
+      if (chosenModel === "gemini-2.5-flash") {
+        config.temperature = 0.25;
+      }
 
       const response = await ai.models.generateContent({
         model: chosenModel,
         contents,
-        config: {
-          temperature: 0.25,
-          ...(systemInstruction ? { systemInstruction } : {}),
-          ...(responseSchema ? { responseMimeType: "application/json", responseSchema } : {})
-        }
+        config
       });
 
       return {
