@@ -18,12 +18,14 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install Functions dependencies
-        run: npm --prefix functions install --no-audit --no-fund
+      - name: Install and syntax-check Functions
+        run: |
+          npm --prefix functions install --no-audit --no-fund
+          npm --prefix functions run check
 
       - name: Deploy Hosting, Firestore rules, and squadOpExAi
         uses: w9jds/firebase-action@master
         with:
-          args: deploy --only hosting,firestore:rules,functions:squadOpExAi --project squadopex-5c5f4
+          args: deploy --only hosting,firestore:rules,functions:default:squadOpExAi --project squadopex-5c5f4
         env:
           GCP_SA_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
