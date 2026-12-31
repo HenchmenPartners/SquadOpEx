@@ -65,7 +65,7 @@ service cloud.firestore {
       return isMember(orgId) && (
         isOrgOwner(orgId)
         || request.auth.uid in orgData(orgId).get('adminUids', [])
-        || memberDoc(orgId, request.auth.uid).data.get('role', '') in ['owner', 'admin']
+        || memberDoc(orgId, request.auth.uid).data.get('role', '') in ['owner', 'admin', 'head_coach']
       );
     }
 
@@ -107,7 +107,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    match /ai_usage_monthly/{usageId} {
+    match /ai_usage_daily/{usageId} {
       allow read: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
       allow write: if false;
     }
@@ -228,11 +228,11 @@ service cloud.firestore {
         allow create: if isAdmin() || (
           isNotBlocked()
           && isOrgAdmin(orgId)
-          && inviteEmailLower == authEmailLower() == false
+          && !(inviteEmailLower == authEmailLower())
           && request.resource.data.orgId == orgId
           && request.resource.data.emailLower is string
           && request.resource.data.emailLower == inviteEmailLower
-          && request.resource.data.role in ['coach', 'assistant', 'admin']
+          && request.resource.data.role in ['coach', 'assistant', 'head_coach', 'admin']
           && request.resource.data.status == 'pending'
         );
 
@@ -262,8 +262,19 @@ service cloud.firestore {
 
       match /teams/{teamId} {
         allow read: if isAdmin() || (isNotBlocked() && isAssignedToTeam(orgId, teamId));
-        allow create, delete: if isAdmin();
+        allow create: if isAdmin() || (
+          isNotBlocked()
+          && isOrgAdmin(orgId)
+          && isPaidActiveOrg(orgId)
+          && orgData(orgId).get('tier', 'free') == 'organization'
+          && validDocId(teamId)
+        );
         allow update: if isAdmin() || (
+          isNotBlocked()
+          && isOrgAdmin(orgId)
+          && isPaidActiveOrg(orgId)
+        );
+        allow delete: if isAdmin() || (
           isNotBlocked()
           && isOrgAdmin(orgId)
           && isPaidActiveOrg(orgId)
