@@ -1,4 +1,4 @@
-name: Deploy SquadOpex to Firebase
+name: Deploy SquadOpEx to Firebase
 
 on:
   push:
@@ -13,9 +13,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Deploy Hosting and Firestore rules
+      - name: Set up Node 22 for Functions
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install Functions dependencies
+        run: npm --prefix functions ci
+
+      - name: Deploy Hosting, Firestore rules, and squadOpExAi
         uses: w9jds/firebase-action@master
         with:
-          args: deploy --only hosting,firestore:rules --project squadopex-5c5f4
+          args: deploy --only hosting,firestore:rules,functions:squadOpExAi --project squadopex-5c5f4
         env:
           GCP_SA_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
