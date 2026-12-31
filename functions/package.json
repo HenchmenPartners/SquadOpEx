@@ -5,9 +5,289 @@
   "engines": {
     "node": "22"
   },
+  "scripts": {
+    "check": "node -c index.js"
+  },
   "dependencies": {
+    "@google/genai": "^1.0.0",
     "firebase-admin": "^13.0.0",
-    "firebase-functions": "^6.0.0",
-    "@google/genai": "^1.0.0"
+    "firebase-functions": "^6.3.2"
   }
 }
+```[span_11](start_span)[span_11](end_span)
+
+#### 2. `functions/index.js`
+```js
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { defineSecret } = require("firebase-functions/params");
+const admin = require("firebase-admin");
+const { GoogleGenAI } = require("@google/genai");
+
+const geminiApiKey = defineSecret("GEMINI_API_KEY");
+
+if (!admin.apps.length) {
+  admin.initializeApp();
+}
+
+const db = admin.firestore();
+const DAILY_AI_LIMIT = 5;
+const PAID_TIERS = new Set(["single_team", "organization"]);
+const ALLOWED_MODELS = new Set([
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-2.5-flash"
+]);
+
+function utcDayKey(date = new Date()) {
+  return date.toISOString().slice(0, 10);
+}
+
+function normalizeTier(raw) {
+  const v = String(raw || "free").trim().toLowerCase();
+  if (v === "org" || v === "organization") return "organization";
+  if (v === "single_team" || v === "single-team" || v === "team") return "single_team";
+  return "free";
+}
+
+function isOrgNotExpired(orgData) {
+  const exp = orgData?.expiresAt;
+  if (!exp) return true;
+  if (typeof exp.toMillis === "function") return exp.toMillis() > Date.now();
+  if (typeof exp.seconds === "number") return exp.seconds * 1000 > Date.now();
+  const parsed = Date.parse(exp);
+  return Number.isNaN(parsed) ? true : parsed > Date.now();
+}
+
+function isKillSwitchActive(cfgSnap) {
+  if (!cfgSnap || !cfgSnap.exists) return false;
+  const data = cfgSnap.data() || {};
+  return data.killSwitch === true || data.enabled === false;
+}
+
+exports.squadOpExAi = onCall(
+  {
+    region: "us-central1",
+    enforceAppCheck: true,
+    secrets: [geminiApiKey],
+    timeoutSeconds: 120,
+    maxInstances: 20
+  },
+  async (request) => {
+    const auth = request.auth;
+    if (!auth) {
+      throw new HttpsError("unauthenticated", "Sign in required.");
+    }
+    if (auth.token?.email_verified !== true) {
+      throw new HttpsError("permission-denied", "Verify your email before using AI.");
+    }
+
+    const { orgId, feature, prompt, systemInstruction, responseSchema, parts, model } = request.data || {};
+    if (!orgId || typeof prompt !== "string" || !prompt.trim()) {
+      throw new HttpsError("invalid-argument", "Missing orgId or prompt.");
+    }
+
+    const uid = auth.uid;
+    const isPlatformAdmin = auth.token?.admin === true;
+    const dayKey = utcDayKey();
+    const controlRef = db.collection("platform_config").doc("ai_controls");
+    const usageRef = db.collection("ai_usage_daily").doc(`${uid}_${dayKey}`);
+    const orgRef = db.collection("organizations").doc(orgId);
+    const memberRef = orgRef.collection("members").doc(uid);
+
+    const quota = await db.runTransaction(async (tx) => {
+      const [ctrlSnap, orgSnap, memberSnap, usageSnap] = await Promise.all([
+        tx.get(controlRef),
+        tx.get(orgRef),
+        tx.get(memberRef),
+        tx.get(usageRef)
+      ]);
+
+      if (isKillSwitchActive(ctrlSnap)) {
+        const reason = ctrlSnap.data()?.reason || "AI is temporarily paused by platform admin.";
+        throw new HttpsError("unavailable", reason);
+      }
+
+      if (!orgSnap.exists) {
+        throw new HttpsError("not-found", "Organization not found.");
+      }
+
+      if (!isPlatformAdmin && !memberSnap.exists) {
+        throw new HttpsError("permission-denied", "Not a member of this organization.");
+      }
+
+      const org = orgSnap.data() || {};
+      const tier = normalizeTier(org.tier);
+      const status = String(org.status || "active").toLowerCase();
+      const isPaidActive = status === "active" && PAID_TIERS.has(tier) && isOrgNotExpired(org);
+
+      if (!isPlatformAdmin && !isPaidActive) {
+        throw new HttpsError("permission-denied", "Not available on free tier");
+      }
+
+      const currentCount = usageSnap.exists ? Number(usageSnap.data()?.count || 0) : 0;
+      if (!isPlatformAdmin && currentCount >= DAILY_AI_LIMIT) {
+        throw new HttpsError(
+          "resource-exhausted",
+          `Daily AI limit reached (${DAILY_AI_LIMIT}/${DAILY_AI_LIMIT} pulls used for ${dayKey}).`
+        );
+      }
+
+      const nextCount = currentCount + 1;
+      const alertThreshold = Math.max(1, Number(ctrlSnap.data()?.alertAt || DAILY_AI_LIMIT));
+      const reachedAlert = nextCount >= alertThreshold;
+
+      tx.set(
+        usageRef,
+        {
+          uid,
+          email: auth.token?.email || "",
+          orgId,
+          dayKey,
+          count: nextCount,
+          limit: DAILY_AI_LIMIT,
+          lastFeature: String(feature || "unknown"),
+          alertTriggeredAt: reachedAlert
+            ? (usageSnap.data()?.alertTriggeredAt || admin.firestore.FieldValue.serverTimestamp())
+            : null,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        },
+        { merge: true }
+      );
+
+      if (reachedAlert && !usageSnap.data()?.alertTriggeredAt) {
+        const alertRef = db.collection("ai_alerts").doc(`${uid}_${dayKey}`);
+        tx.set(
+          alertRef,
+          {
+            uid,
+            email: auth.token?.email || "",
+            orgId,
+            dayKey,
+            count: nextCount,
+            limit: DAILY_AI_LIMIT,
+            feature: String(feature || "unknown"),
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
+          },
+          { merge: true }
+        );
+      }
+
+      return { used: nextCount, remaining: Math.max(0, DAILY_AI_LIMIT - nextCount), dayKey };
+    });
+
+    const chosenModel = ALLOWED_MODELS.has(model) ? model : "gemini-3.5-flash-lite";
+
+    try {
+      const apiKey = geminiApiKey.value() || process.env.GEMINI_API_KEY;
+      const ai = new GoogleGenAI({ apiKey });
+      const contents = Array.isArray(parts) && parts.length ? [...parts, prompt] : prompt;
+
+      const response = await ai.models.generateContent({
+        model: chosenModel,
+        contents,
+        config: {
+          temperature: 0.25,
+          ...(systemInstruction ? { systemInstruction } : {}),
+          ...(responseSchema ? { responseMimeType: "application/json", responseSchema } : {})
+        }
+      });
+
+      return {
+        text: response.text,
+        quota
+      };
+    } catch (err) {
+      if (!isPlatformAdmin) {
+        await usageRef.set(
+          { count: admin.firestore.FieldValue.increment(-1) },
+          { merge: true }
+        ).catch(() => {});
+      }
+      throw new HttpsError("internal", err?.message || "AI generation failed.");
+    }
+  }
+);
+```[span_12](start_span)[span_12](end_span)
+
+#### 3. `firebase.json`
+```json
+{
+  "hosting": {
+    "public": "public",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          },
+          {
+            "key": "Content-Security-Policy",
+            "value": "default-src 'self' https:; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.tailwindcss.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; frame-ancestors 'self';"
+          }
+        ]
+      }
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "runtime": "nodejs22"
+    }
+  ]
+}
+```[span_13](start_span)[span_13](end_span)
+
+#### 4. `.github/workflows/deploy.yml`
+```yaml
+name: Deploy SquadOpEx to Firebase
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22 for Functions
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install and syntax-check Functions
+        run: |
+          npm --prefix functions install --no-audit --no-fund
+          npm --prefix functions run check
+
+      - name: Deploy Hosting, Firestore rules, and squadOpExAi
+        uses: w9jds/firebase-action@master
+        with:
+          args: deploy --only hosting,firestore:rules,functions:default:squadOpExAi --project squadopex-5c5f4
+        env:
+          GCP_SA_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+```[span_14](start_span)[span_14](end_span)[span_15](start_span)[span_15](end_span)
+
+### Verification Steps
+1. Commit those updates to `functions/package.json`, `functions/index.js`, and `.github/workflows/deploy.yml` on `main` (and keep `firestore.rules` unchanged)[span_16](start_span)[span_16](end_span)[span_17](start_span)[span_17](end_span)[span_18](start_span)[span_18](end_span)[span_19](start_span)[span_19](end_span).
+2. Run **Deploy SquadOpEx to Firebase** in GitHub Actions and confirm `Install and syntax-check Functions` passes before the deploy step[span_20](start_span)[span_20](end_span).
+3. Confirm the Firebase deploy log passes `functions: Loading and analyzing source code for codebase default` and ends with `Deploy complete!`[span_21](start_span)[span_21](end_span)[span_22](start_span)[span_22](end_span).
