@@ -64,7 +64,7 @@
   </main>
 
   <div id="freeTierBanner" class="hidden bg-amber-950/80 border-b border-amber-600/50 px-4 py-2 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2">
-    <span><strong>Free Tier:</strong> Browse all apps freely; cloud saving requires Single Team ($20/yr) or Organization ($80/yr).</span>
+    <span><strong>Free Tier:</strong> Browse all apps freely; cloud saving &amp; AI tools (5 pulls/day) require Single Team ($20/yr) or Organization ($80/yr).</span>
     <a href="./index.html#pricing-modal" class="underline font-bold text-white">Request Upgrade</a>
   </div>
 
@@ -123,7 +123,7 @@
         <button data-app="playmaker" data-title="Playmaker & Wristbands" class="app-tile text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-emerald-500/60 rounded-2xl p-5 transition group">
           <div class="w-11 h-11 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-football"></i></div>
           <div class="font-bold text-white text-base group-hover:text-emerald-300">Playmaker &amp; Wristbands</div>
-          <p class="text-xs text-slate-400 mt-1">11-on-11 play diagrammer, AI play builder, motion routes &amp; 3×5 wristbands.</p>
+          <p class="text-xs text-slate-400 mt-1">11-on-11 play diagrammer, AI play builder (5/day on paid), motion routes &amp; 3×5 wristbands.</p>
         </button>
 
         <button data-app="cheatsheet" data-title="Game-Day Call Sheet" class="app-tile text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-amber-500/60 rounded-2xl p-5 transition group">
@@ -135,13 +135,13 @@
         <button data-app="drills" data-title="Drills & Practice" class="app-tile text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-sky-500/60 rounded-2xl p-5 transition group">
           <div class="w-11 h-11 rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-400 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-stopwatch"></i></div>
           <div class="font-bold text-white text-base group-hover:text-sky-300">Drills &amp; Practice</div>
-          <p class="text-xs text-slate-400 mt-1">6 positional circuits, AI drill generator, multi-week practice planner &amp; turf diagrams.</p>
+          <p class="text-xs text-slate-400 mt-1">6 positional circuits, AI drill generator (5/day on paid), multi-week practice planner &amp; turf diagrams.</p>
         </button>
 
         <button data-app="survey" data-title="Coaches Survey" class="app-tile text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-purple-500/60 rounded-2xl p-5 transition group">
           <div class="w-11 h-11 rounded-xl bg-purple-500/20 border border-purple-500/40 text-purple-400 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-clipboard-check"></i></div>
           <div class="font-bold text-white text-base group-hover:text-purple-300">Coaches Survey</div>
-          <p class="text-xs text-slate-400 mt-1">Weekly staff diagnostics, player matrix synced with Roster &amp; AI brief.</p>
+          <p class="text-xs text-slate-400 mt-1">Weekly staff diagnostics, player matrix synced with Roster &amp; AI brief (5/day on paid).</p>
         </button>
 
         <button data-app="roster" data-title="Roster & Depth Chart" class="app-tile text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-teal-500/60 rounded-2xl p-5 transition group">
@@ -294,6 +294,21 @@
     let activeOrgId = null, activeOrgData = {}, activeOrgTier = "free", activeTeamId = null, activeTeamName = "";
     let cachedTeamDocs = [], unsubOrg = null, unsubTeams = null, unsubMembers = null;
     const normEmail = (e) => (e || "").trim().toLowerCase();
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function isOrgNotExpired(orgData) {
+      const exp = orgData?.expiresAt;
+      if (!exp) return true;
+      if (typeof exp.toMillis === "function") return exp.toMillis() > Date.now();
+      if (typeof exp.seconds === "number") return exp.seconds * 1000 > Date.now();
+      const s = String(exp).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+        const todayIso = new Date().toLocaleDateString("en-CA");
+        return todayIso <= s;
+      }
+      const parsed = Date.parse(s);
+      return Number.isNaN(parsed) ? true : parsed > Date.now();
+    }
 
     // Live Pricing Listener
     db.collection("platform_config").doc("pricing").onSnapshot((snap) => {
@@ -302,7 +317,7 @@
       const org = Number(p.organization ?? 80);
       const bannerSpan = $("freeTierBanner")?.querySelector("span");
       if (bannerSpan) {
-        bannerSpan.innerHTML = `<strong>Free Tier:</strong> Browse all apps freely; cloud saving requires Single Team ($${single}/yr) or Organization ($${org}/yr).`;
+        bannerSpan.innerHTML = `<strong>Free Tier:</strong> Browse all apps freely; cloud saving &amp; AI tools (5 pulls/day) require Single Team ($${single}/yr) or Organization ($${org}/yr).`;
       }
     }, () => {});
 
@@ -329,9 +344,9 @@
       grid.innerHTML = cachedTeamDocs.map((d) => {
         const name = d.name || d.id;
         const selected = d.id === activeTeamId;
-        return `<button type="button" data-team-id="${d.id}" data-team-name="${name}" class="team-card text-left p-4 rounded-xl ${selected ? "bg-emerald-950/70 border-emerald-400 ring-1 ring-emerald-400/50" : "bg-slate-950 hover:bg-slate-800 border-slate-700"} border transition">
+        return `<button type="button" data-team-id="${esc(d.id)}" data-team-name="${esc(name)}" class="team-card text-left p-4 rounded-xl ${selected ? "bg-emerald-950/70 border-emerald-400 ring-1 ring-emerald-400/50" : "bg-slate-950 hover:bg-slate-800 border-slate-700"} border transition">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-white text-sm truncate">${name}</span>
+            <span class="font-bold text-white text-sm truncate">${esc(name)}</span>
             ${selected ? '<span class="text-[10px] bg-emerald-500 text-slate-950 font-black px-2 py-0.5 rounded uppercase shrink-0">Active</span>' : ''}
           </div>
           <div class="text-[11px] ${selected ? "text-emerald-300" : "text-slate-400"} mt-1">${selected ? "Selected • Click any app below" : "Click to select team →"}</div>
@@ -393,7 +408,7 @@
         $("activeTeamPill").textContent = activeTeamName ? `Active Team: ${activeTeamName}` : "";
         renderTeamCards();
       }, (err) => {
-        $("orgTeamsGrid").innerHTML = `<div class='text-xs text-red-400'>Unable to load teams: ${err.message}</div>`;
+        $("orgTeamsGrid").innerHTML = `<div class='text-xs text-red-400'>Unable to load teams: ${esc(err.message)}</div>`;
       });
     }
 
@@ -426,12 +441,12 @@
 
           return `<div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs">
             <div class="min-w-0">
-              <div class="font-bold text-white truncate">${nameLabel}</div>
-              <div class="text-[11px] text-slate-400 truncate">${m.email || m.uid}</div>
+              <div class="font-bold text-white truncate">${esc(nameLabel)}</div>
+              <div class="text-[11px] text-slate-400 truncate">${esc(m.email || m.uid)}</div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <span class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300 font-bold uppercase text-[10px]">${isOwner ? "Owner" : m.role.replace("_", " ")}</span>
-              ${canRemove ? `<button type="button" data-rm-staff-uid="${m.uid}" data-rm-staff-label="${nameLabel.replace(/"/g, "&quot;")}" class="rm-staff-btn px-2.5 py-1 rounded-lg bg-red-950/80 hover:bg-red-900 border border-red-700/60 text-red-200 font-bold text-[11px]">Remove</button>` : ""}
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300 font-bold uppercase text-[10px]">${isOwner ? "Owner" : esc(m.role.replace("_", " "))}</span>
+              ${canRemove ? `<button type="button" data-rm-staff-uid="${esc(m.uid)}" data-rm-staff-label="${esc(nameLabel)}" class="rm-staff-btn px-2.5 py-1 rounded-lg bg-red-950/80 hover:bg-red-900 border border-red-700/60 text-red-200 font-bold text-[11px]">Remove</button>` : ""}
             </div>
           </div>`;
         }).join("");
@@ -460,7 +475,7 @@
           });
         });
       }, (err) => {
-        $("orgStaffList").innerHTML = `<div class="p-4 text-xs text-red-400">Unable to load staff: ${err.message}</div>`;
+        $("orgStaffList").innerHTML = `<div class="p-4 text-xs text-red-400">Unable to load staff: ${esc(err.message)}</div>`;
       });
     }
 
@@ -487,15 +502,14 @@
 
       // Subscription Expiry Check
       const expDate = activeOrgData.expiresAt ? String(activeOrgData.expiresAt).trim() : "";
-      const todayIso = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
-      const isExpired = Boolean(expDate && todayIso > expDate);
+      const isExpired = !isOrgNotExpired(activeOrgData);
 
       if (isExpired && !isPlatformAdmin) {
         $("dashboardView").classList.add("hidden");
         $("workspaceView").classList.add("hidden");
         $("freeTierBanner").classList.add("hidden");
         $("pendingInvitesBox").classList.add("hidden");
-        $("expiredMessageText").textContent = `Your subscription for ${activeOrgData.name || orgId} expired on ${expDate}. Please renew your subscription.`;
+        $("expiredMessageText").textContent = `Your subscription for ${activeOrgData.name || orgId} expired${expDate ? ` on ${expDate}` : ""}. Please renew your subscription.`;
         $("expiredPanel").classList.remove("hidden");
         return;
       } else {
@@ -565,7 +579,6 @@
       const emailLower = normEmail(effectiveEmail);
       $("pendingInvitesBox").classList.add("hidden");
 
-      // Direct lookup on pending_invites/{emailLower} (no index needed)
       let autoJoinedOrgId = null;
       if (!isImpersonating && emailLower) {
         const pendingRef = db.collection("pending_invites").doc(emailLower);
@@ -682,7 +695,7 @@
       }
     });
 
-    // STAFF & INVITES LOGIC (DIRECT pending_invites + MAILTO + AUTO-JOIN + CANCEL INVITE + 5-ASSISTANT LIMIT)
+    // STAFF & INVITES LOGIC
     async function refreshStaffLists() {
       if (!activeOrgId) return { usedAssistants: 0 };
       const [mSnap, iSnap] = await Promise.all([
@@ -708,7 +721,7 @@
       }
 
       $("membersList").innerHTML = mSnap.docs.map((d) =>
-        `<div class="flex justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2"><span>${d.data().email || d.id}</span><span class="uppercase text-emerald-400 font-bold">${d.data().role || "coach"}</span></div>`
+        `<div class="flex justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-2"><span>${esc(d.data().email || d.id)}</span><span class="uppercase text-emerald-400 font-bold">${esc(d.data().role || "coach")}</span></div>`
       ).join("") || `<div class="text-slate-500">No members yet.</div>`;
 
       const canCancel = isCurrentUserOrgAdmin();
@@ -716,10 +729,10 @@
         const inv = d.data();
         const isPending = inv.status === "pending";
         return `<div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2">
-          <span class="truncate">${inv.email} (${inv.role})</span>
+          <span class="truncate">${esc(inv.email)} (${esc(inv.role)})</span>
           <div class="flex items-center gap-2 shrink-0">
-            <span class="uppercase ${isPending ? "text-amber-400" : "text-emerald-400"} font-bold">${inv.status}</span>
-            ${isPending && canCancel ? `<button type="button" data-cancel-invite-id="${d.id}" data-cancel-invite-email="${(inv.email || "").replace(/"/g, "&quot;")}" class="cancel-invite-btn px-2 py-0.5 rounded bg-red-950/80 hover:bg-red-900 border border-red-700/60 text-red-200 text-[11px] font-bold">Cancel</button>` : ""}
+            <span class="uppercase ${isPending ? "text-amber-400" : "text-emerald-400"} font-bold">${esc(inv.status)}</span>
+            ${isPending && canCancel ? `<button type="button" data-cancel-invite-id="${esc(d.id)}" data-cancel-invite-email="${esc(inv.email || "")}" class="cancel-invite-btn px-2 py-0.5 rounded bg-red-950/80 hover:bg-red-900 border border-red-700/60 text-red-200 text-[11px] font-bold">Cancel</button>` : ""}
           </div>
         </div>`;
       }).join("") || `<div class="text-slate-500">No invites yet.</div>`;
@@ -774,7 +787,6 @@
           return;
         }
 
-        // 1. Save org invite log
         const invRef = await db.collection("organizations").doc(activeOrgId).collection("invites").add({
           email,
           emailLower,
@@ -785,7 +797,6 @@
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
 
-        // 2. Save direct top-level lookup doc so sign-up auto-joins without any Firestore index
         await db.collection("pending_invites").doc(emailLower).set({
           orgId: activeOrgId,
           inviteId: invRef.id,
@@ -802,7 +813,6 @@
         $("staffStatusMsg").textContent = `✓ Invite saved! Opening your email app for ${email}...`;
         await refreshStaffLists();
 
-        // 3. Pop open the device's default email app
         const subject = "Invite to SquadOpEx";
         const body = `You are invited to join ${inviterName} on SquadOpEx.\n\nSign up or sign in here:\n${appUrl}`;
         window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -832,17 +842,45 @@
     $("cancelHelpBtn").addEventListener("click", () => $("helpModal").classList.add("hidden"));
 
     $("helpRequestForm").addEventListener("submit", async (e) => {
-      e.preventDefault(); if (!currentUser) return;
-      const topic = $("helpTopicSelect").value, phone = $("helpPhoneInput").value.trim(), comments = $("helpCommentsInput").value.trim();
-      await db.collection("support_requests").add({ uid: effectiveUid, email: effectiveEmail, orgId: activeOrgId || "", topic, phone, comments, status: "open", createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-      await db.collection("mail").add({ to: [ADMIN_EMAIL], message: { subject: `SquadOpEx Callback: ${phone} (${effectiveEmail})`, text: `Topic: ${topic}\nPhone: ${phone}\nOrg: ${activeOrgId}\nComments: ${comments}` } });
-      $("helpCommentsInput").value = ""; $("helpStatusMsg").textContent = "Callback request submitted.";
+      e.preventDefault();
+      if (!currentUser) return;
+      const topic = $("helpTopicSelect").value;
+      const phone = $("helpPhoneInput").value.trim();
+      const comments = $("helpCommentsInput").value.trim();
+      try {
+        await db.collection("support_requests").add({
+          uid: effectiveUid,
+          email: effectiveEmail,
+          orgId: activeOrgId || "",
+          topic,
+          phone,
+          comments,
+          status: "open",
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        await db.collection("mail").add({
+          to: [ADMIN_EMAIL],
+          message: {
+            subject: `SquadOpEx Callback: ${phone} (${effectiveEmail})`,
+            text: `Topic: ${topic}\nPhone: ${phone}\nOrg: ${activeOrgId}\nComments: ${comments}`
+          }
+        }).catch(() => {});
+        $("helpCommentsInput").value = "";
+        $("helpStatusMsg").textContent = "✓ Callback request submitted.";
+      } catch (err) {
+        $("helpStatusMsg").textContent = `Submit failed: ${err.message}`;
+      }
     });
 
     auth.onAuthStateChanged(async (user) => {
       if (!user) { window.location.href = "./index.html"; return; }
       currentUser = user;
-      isPlatformAdmin = normEmail(user.email) === ADMIN_EMAIL;
+      let hasAdminClaim = false;
+      try {
+        const token = await user.getIdTokenResult();
+        hasAdminClaim = token?.claims?.admin === true;
+      } catch (e) {}
+      isPlatformAdmin = Boolean(hasAdminClaim || (normEmail(user.email) === ADMIN_EMAIL && user.emailVerified));
       $("adminLinkBtn").classList.toggle("hidden", !isPlatformAdmin);
 
       if (isPlatformAdmin && requestedImpersonateUid && requestedImpersonateUid !== user.uid) {
