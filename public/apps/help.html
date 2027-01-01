@@ -20,19 +20,34 @@
 
   <!-- Admin-Only Auto-Update Bar -->
   <div id="adminHelpBar" class="hidden bg-purple-950/90 border-b border-purple-500/50 px-4 py-2.5">
-    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
-      <div class="flex items-center gap-2">
-        <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-black uppercase text-[10px]">Admin</span>
-        <span id="adminSyncStatus" class="text-purple-100 font-semibold">Auto-Scan ready — reads all live app files and updates Help Center for everyone.</span>
+    <div class="max-w-5xl mx-auto space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-black uppercase text-[10px]">Admin</span>
+          <span id="adminSyncStatus" class="text-purple-100 font-semibold">Auto-Scan ready — reads all live app files and updates Help Center for everyone.</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="scanAppsAiBtn" type="button" disabled class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-extrabold shadow flex items-center gap-1.5 transition disabled:opacity-50">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>Scan All Apps &amp; Update Help</span>
+          </button>
+          <button id="toggleDiagBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sky-300 font-bold transition">
+            Diag
+          </button>
+          <button id="resetDefaultHelpBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold transition" title="Restore built-in default guides">
+            Reset
+          </button>
+        </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="scanAppsAiBtn" type="button" disabled class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-extrabold shadow flex items-center gap-1.5 transition disabled:opacity-50">
-          <i class="fa-solid fa-wand-magic-sparkles"></i>
-          <span>Scan All Apps &amp; Update Help</span>
-        </button>
-        <button id="resetDefaultHelpBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold transition" title="Restore built-in default guides">
-          Reset
-        </button>
+
+      <div id="adminDiagPanel" class="hidden bg-slate-950/95 border border-purple-500/40 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2 text-[11px]">
+          <span class="font-bold text-amber-300 uppercase tracking-wider">Auth &amp; Callable Diagnostics</span>
+          <button id="copyDiagBtn" type="button" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold">
+            Copy Diag
+          </button>
+        </div>
+        <pre id="adminDiagBox" class="text-[11px] leading-relaxed text-emerald-300 font-mono overflow-x-auto max-h-64 whitespace-pre-wrap break-all">No diagnostics captured yet.</pre>
       </div>
     </div>
   </div>
@@ -109,7 +124,7 @@
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
     import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
     import { getFirestore, initializeFirestore, doc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
-    import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
+    import { initializeAppCheck, getAppCheck, getToken, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
     import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-functions.js";
 
     const SQUADOPEX_CONFIG = {
@@ -138,7 +153,7 @@
     ];
 
     const app = getApps().length ? getApps()[0] : initializeApp(SQUADOPEX_CONFIG);
-    initializeAppCheck(app, {
+    const appCheck = initializeAppCheck(app, {
       provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
       isTokenAutoRefreshEnabled: true
     });
@@ -340,10 +355,63 @@
     let searchQuery = "";
     let isPlatformAdmin = false;
     let authReady = false;
+    let aiClientSource = "direct-callable";
 
     const escapeHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const formatSafeBold = (s) => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, "<strong class='text-white font-semibold'>$1</strong>");
     const getCategoryMeta = (catId) => CATEGORIES.find((c) => c.id === catId) || CATEGORIES[0];
+
+    async function buildAuthDiagnostics(err = null) {
+      const user = auth.currentUser;
+      let tokenMeta = { present: false };
+      if (user) {
+        try {
+          const res = await user.getIdTokenResult();
+          tokenMeta = {
+            present: true,
+            emailVerified: Boolean(res.claims?.email_verified),
+            adminClaim: res.claims?.admin === true,
+            issuedAt: res.issuedTime,
+            expiresAt: res.expirationTime
+          };
+        } catch (e) {
+          tokenMeta = { present: true, tokenError: `${e?.code || "err"}: ${e?.message || e}` };
+        }
+      }
+
+      let appCheckStatus = "not-probed";
+      try {
+        const acRes = await getToken(getAppCheck(app), false);
+        appCheckStatus = acRes?.token ? `ok (len=${acRes.token.length})` : "empty";
+      } catch (e) {
+        appCheckStatus = `error (${e?.code || "appcheck"}: ${e?.message || e})`;
+      }
+
+      const payload = {
+        ts: new Date().toISOString(),
+        origin: window.location.origin,
+        inIframe: window.parent !== window,
+        projectId: app.options?.projectId,
+        region: FUNCTIONS_REGION,
+        orgId: activeOrgId,
+        aiClientSource,
+        authReady,
+        uid: user?.uid || null,
+        email: user?.email || null,
+        token: tokenMeta,
+        appCheck: appCheckStatus,
+        error: err ? {
+          name: err.name,
+          code: err.code || null,
+          message: err.message || String(err),
+          details: err.details ?? null
+        } : null
+      };
+
+      const text = JSON.stringify(payload, null, 2);
+      document.getElementById("adminDiagBox").textContent = text;
+      return text;
+    }
 
     function renderCategories() {
       const container = document.getElementById("categoryPills");
@@ -433,10 +501,10 @@
       }
       await user.getIdToken(true);
 
-      // Prefer ./ai-client.js if available, otherwise use direct callable on bound app/region
       try {
         const mod = await import("./ai-client.js");
         if (typeof mod?.callSquadOpExAI === "function") {
+          aiClientSource = "ai-client.js";
           const res = await mod.callSquadOpExAI({ app, ...payload });
           if (res?.text) return res;
         }
@@ -444,6 +512,7 @@
         console.warn("Falling back to direct httpsCallable:", e?.message || e);
       }
 
+      aiClientSource = "direct-callable";
       const callable = httpsCallable(functions, "squadOpExAi");
       const result = await callable(payload);
       return result?.data || {};
@@ -455,11 +524,14 @@
 
       if (!authReady) {
         status.textContent = "Update failed: Still checking sign-in session. Try again in a moment.";
+        await buildAuthDiagnostics(new Error("Auth not ready"));
         return;
       }
       const user = auth.currentUser;
       if (!user || !isPlatformAdmin) {
+        const err = new Error("Admin sign-in required.");
         status.textContent = "Update failed: Unauthenticated (admin sign-in required).";
+        await buildAuthDiagnostics(err);
         return;
       }
 
@@ -538,10 +610,13 @@ Rules:
           updatedAtMs: Date.now()
         }, { merge: true });
 
+        await buildAuthDiagnostics(null);
         status.textContent = `✓ Updated ${parsed.articles.length} help guides from ${scannedCount} live apps!`;
       } catch (err) {
         const code = err?.code ? ` (${err.code})` : "";
         status.textContent = `Update failed${code}: ${err?.message || "Unknown error"}`;
+        document.getElementById("adminDiagPanel").classList.remove("hidden");
+        await buildAuthDiagnostics(err);
       } finally {
         btn.disabled = !isPlatformAdmin;
       }
@@ -581,6 +656,29 @@ Rules:
       isPlatformAdmin = Boolean(hasAdminClaim || ((user.email || "").toLowerCase() === ADMIN_EMAIL && user.emailVerified));
       scanBtn.disabled = !isPlatformAdmin;
       document.getElementById("adminHelpBar").classList.toggle("hidden", !isPlatformAdmin);
+      if (isPlatformAdmin) {
+        await buildAuthDiagnostics(null);
+      }
+    });
+
+    document.getElementById("toggleDiagBtn").addEventListener("click", async () => {
+      const panel = document.getElementById("adminDiagPanel");
+      const nextHidden = !panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", nextHidden);
+      if (!nextHidden) {
+        await buildAuthDiagnostics(null);
+      }
+    });
+
+    document.getElementById("copyDiagBtn").addEventListener("click", async () => {
+      const text = document.getElementById("adminDiagBox").textContent || "";
+      try {
+        await navigator.clipboard.writeText(text);
+        document.getElementById("copyDiagBtn").textContent = "Copied";
+        setTimeout(() => { document.getElementById("copyDiagBtn").textContent = "Copy Diag"; }, 1500);
+      } catch (e) {
+        document.getElementById("copyDiagBtn").textContent = "Copy failed";
+      }
     });
 
     document.getElementById("scanAppsAiBtn").addEventListener("click", scanAllAppsAndUpdateHelp);
