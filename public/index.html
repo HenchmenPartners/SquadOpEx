@@ -211,7 +211,7 @@
           <button id="btn-signin" class="btn-primary" type="button">Sign In</button>
           <button id="btn-signup" class="btn-ghost" type="button">Create Free Account</button>
           <button id="btn-google" class="btn-ghost" type="button">Continue with Google</button>
-          <button id="btn-google-popup" class="btn-link" type="button" style="font-size:0.82rem;">Try Google Popup Instead</button>
+          <button id="btn-google-redirect" class="btn-link" type="button" style="font-size:0.82rem;">Use Redirect Sign-In Instead</button>
         </div>
       </div>
       <div id="auth-in" class="is-hidden">
@@ -285,11 +285,6 @@
 
     const $ = (id) => document.getElementById(id);
     let activeOrgId = null;
-    let pendingRedirectFlag = false;
-
-    try {
-      pendingRedirectFlag = sessionStorage.getItem("soe_google_redirect_pending") === "1";
-    } catch (e) {}
 
     function openModal(id) { $(id)?.classList.add("open"); }
     function closeModal(id) { $(id)?.classList.remove("open"); }
@@ -307,21 +302,45 @@
     const auth = firebase.auth();
     const db = firebase.firestore();
 
+    function makeGoogleProvider() {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      return provider;
+    }
+
+    async function signInWithGoogleRobust() {
+      const provider = makeGoogleProvider();
+      try {
+        setMsg("auth-status", "Opening Google sign-in popup...");
+        const cred = await auth.signInWithPopup(provider);
+        if (cred && cred.user) {
+          closeModal("auth-modal");
+          setMsg("auth-status", `Signed in as ${cred.user.email || cred.user.uid}`);
+        }
+      } catch (e) {
+        const code = e?.code || "";
+        if (code === "auth/popup-blocked" || code === "auth/cancelled-popup-request") {
+          setMsg("auth-status", "Popup blocked — falling back to redirect...");
+          try { sessionStorage.setItem("soe_google_redirect_pending", "1"); } catch (err) {}
+          await auth.signInWithRedirect(provider);
+          return;
+        }
+        setMsg("auth-status", `${code || "auth-error"}: ${e.message}`, true);
+      }
+    }
+
+    // Silently clear any stale redirect flag without blocking on partitioned storage
     auth.getRedirectResult()
       .then((res) => {
         try { sessionStorage.removeItem("soe_google_redirect_pending"); } catch (e) {}
         if (res && res.user) {
-          openModal("auth-modal");
+          closeModal("auth-modal");
           setMsg("auth-status", `Signed in as ${res.user.email || res.user.uid}`);
-        } else if (pendingRedirectFlag) {
-          openModal("auth-modal");
-          setMsg("auth-status", "Google redirect returned with no user (storage may have been partitioned by browser).", true);
         }
       })
       .catch((e) => {
         try { sessionStorage.removeItem("soe_google_redirect_pending"); } catch (err) {}
-        openModal("auth-modal");
-        setMsg("auth-status", `${e.code || "auth-error"}: ${e.message}`, true);
+        console.warn("Redirect result ignored (use popup sign-in):", e?.code || e?.message || e);
       });
 
     db.collection("platform_config").doc("pricing").onSnapshot((snap) => {
@@ -408,23 +427,12 @@
 
     $("btn-signin").onclick = async () => { try { setMsg("auth-status", "Signing in..."); await auth.signInWithEmailAndPassword($("email").value.trim(), $("password").value); } catch (e) { setMsg("auth-status", e.message, true); } };
     $("btn-signup").onclick = async () => { try { setMsg("auth-status", "Creating account..."); await auth.createUserWithEmailAndPassword($("email").value.trim(), $("password").value); } catch (e) { setMsg("auth-status", e.message, true); } };
-    $("btn-google").onclick = async () => {
+    $("btn-google").onclick = signInWithGoogleRobust;
+    $("btn-google-redirect").onclick = async () => {
       try {
         try { sessionStorage.setItem("soe_google_redirect_pending", "1"); } catch (e) {}
         setMsg("auth-status", "Redirecting to Google sign-in...");
-        const provider = new firebase.auth.GoogleAuthProvider();
-        provider.setCustomParameters({ prompt: "select_account" });
-        await auth.signInWithRedirect(provider);
-      } catch (e) {
-        setMsg("auth-status", `${e.code || "auth-error"}: ${e.message}`, true);
-      }
-    };
-    $("btn-google-popup").onclick = async () => {
-      try {
-        setMsg("auth-status", "Opening Google popup...");
-        const provider = new firebase.auth.GoogleAuthProvider();
-        provider.setCustomParameters({ prompt: "select_account" });
-        await auth.signInWithPopup(provider);
+        await auth.signInWithRedirect(makeGoogleProvider());
       } catch (e) {
         setMsg("auth-status", `${e.code || "auth-error"}: ${e.message}`, true);
       }
@@ -468,7 +476,7 @@
         activeOrgId = null;
         $("auth-out").classList.remove("is-hidden"); $("auth-in").classList.add("is-hidden");
         $("nav-signin").classList.remove("is-hidden"); $("nav-start").classList.remove("is-hidden"); $("nav-workspace").classList.add("is-hidden");
-        if (!pendingRedirectFlag) setMsg("auth-status", "Ready");
+        setMsg("auth-status", "Ready");
         return;
       }
       $("auth-out").classList.add("is-hidden"); $("auth-in").classList.remove("is-hidden");
