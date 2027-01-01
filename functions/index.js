@@ -4,7 +4,6 @@ const admin = require("firebase-admin");
 const { GoogleGenAI } = require("@google/genai");
 
 const geminiApiKey = defineSecret("GEMINI_API_KEY");
-const resendApiKey = defineSecret("RESEND_API_KEY");
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -17,12 +16,6 @@ const ALLOWED_MODELS = new Set([
   "gemini-3.5-flash-lite",
   "gemini-3.8-flash",
   "gemini-2.5-flash"
-]);
-const ALLOWED_CONTINUE_ORIGINS = new Set([
-  "https://squadopex.com",
-  "https://www.squadopex.com",
-  "https://squadopex-5c5f4.web.app",
-  "https://squadopex-5c5f4.firebaseapp.com"
 ]);
 
 function utcDayKey(date = new Date()) {
@@ -49,20 +42,6 @@ function isKillSwitchActive(cfgSnap) {
   if (!cfgSnap || !cfgSnap.exists) return false;
   const data = cfgSnap.data() || {};
   return data.killSwitch === true || data.enabled === false;
-}
-
-function sanitizeContinueUrl(rawUrl) {
-  const fallback = "https://www.squadopex.com/index.html";
-  if (typeof rawUrl !== "string" || !rawUrl.trim()) return fallback;
-  try {
-    const parsed = new URL(rawUrl.trim());
-    if (ALLOWED_CONTINUE_ORIGINS.has(parsed.origin)) {
-      return parsed.toString();
-    }
-    return fallback;
-  } catch {
-    return fallback;
-  }
 }
 
 exports.squadOpExAi = onCall(
@@ -225,90 +204,5 @@ exports.squadOpExAi = onCall(
       }
       throw new HttpsError("internal", err?.message || "AI generation failed.");
     }
-  }
-);
-
-exports.sendBrandedPasswordReset = onCall(
-  {
-    region: "us-central1",
-    secrets: [resendApiKey],
-    timeoutSeconds: 30,
-    maxInstances: 10
-  },
-  async (request) => {
-    const rawEmail = String(request.data?.email || "").trim().toLowerCase();
-    if (!rawEmail || !rawEmail.includes("@") || rawEmail.length > 254) {
-      throw new HttpsError("invalid-argument", "A valid email address is required.");
-    }
-
-    const continueUrl = sanitizeContinueUrl(request.data?.continueUrl);
-
-    // Lightweight per-email cooldown (60 seconds) to prevent reset-email spam
-    const cooldownId = rawEmail.replace(/[^a-z0-9]/g, "_").slice(0, 120);
-    const cooldownRef = db.collection("password_reset_limits").doc(cooldownId);
-    const nowMs = Date.now();
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(cooldownRef);
-      const lastSentMs = snap.exists ? Number(snap.data()?.lastSentMs || 0) : 0;
-      if (nowMs - lastSentMs < 60_000) {
-        throw new HttpsError("resource-exhausted", "Please wait 60 seconds before requesting another reset link.");
-      }
-      tx.set(cooldownRef, { email: rawEmail, lastSentMs: nowMs, updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
-    });
-
-    // Return success even if user does not exist so accounts cannot be enumerated
-    try {
-      await admin.auth().getUserByEmail(rawEmail);
-    } catch (err) {
-      if (err?.code === "auth/user-not-found") {
-        return { ok: true };
-      }
-      throw new HttpsError("internal", "Unable to verify account.");
-    }
-
-    const resetLink = await admin.auth().generatePasswordResetLink(rawEmail, {
-      url: continueUrl,
-      handleCodeInApp: false
-    });
-
-    const apiKey = resendApiKey.value() || process.env.RESEND_API_KEY;
-    if (!apiKey) {
-      throw new HttpsError("failed-precondition", "RESEND_API_KEY secret is not configured.");
-    }
-
-    const resp = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        from: "SquadOpEx <noreply@squadopex.com>",
-        to: [rawEmail],
-        subject: "Reset your SquadOpEx password",
-        html: `
-          <div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#0f172a;color:#f8fafc;border-radius:12px;">
-            <h2 style="margin:0 0 12px;color:#38bdf8;">SquadOpEx Password Reset</h2>
-            <p style="margin:0 0 18px;color:#cbd5e1;line-height:1.5;">
-              We received a request to reset the password for <strong>${rawEmail}</strong>. Click the button below to choose a new password.
-            </p>
-            <a href="${resetLink}" style="display:inline-block;padding:12px 20px;background:#3b82f6;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:700;">
-              Reset Password
-            </a>
-            <p style="margin:18px 0 0;font-size:12px;color:#94a3b8;line-height:1.5;">
-              If you didn't request this, you can safely ignore this email.
-            </p>
-          </div>
-        `
-      })
-    });
-
-    if (!resp.ok) {
-      const errBody = await resp.text().catch(() => "");
-      console.error("Resend error:", resp.status, errBody);
-      throw new HttpsError("internal", "Failed to send reset email.");
-    }
-
-    return { ok: true };
   }
 );
