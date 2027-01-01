@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SquadOpEx — 1-Page Sideline Call Sheet</title>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js" crossorigin="anonymous"></script>
   <style>
     :root {
       --navy: #0f2544; --slate: #1e3a5f; --border: #cbd5e1; --text-dark: #0f172a; --text-muted: #475569;
@@ -51,7 +52,7 @@
     .sheet-scroll-wrap { width: 100%; display: flex; justify-content: center; overflow-x: auto; padding-bottom: 12px; }
 
     /* 1-PAGE LANDSCAPE SHEET */
-    .sheet { width: 10.5in; min-width: 10.5in; min-height: 8in; background: #fff; border: 1.5px solid #94a3b8; border-radius: 4px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16); padding: 7px 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
+    .sheet { width: 10.5in; min-width: 10.5in; min-height: 8in; background: #fff; border: 1.5px solid #94a3b8; border-radius: 4px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16); padding: 7px 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; transform-origin: top center; }
     .header { background: var(--navy); color: #fff; padding: 4px 9px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .header-title { font-size: 12.5px; font-weight: 800; letter-spacing: 0.35px; text-transform: uppercase; }
     .header-meta { display: flex; gap: 5px; font-size: 8.2px; align-items: center; flex-wrap: wrap; }
@@ -166,7 +167,7 @@
       body { background: #fff; padding: 0; }
       .toolbar, .edit-bar, .row-actions, .modal-backdrop, .toast { display: none !important; }
       .sheet-scroll-wrap { overflow: visible; padding: 0; }
-      .sheet { width: 100%; min-width: 0; height: 7.95in; border: none; border-radius: 0; box-shadow: none; padding: 0; }
+      .sheet { width: 100%; min-width: 0; height: 7.95in; border: none; border-radius: 0; box-shadow: none; padding: 0; transform: none !important; }
       [contenteditable] { outline: none !important; background: transparent !important; }
     }
   </style>
@@ -409,9 +410,11 @@
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
     import { getAuth, onAuthStateChanged, getIdTokenResult } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
-    import { getFirestore, initializeFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, collection, query, where, limit, getDocs, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+    import {
+      getFirestore, initializeFirestore, doc, getDoc, setDoc, addDoc, deleteDoc,
+      collection, query, where, limit, getDocs, onSnapshot, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
     import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
-    import { callSquadOpExAI } from "./ai-client.js";
 
     const SQUADOPEX_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
@@ -430,13 +433,39 @@
     const DAILY_AI_LIMIT = 5;
     const AI_MODEL_DEFAULT = "gemini-3.5-flash-lite";
 
+    let aiClientFn = null;
+    async function getAiClient() {
+      if (aiClientFn) return aiClientFn;
+      try {
+        const mod = await import("./ai-client.js");
+        aiClientFn = mod.callSquadOpExAI || null;
+      } catch (e) {
+        console.warn("ai-client.js unavailable:", e);
+        aiClientFn = null;
+      }
+      return aiClientFn;
+    }
+
+    function sanitizeFragment(html) {
+      const raw = String(html || "");
+      if (window.DOMPurify && typeof window.DOMPurify.sanitize === "function") {
+        return window.DOMPurify.sanitize(raw, {
+          ALLOWED_TAGS: ["span", "strong", "em", "b", "br"],
+          ALLOWED_ATTR: ["class"]
+        });
+      }
+      return raw
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+        .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+        .replace(/javascript:/gi, "");
+    }
+
+    const escapeHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
     function extractTierFromOrg(orgData) {
       const candidates = [
-        orgData?.tier,
-        orgData?.plan,
-        orgData?.tierKey,
-        orgData?.subscription?.tier,
-        orgData?.subscription?.plan
+        orgData?.tier, orgData?.plan, orgData?.tierKey,
+        orgData?.subscription?.tier, orgData?.subscription?.plan
       ];
       for (const raw of candidates) {
         if (!raw) continue;
@@ -553,47 +582,18 @@
     let hasLoadedInitialCloud = false, unsubLive = null, unsubBackups = null, unsubOrg = null, cloudBackups = [];
     const clientSessionId = "cs_" + Math.random().toString(36).slice(2);
 
-    const escapeHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    const showToast = (msg, type = "success") => { const t = document.getElementById("toast"); t.textContent = msg; t.className = `toast show ${type}`; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = "toast"; }, 3600); };
-    const setCloudStatus = (state, text) => { document.getElementById("statusDot").className = "status-dot " + state; document.getElementById("statusText").textContent = text; };
+    const showToast = (msg, type = "success") => { const t = document.getElementById("toast"); if (!t) return; t.textContent = msg; t.className = `toast show ${type}`; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = "toast"; }, 3600); };
+    const setCloudStatus = (state, text) => { const d = document.getElementById("statusDot"), t = document.getElementById("statusText"); if (d) d.className = "status-dot " + state; if (t) t.textContent = text; };
     const openModal = (id) => document.getElementById(id)?.classList.add("open");
     const closeModal = (id) => document.getElementById(id)?.classList.remove("open");
     const formatTime = (ms) => ms ? new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Just now";
 
-    function extractTierFromOrg(orgData) {
-      const candidates = [
-        orgData?.tier,
-        orgData?.plan,
-        orgData?.tierKey,
-        orgData?.subscription?.tier,
-        orgData?.subscription?.plan
-      ];
-      for (const raw of candidates) {
-        if (!raw) continue;
-        const v = String(raw).trim().toLowerCase().replace(/[\s-]+/g, "_");
-        if (v === "org" || v === "organization" || v === "enterprise") return "organization";
-        if (v === "single_team" || v === "team" || v === "pro") return "single_team";
-        if (v === "free" || v === "starter") return "free";
-      }
-      return "free";
-    }
-
-    function isOrgNotExpired(orgData) {
-      const exp = orgData?.expiresAt ?? orgData?.subscription?.expiresAt;
-      if (!exp) return true;
-      if (typeof exp.toMillis === "function") return exp.toMillis() > Date.now();
-      if (typeof exp.seconds === "number") return exp.seconds * 1000 > Date.now();
-      const parsed = Date.parse(exp);
-      return Number.isNaN(parsed) ? true : parsed > Date.now();
-    }
-
     function computeAccessState(user, orgData, hasAdminClaim) {
       const email = (user?.email || "").toLowerCase();
-      isAdminUser = Boolean(user && (hasAdminClaim || email === ADMIN_EMAIL));
+      isAdminUser = Boolean(user && (hasAdminClaim || (email === ADMIN_EMAIL && user.emailVerified)));
       const rawTier = extractTierFromOrg(orgData);
       const status = String(orgData?.status || orgData?.subscription?.status || "active").toLowerCase();
       const activePaid = status === "active" && (rawTier === "single_team" || rawTier === "organization") && isOrgNotExpired(orgData);
-
       activeTier = isAdminUser ? "admin" : (activePaid ? rawTier : "free");
       canSaveToCloud = isAdminUser || activePaid;
       isOwnerOrAdmin = isAdminUser || Boolean(user && orgData?.ownerUid === user.uid);
@@ -609,35 +609,22 @@
 
     function applyFreeTierLocks() {
       const unlocked = isAdminUser || canSaveToCloud;
-      const ids = [
-        "openAiBtn", "openBackupBtn", "jsonImportLabel", "pmJsonFileLabel",
-        "applyGamePlanAiBtn", "runAiBtn", "saveCloudBackupBtn", "downloadJsonBtn"
-      ];
-      ids.forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.classList.toggle("tier-locked", !unlocked);
-      });
+      ["openAiBtn", "openBackupBtn", "jsonImportLabel", "pmJsonFileLabel", "applyGamePlanAiBtn", "runAiBtn", "saveCloudBackupBtn", "downloadJsonBtn"]
+        .forEach((id) => document.getElementById(id)?.classList.toggle("tier-locked", !unlocked));
     }
 
     function updateAiQuotaBadge(used = null, remaining = null) {
       let label = "Please upgrade to use.";
-      if (isAdminUser) {
-        label = "Admin • Unlimited";
-      } else if (canSaveToCloud) {
+      if (isAdminUser) label = "Admin • Unlimited";
+      else if (canSaveToCloud) {
         if (typeof remaining === "number") label = `${Math.max(0, remaining)}/${DAILY_AI_LIMIT} left today`;
         else if (typeof used === "number") label = `${Math.max(0, DAILY_AI_LIMIT - used)}/${DAILY_AI_LIMIT} left today`;
         else label = `${DAILY_AI_LIMIT}/${DAILY_AI_LIMIT} left today`;
       }
-      ["aiQuotaBadge", "gpAiQuotaBadge"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = label;
-      });
+      ["aiQuotaBadge", "gpAiQuotaBadge"].forEach((id) => { const el = document.getElementById(id); if (el) el.textContent = label; });
     }
 
-    const saveLocalSheet = () => {
-      if (!canSaveToCloud) return;
-      try { localStorage.setItem(getLocalSheetKey(), JSON.stringify(sheetData)); } catch (e) {}
-    };
+    const saveLocalSheet = () => { if (!canSaveToCloud) return; try { localStorage.setItem(getLocalSheetKey(), JSON.stringify(sheetData)); } catch (e) {} };
 
     function buildArmbandMap(rawArmband) {
       const map = {};
@@ -650,15 +637,8 @@
 
     function loadPlaymakerFromLocalStorage() {
       const scopeKey = getScopeKey();
-      const exactKey = `squadopex_pm_plays_${scopeKey}`;
-      const candidateKeys = [exactKey];
-      if (activeOrgId) candidateKeys.push(`squadopex_pm_plays_${activeOrgId}_org`);
-      try {
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith("squadopex_pm_plays_") && !candidateKeys.includes(k)) candidateKeys.push(k);
-        }
-      } catch (e) {}
+      const candidateKeys = [`squadopex_pm_plays_${scopeKey}`];
+      if (activeOrgId && activeTeamId) candidateKeys.push(`squadopex_pm_plays_${activeOrgId}_org`);
       for (const playsKey of candidateKeys) {
         const rawPlays = localStorage.getItem(playsKey);
         if (!rawPlays) continue;
@@ -667,7 +647,7 @@
           if (Array.isArray(plays) && plays.length) {
             const suffix = playsKey.replace("squadopex_pm_plays_", "");
             const rawAb = localStorage.getItem(`squadopex_pm_armband_${suffix}`);
-            return { plays, armband: rawAb ? JSON.parse(rawAb) : null, source: playsKey === exactKey ? "Local Playmaker Cache" : `Local Cache (${suffix})` };
+            return { plays, armband: rawAb ? JSON.parse(rawAb) : null, source: playsKey.endsWith("_org") ? "Org Playmaker Cache" : "Local Playmaker Cache" };
           }
         } catch (e) {}
       }
@@ -677,9 +657,7 @@
     async function syncFromPlaymaker(silent = false) {
       const statusEl = document.getElementById("pmConnectionStatus");
       if (statusEl) statusEl.textContent = "Syncing with Playmaker...";
-      let result = null;
-      let cloudErrMsg = "";
-
+      let result = null, cloudErrMsg = "";
       if (currentUser && activeOrgId) {
         try {
           const refsToTry = [getScopedAppDocRef(PLAYMAKER_APP_KEY)];
@@ -694,15 +672,9 @@
               break;
             }
           }
-        } catch (err) {
-          cloudErrMsg = err?.message || String(err);
-        }
-      } else if (!activeOrgId) {
-        cloudErrMsg = "Missing orgId";
+        } catch (err) { cloudErrMsg = err?.message || String(err); }
       }
-
       if (!result) result = loadPlaymakerFromLocalStorage();
-
       if (result && result.plays.length) {
         pmPlays = result.plays;
         pmArmbandMap = buildArmbandMap(result.armband);
@@ -714,8 +686,7 @@
           pmSelectedIds = new Set(abIds.length ? abIds : pmPlays.slice(0, 12).map((p) => p.id));
         }
         if (statusEl) statusEl.textContent = `Connected: ${result.source} (${pmPlays.length} plays)`;
-        populatePlaymakerFilterDropdowns();
-        renderPlaymakerPlaysList();
+        populatePlaymakerFilterDropdowns(); renderPlaymakerPlaysList();
         if (!silent) showToast(`Synced ${pmPlays.length} plays from ${result.source}!`, "success");
       } else {
         const reason = cloudErrMsg ? ` (${cloudErrMsg})` : "";
@@ -736,94 +707,63 @@
         }
       } catch (e) {}
       try {
-        const q = query(collection(fbDb, "organizations"), where("ownerUid", "==", user.uid), limit(1));
-        const qs = await getDocs(q);
+        const qs = await getDocs(query(collection(fbDb, "organizations"), where("ownerUid", "==", user.uid), limit(1)));
         if (!qs.empty) return qs.docs[0].id;
       } catch (e) {}
       return null;
     }
 
     function applyAccessUI(orgData = {}) {
-      applyFreeTierLocks();
-      updateAiQuotaBadge();
+      applyFreeTierLocks(); updateAiQuotaBadge();
       if (!resolvedTeamName && (orgData?.name || orgData?.orgName)) setTeamBadge(orgData.name || orgData.orgName);
       if (isAdminUser) setCloudStatus("connected", "Admin • Unlimited");
       else if (canSaveToCloud) setCloudStatus("connected", activeTier === "organization" ? "Org Synced" : "Team Synced");
       else setCloudStatus("", "Please upgrade to use.");
     }
 
+    async function readAdminClaim(user) {
+      try {
+        const tokenResult = await getIdTokenResult(user, true);
+        return tokenResult?.claims?.admin === true;
+      } catch (e) {
+        try { return (await getIdTokenResult(user, false))?.claims?.admin === true; } catch (_) { return false; }
+      }
+    }
+
     function initSquadOpExFirebase() {
       onAuthStateChanged(fbAuth, async (user) => {
         currentUser = user;
         hasLoadedInitialCloud = false;
-        if (unsubLive) { unsubLive(); unsubLive = null; }
-        if (unsubBackups) { unsubBackups(); unsubBackups = null; }
-        if (unsubOrg) { unsubOrg(); unsubOrg = null; }
+        [unsubLive, unsubBackups, unsubOrg].forEach((u) => { if (u) u(); });
+        unsubLive = unsubBackups = unsubOrg = null;
 
         if (!user) {
-          computeAccessState(null, null, false);
-          applyAccessUI();
-          await syncFromPlaymaker(true);
-          renderBackupsList();
-          return;
+          computeAccessState(null, null, false); applyAccessUI();
+          await syncFromPlaymaker(true); renderBackupsList(); return;
         }
 
-        let hasAdminClaim = false;
-        try {
-          const tokenResult = await getIdTokenResult(user, true);
-          hasAdminClaim = tokenResult?.claims?.admin === true;
-        } catch (e) {
-          try {
-            const tokenResult = await getIdTokenResult(user, false);
-            hasAdminClaim = tokenResult?.claims?.admin === true;
-          } catch (_) {}
-        }
-
+        const initialAdminClaim = await readAdminClaim(user);
         activeOrgId = await resolveOrgIdForUser(user);
-
         if (!activeOrgId) {
-          computeAccessState(user, null, hasAdminClaim);
-          applyAccessUI();
-          await syncFromPlaymaker(true);
-          renderBackupsList();
-          return;
-        }
-
-        if (!urlParams.get("teamName") && activeTeamId) {
-          try {
-            const ts = await getDoc(doc(fbDb, "organizations", activeOrgId, "teams", activeTeamId));
-            if (ts.exists()) {
-              const tName = ts.data()?.name || ts.data()?.teamName;
-              if (tName) setTeamBadge(tName);
-            }
-          } catch (e) {}
+          computeAccessState(user, null, initialAdminClaim); applyAccessUI();
+          await syncFromPlaymaker(true); renderBackupsList(); return;
         }
 
         const orgRef = doc(fbDb, "organizations", activeOrgId);
         try {
           const orgSnap = await getDoc(orgRef);
           const orgData = orgSnap.exists() ? (orgSnap.data() || {}) : {};
-          computeAccessState(user, orgData, hasAdminClaim);
-          applyAccessUI(orgData);
+          computeAccessState(user, orgData, initialAdminClaim); applyAccessUI(orgData);
         } catch (e) {
-          console.warn("Org getDoc failed:", e?.code || e?.message || e);
-          computeAccessState(user, null, hasAdminClaim);
-          applyAccessUI();
-          if (!isAdminUser) setCloudStatus("error", "Org read blocked");
+          computeAccessState(user, null, initialAdminClaim); applyAccessUI();
         }
 
-        unsubOrg = onSnapshot(
-          orgRef,
-          (orgSnap) => {
-            const orgData = orgSnap.exists() ? (orgSnap.data() || {}) : {};
-            computeAccessState(currentUser, orgData, hasAdminClaim);
-            applyAccessUI(orgData);
-          },
-          (err) => {
-            console.warn("Org onSnapshot error:", err?.code || err?.message || err);
-            if (!isAdminUser) setCloudStatus("error", "Please upgrade to use.");
-          }
-        );
+        unsubOrg = onSnapshot(orgRef, async (orgSnap) => {
+          if (!currentUser) return;
+          const freshAdminClaim = await readAdminClaim(currentUser);
+          const orgData = orgSnap.exists() ? (orgSnap.data() || {}) : {};
+          computeAccessState(currentUser, orgData, freshAdminClaim); applyAccessUI(orgData);
+        }, () => { if (!isAdminUser) setCloudStatus("error", "Please upgrade to use."); });
 
         const primaryRef = getScopedAppDocRef(APP_KEY);
         if (primaryRef) {
@@ -841,66 +781,42 @@
           } catch (e) {}
           hasLoadedInitialCloud = true;
 
-          unsubLive = onSnapshot(
-            primaryRef,
-            (snap) => {
-              if (!snap.exists()) return;
-              const wrap = snap.data() || {};
-              if (wrap.updatedBySession === clientSessionId) return;
-              const active = document.activeElement;
-              if (active && active.closest("#callSheet") && active.isContentEditable) return;
-              const d = wrap.data || wrap;
-              if (d.sheetJson) {
-                try {
-                  sheetData = { ...cloneData(DEFAULT_DATA), ...JSON.parse(d.sheetJson) };
-                  saveLocalSheet();
-                  if (Array.isArray(sheetData.selectedPlayIds)) pmSelectedIds = new Set(sheetData.selectedPlayIds);
-                  renderSheet();
-                } catch (e) {}
-              }
-            },
-            (err) => console.warn("Live sheet listener error:", err?.code || err?.message || err)
-          );
-        } else {
-          hasLoadedInitialCloud = true;
-        }
+          unsubLive = onSnapshot(primaryRef, (snap) => {
+            if (!snap.exists()) return;
+            const wrap = snap.data() || {};
+            if (wrap.updatedBySession === clientSessionId) return;
+            const active = document.activeElement;
+            if (active && active.closest("#callSheet") && active.isContentEditable) return;
+            const d = wrap.data || wrap;
+            if (d.sheetJson) {
+              try {
+                sheetData = { ...cloneData(DEFAULT_DATA), ...JSON.parse(d.sheetJson) };
+                saveLocalSheet();
+                if (Array.isArray(sheetData.selectedPlayIds)) pmSelectedIds = new Set(sheetData.selectedPlayIds);
+                renderSheet();
+              } catch (e) {}
+            }
+          });
+        } else hasLoadedInitialCloud = true;
 
         const backupsCol = getScopedBackupsColRef();
         if (canSaveToCloud && backupsCol) {
-          unsubBackups = onSnapshot(
-            backupsCol,
-            (snap) => {
-              const list = [];
-              snap.forEach((docSnap) => {
-                const d = docSnap.data() || {};
-                if (d.appKey === APP_KEY && d.sheetJson) {
-                  list.push({ id: docSnap.id, label: d.label || "Call Sheet Snapshot", createdAtMs: d.createdAtMs || 0, sheetJson: d.sheetJson });
-                }
-              });
-              list.sort((a, b) => b.createdAtMs - a.createdAtMs);
-              cloudBackups = list;
-              renderBackupsList();
-            },
-            (err) => console.warn("Backups listener error:", err?.code || err?.message || err)
-          );
-        } else {
-          renderBackupsList();
-        }
+          unsubBackups = onSnapshot(backupsCol, (snap) => {
+            const list = [];
+            snap.forEach((docSnap) => { const d = docSnap.data() || {}; if (d.appKey === APP_KEY && d.sheetJson) list.push({ id: docSnap.id, label: d.label || "Call Sheet Snapshot", createdAtMs: d.createdAtMs || 0, sheetJson: d.sheetJson }); });
+            list.sort((a, b) => b.createdAtMs - a.createdAtMs); cloudBackups = list; renderBackupsList();
+          });
+        } else renderBackupsList();
 
         await syncFromPlaymaker(true);
       });
     }
 
     function scheduleAutoSave() {
-      if (!canSaveToCloud || !currentUser || !activeOrgId) {
-        setCloudStatus("", isAdminUser ? "Admin • Local" : "Please upgrade to use.");
-        return;
-      }
+      if (!canSaveToCloud || !currentUser || !activeOrgId) { setCloudStatus("", isAdminUser ? "Admin • Local" : "Please upgrade to use."); return; }
       if (!hasLoadedInitialCloud) return;
-      saveLocalSheet();
-      setCloudStatus("saving", "Saving...");
-      clearTimeout(autoSaveTimer);
-      autoSaveTimer = setTimeout(() => saveLiveSheetToCloud(), 600);
+      saveLocalSheet(); setCloudStatus("saving", "Saving...");
+      clearTimeout(autoSaveTimer); autoSaveTimer = setTimeout(() => saveLiveSheetToCloud(), 600);
     }
 
     async function saveLiveSheetToCloud() {
@@ -908,36 +824,26 @@
       if (!canSaveToCloud || !currentUser || !ref || !hasLoadedInitialCloud) return;
       try {
         const now = Date.now();
-        await setDoc(ref, {
-          data: { version: "2.6", sheetJson: JSON.stringify(sheetData), updatedAtMs: now, updatedBy: currentUser.email || currentUser.uid },
-          updatedBy: currentUser.uid,
-          updatedBySession: clientSessionId,
-          updatedAt: serverTimestamp()
-        }, { merge: true });
+        await setDoc(ref, { data: { version: "2.7", sheetJson: JSON.stringify(sheetData), updatedAtMs: now, updatedBy: currentUser.email || currentUser.uid }, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: serverTimestamp() }, { merge: true });
         setCloudStatus("connected", (isAdminUser ? "Admin" : "Team") + " Synced (" + formatTime(now) + ")");
       } catch (err) { setCloudStatus("error", "Save Failed"); }
     }
 
-    async function createCloudBackup(customLabel = "") {
+    async function createCloudBackup(customLabel = "", skipLiveSync = false) {
       if (!requirePaidTier()) return;
       const col = getScopedBackupsColRef();
       if (!currentUser || !col) { showToast("Please upgrade to use.", "warn"); return; }
       try {
         const label = customLabel.trim() || `${sheetData.opponentName || "Sideline"} Snapshot`;
         await addDoc(col, { appKey: APP_KEY, label, createdAtMs: Date.now(), createdByUid: currentUser.uid, sheetJson: JSON.stringify(sheetData) });
-        await saveLiveSheetToCloud();
+        if (!skipLiveSync) await saveLiveSheetToCloud();
         showToast(`Saved cloud backup: "${label}"`, "success");
       } catch (err) { showToast("Cloud backup failed: " + err.message, "error"); }
     }
 
     async function deleteCloudBackup(id) {
       if (!isOwnerOrAdmin || !activeOrgId) { showToast("Only the organization owner or admin can delete cloud backups.", "warn"); return; }
-      try {
-        await deleteDoc(activeTeamId
-          ? doc(fbDb, "organizations", activeOrgId, "teams", activeTeamId, "backups", id)
-          : doc(fbDb, "organizations", activeOrgId, "backups", id));
-        showToast("Deleted cloud backup.", "success");
-      } catch (err) { showToast("Delete failed: " + err.message, "error"); }
+      try { await deleteDoc(activeTeamId ? doc(fbDb, "organizations", activeOrgId, "teams", activeTeamId, "backups", id) : doc(fbDb, "organizations", activeOrgId, "backups", id)); showToast("Deleted cloud backup.", "success"); } catch (err) { showToast("Delete failed: " + err.message, "error"); }
     }
 
     function renderBackupsList() {
@@ -952,8 +858,7 @@
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify(sheetData, null, 2)], { type: "application/json" }));
       a.download = `${(resolvedTeamName || "cheatsheet").toLowerCase().replace(/[^a-z0-9]+/g, "_")}_callsheet.json`;
-      a.click();
-      showToast("Downloaded local JSON backup.", "success");
+      a.click(); showToast("Downloaded local JSON backup.", "success");
     }
 
     function populatePlaymakerFilterDropdowns() {
@@ -980,8 +885,7 @@
       const filtered = getFilteredPlaymakerPlays();
       if (!filtered.length) { container.innerHTML = `<div style="padding:14px; text-align:center; color:#64748b; font-size:12px;">No plays match your filter.</div>`; return; }
       container.innerHTML = filtered.map((p, idx) => {
-        const isSel = pmSelectedIds.has(p.id), ab = pmArmbandMap[p.id];
-        const playNum = ab ? ab.num : (idx + 1);
+        const isSel = pmSelectedIds.has(p.id), ab = pmArmbandMap[p.id], playNum = ab ? ab.num : (idx + 1);
         return `<label class="pm-play-item ${isSel ? "selected" : ""}"><input type="checkbox" ${isSel ? "checked" : ""} data-pm-check="${escapeHtml(p.id)}" /><div style="flex:1; min-width:0;"><div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;"><span class="wb ${ab?.set === "B" ? "wb-b" : ""}">#${playNum}</span><strong style="font-size:12px; color:var(--navy);">${escapeHtml(p.name)}</strong><span class="tag t-${mapSchemeToFamily(p.type, p.name)}" style="font-size:9px;">${escapeHtml((p.type || "RUN").toUpperCase())}</span><span style="font-size:10.5px; color:#64748b;">&bull; ${escapeHtml(p.formationName || p.formationKey || "Offense")}</span></div>${p.notes ? `<div style="font-size:10.5px; color:#475569; margin-top:2px;">${escapeHtml(p.notes)}</div>` : ""}</div></label>`;
       }).join("");
     }
@@ -1016,16 +920,8 @@
       const selectedPlays = pmPlays.filter((p) => pmSelectedIds.has(p.id));
       if (selectedPlays.length > 0) {
         sheetData.masterPlays = selectedPlays.map((p, idx) => {
-          const ab = pmArmbandMap[p.id], typeLabel = (p.type || "RUN").toUpperCase();
-          const playNum = ab ? ab.num : (idx + 1);
-          const isSetB = ab ? ab.set === "B" : playNum >= 13;
-          return {
-            wbHtml: `<span class="wb ${isSetB ? "wb-b" : ""}">#${playNum}</span>`,
-            playHtml: `<span class="play-name">${escapeHtml(p.name)}</span>`,
-            typeHtml: `<span class="tag t-${mapSchemeToFamily(p.type, p.name)}">${escapeHtml(typeLabel)}</span> ${escapeHtml(p.formationName || p.formationKey || "Offense")}`,
-            idealHtml: p.notes ? escapeHtml(p.notes) : `Attack ${escapeHtml(sheetData.opponentBaseFront)} (${escapeHtml(sheetData.opponentBaseCoverage)})`,
-            avoidHtml: "Heavy blitz / stacked gap", sitHtml: `<strong>${typeLabel === "PASS" ? "2nd/3rd &amp; Med-Lg" : "1st &amp; 10 / Short"}</strong>`
-          };
+          const ab = pmArmbandMap[p.id], typeLabel = (p.type || "RUN").toUpperCase(), playNum = ab ? ab.num : (idx + 1), isSetB = ab ? ab.set === "B" : playNum >= 13;
+          return { wbHtml: `<span class="wb ${isSetB ? "wb-b" : ""}">#${playNum}</span>`, playHtml: `<span class="play-name">${escapeHtml(p.name)}</span>`, typeHtml: `<span class="tag t-${mapSchemeToFamily(p.type, p.name)}">${escapeHtml(typeLabel)}</span> ${escapeHtml(p.formationName || p.formationKey || "Offense")}`, idealHtml: p.notes ? escapeHtml(p.notes) : `Attack ${escapeHtml(sheetData.opponentBaseFront)} (${escapeHtml(sheetData.opponentBaseCoverage)})`, avoidHtml: "Heavy blitz / stacked gap", sitHtml: `<strong>${typeLabel === "PASS" ? "2nd/3rd &amp; Med-Lg" : "1st &amp; 10 / Short"}</strong>` };
         });
         sheetData.masterTitle = `2. Game-Day Play List — ${selectedPlays.length} Selected Plays from Playmaker`;
         sheetData.masterSub = `Matched to Playmaker QB Arm Band • Base Opponent: ${escapeHtml(sheetData.opponentBaseFront)} (${escapeHtml(sheetData.opponentBaseCoverage)})`;
@@ -1040,38 +936,36 @@
 
     function renderSheet() {
       const ce = isEditMode ? 'contenteditable="true"' : "", sheet = document.getElementById("callSheet");
+      if (!sheet) return;
       const defBadgeText = sheetData.opponentBaseFront ? `VS DEF: ${escapeHtml(sheetData.opponentBaseFront)}${sheetData.opponentBaseCoverage ? " • " + escapeHtml(sheetData.opponentBaseCoverage) : ""}` : "";
-      const defCardsHtml = sheetData.defensiveMatrix.map((c, i) => `<div class="def-card"><div class="row-actions card-del"><button type="button" class="mini-act-btn del" data-del-matrix="${i}">&times;</button></div><div class="def-look"><strong ${ce} data-bind-matrix="${i}:lookTitle">${c.lookTitle}</strong><span ${ce} data-bind-matrix="${i}:lookSub">${c.lookSub}</span></div><div class="def-call"><div class="primary-call" ${ce} data-bind-matrix="${i}:primaryHtml">${c.primaryHtml}</div><div class="why-note" ${ce} data-bind-matrix="${i}:whyHtml">${c.whyHtml}</div></div></div>`).join("");
-      const playRowsHtml = sheetData.masterPlays.map((p, i) => `<tr><td><div style="display:flex;align-items:center;gap:3px;flex-wrap:wrap;"><span ${ce} data-bind-play="${i}:wbHtml">${p.wbHtml}</span><span class="row-actions"><button type="button" class="mini-act-btn del" data-del-play="${i}">&times;</button></span></div></td><td ${ce} data-bind-play="${i}:playHtml">${p.playHtml}</td><td ${ce} data-bind-play="${i}:typeHtml">${p.typeHtml}</td><td ${ce} data-bind-play="${i}:idealHtml">${p.idealHtml}</td><td class="avoid-txt" ${ce} data-bind-play="${i}:avoidHtml">${p.avoidHtml}</td><td ${ce} data-bind-play="${i}:sitHtml">${p.sitHtml}</td></tr>`).join("");
-      const buildMiniRows = (k) => sheetData[k].map((h, i) => `<div class="row-item"><div style="flex:1;" ${ce} data-bind-list="${k}:${i}">${h}</div><span class="row-actions"><button type="button" class="mini-act-btn del" data-del-list="${k}:${i}">&times;</button></span></div>`).join("");
+      const defCardsHtml = sheetData.defensiveMatrix.map((c, i) => `<div class="def-card"><div class="row-actions card-del"><button type="button" class="mini-act-btn del" data-del-matrix="${i}">&times;</button></div><div class="def-look"><strong ${ce} data-bind-matrix="${i}:lookTitle">${sanitizeFragment(c.lookTitle)}</strong><span ${ce} data-bind-matrix="${i}:lookSub">${sanitizeFragment(c.lookSub)}</span></div><div class="def-call"><div class="primary-call" ${ce} data-bind-matrix="${i}:primaryHtml">${sanitizeFragment(c.primaryHtml)}</div><div class="why-note" ${ce} data-bind-matrix="${i}:whyHtml">${sanitizeFragment(c.whyHtml)}</div></div></div>`).join("");
+      const playRowsHtml = sheetData.masterPlays.map((p, i) => `<tr><td><div style="display:flex;align-items:center;gap:3px;flex-wrap:wrap;"><span ${ce} data-bind-play="${i}:wbHtml">${sanitizeFragment(p.wbHtml)}</span><span class="row-actions"><button type="button" class="mini-act-btn del" data-del-play="${i}">&times;</button></span></div></td><td ${ce} data-bind-play="${i}:playHtml">${sanitizeFragment(p.playHtml)}</td><td ${ce} data-bind-play="${i}:typeHtml">${sanitizeFragment(p.typeHtml)}</td><td ${ce} data-bind-play="${i}:idealHtml">${sanitizeFragment(p.idealHtml)}</td><td class="avoid-txt" ${ce} data-bind-play="${i}:avoidHtml">${sanitizeFragment(p.avoidHtml)}</td><td ${ce} data-bind-play="${i}:sitHtml">${sanitizeFragment(p.sitHtml)}</td></tr>`).join("");
+      const buildMiniRows = (k) => sheetData[k].map((h, i) => `<div class="row-item"><div style="flex:1;" ${ce} data-bind-list="${k}:${i}">${sanitizeFragment(h)}</div><span class="row-actions"><button type="button" class="mini-act-btn del" data-del-list="${k}:${i}">&times;</button></span></div>`).join("");
 
       sheet.innerHTML = `
-        <div class="header"><div class="header-title" ${ce} data-bind-root="headerTitle">${sheetData.headerTitle}</div><div class="header-meta">${defBadgeText ? `<span class="meta-pill-def">${defBadgeText}</span>` : ""}<span class="meta-pill" ${ce} data-bind-root="setALabel">${sheetData.setALabel}</span><span class="meta-pill" style="background:#9a3412;" ${ce} data-bind-root="setBLabel">${sheetData.setBLabel}</span><span class="meta-pill" ${ce} data-bind-root="quickKeyNote">${sheetData.quickKeyNote}</span><div class="legend"><span class="tag t-in">INSIDE</span><span class="tag t-ed">TOSS/REV</span><span class="tag t-kp">QB KEEP</span><span class="tag t-ps">PASS</span><span class="tag t-dr">DIRECT/RPO</span></div></div></div>
-        <div><div class="sec-title"><span ${ce} data-bind-root="matrixTitle">${sheetData.matrixTitle}</span><div style="display:flex;align-items:center;gap:6px;"><span class="sec-sub" ${ce} data-bind-root="matrixSub">${sheetData.matrixSub}</span><span class="row-actions"><button type="button" class="mini-act-btn add" data-add-matrix="1">+ Card</button></span></div></div><div class="def-grid">${defCardsHtml}</div></div>
-        <div><div class="sec-title"><span ${ce} data-bind-root="masterTitle">${sheetData.masterTitle}</span><div style="display:flex;align-items:center;gap:6px;"><span class="sec-sub" ${ce} data-bind-root="masterSub">${sheetData.masterSub}</span><span class="row-actions"><button type="button" class="mini-act-btn add" data-add-play="1">+ Play Row</button></span></div></div><table class="play-table"><thead><tr><th style="width:8%;">Play #</th><th style="width:21%;">Play Call</th><th style="width:16%;">Type &amp; Action</th><th style="width:24.5%;">Ideal Look</th><th style="width:19%;">Avoid When...</th><th style="width:11.5%;">Best Situation</th></tr></thead><tbody>${playRowsHtml}</tbody></table></div>
+        <div class="header"><div class="header-title" ${ce} data-bind-root="headerTitle">${sanitizeFragment(sheetData.headerTitle)}</div><div class="header-meta">${defBadgeText ? `<span class="meta-pill-def">${defBadgeText}</span>` : ""}<span class="meta-pill" ${ce} data-bind-root="setALabel">${sanitizeFragment(sheetData.setALabel)}</span><span class="meta-pill" style="background:#9a3412;" ${ce} data-bind-root="setBLabel">${sanitizeFragment(sheetData.setBLabel)}</span><span class="meta-pill" ${ce} data-bind-root="quickKeyNote">${sanitizeFragment(sheetData.quickKeyNote)}</span><div class="legend"><span class="tag t-in">INSIDE</span><span class="tag t-ed">TOSS/REV</span><span class="tag t-kp">QB KEEP</span><span class="tag t-ps">PASS</span><span class="tag t-dr">DIRECT/RPO</span></div></div></div>
+        <div><div class="sec-title"><span ${ce} data-bind-root="matrixTitle">${sanitizeFragment(sheetData.matrixTitle)}</span><div style="display:flex;align-items:center;gap:6px;"><span class="sec-sub" ${ce} data-bind-root="matrixSub">${sanitizeFragment(sheetData.matrixSub)}</span><span class="row-actions"><button type="button" class="mini-act-btn add" data-add-matrix="1">+ Card</button></span></div></div><div class="def-grid">${defCardsHtml}</div></div>
+        <div><div class="sec-title"><span ${ce} data-bind-root="masterTitle">${sanitizeFragment(sheetData.masterTitle)}</span><div style="display:flex;align-items:center;gap:6px;"><span class="sec-sub" ${ce} data-bind-root="masterSub">${sanitizeFragment(sheetData.masterSub)}</span><span class="row-actions"><button type="button" class="mini-act-btn add" data-add-play="1">+ Play Row</button></span></div></div><table class="play-table"><thead><tr><th style="width:8%;">Play #</th><th style="width:21%;">Play Call</th><th style="width:16%;">Type &amp; Action</th><th style="width:24.5%;">Ideal Look</th><th style="width:19%;">Avoid When...</th><th style="width:11.5%;">Best Situation</th></tr></thead><tbody>${playRowsHtml}</tbody></table></div>
         <div class="bottom-grid">
-          <div class="mini-box"><div class="sec-title"><span ${ce} data-bind-root="hashTitle">${sheetData.hashTitle}</span><span class="row-actions"><button type="button" class="mini-act-btn add" data-add-list="hashGuide">+</button></span></div><div class="mini-body">${buildMiniRows("hashGuide")}</div></div>
-          <div class="mini-box"><div class="sec-title"><span ${ce} data-bind-root="ddTitle">${sheetData.ddTitle}</span><span class="row-actions"><button type="button" class="mini-act-btn add" data-add-list="downDistance">+</button></span></div><div class="mini-body">${buildMiniRows("downDistance")}</div></div>
-          <div class="mini-box"><div class="sec-title"><span ${ce} data-bind-root="combosTitle">${sheetData.combosTitle}</span><span class="row-actions"><button type="button" class="mini-act-btn add" data-add-list="combos">+</button></span></div><div class="mini-body">${buildMiniRows("combos")}</div></div>
+          <div class="mini-box"><div class="sec-title"><span ${ce} data-bind-root="hashTitle">${sanitizeFragment(sheetData.hashTitle)}</span><span class="row-actions"><button type="button" class="mini-act-btn add" data-add-list="hashGuide">+</button></span></div><div class="mini-body">${buildMiniRows("hashGuide")}</div></div>
+          <div class="mini-box"><div class="sec-title"><span ${ce} data-bind-root="ddTitle">${sanitizeFragment(sheetData.ddTitle)}</span><span class="row-actions"><button type="button" class="mini-act-btn add" data-add-list="downDistance">+</button></span></div><div class="mini-body">${buildMiniRows("downDistance")}</div></div>
+          <div class="mini-box"><div class="sec-title"><span ${ce} data-bind-root="combosTitle">${sanitizeFragment(sheetData.combosTitle)}</span><span class="row-actions"><button type="button" class="mini-act-btn add" data-add-list="combos">+</button></span></div><div class="mini-body">${buildMiniRows("combos")}</div></div>
         </div>`;
       applyFontScale(sheetData.fontScale || 100);
     }
 
-    const applyFontScale = (v) => { document.getElementById("fontScaleSlider").value = v; document.getElementById("fontScaleVal").textContent = v + "%"; document.getElementById("callSheet").style.zoom = v / 100; };
+    const applyFontScale = (v) => {
+      const clamped = Math.max(85, Math.min(110, Number(v) || 100));
+      const s = document.getElementById("fontScaleSlider"), val = document.getElementById("fontScaleVal"), sh = document.getElementById("callSheet");
+      if (s) s.value = clamped;
+      if (val) val.textContent = clamped + "%";
+      if (sh) sh.style.transform = `scale(${clamped / 100})`;
+    };
+
     const insertStyledTag = (fam) => { const s = window.getSelection(), p = s?.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement)?.closest('[contenteditable="true"]'); if (!p) { showToast("Click inside an editable cell first!", "warn"); return; } document.execCommand("insertHTML", false, `&nbsp;<span class="tag t-${fam}"><span class="n">#0</span> Play</span>&nbsp;`); p.dispatchEvent(new Event("input", { bubbles: true })); };
     const insertBadge = (set) => { const s = window.getSelection(), p = s?.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement)?.closest('[contenteditable="true"]'); if (!p) { showToast("Click inside a Play # cell first!", "warn"); return; } document.execCommand("insertHTML", false, `&nbsp;<span class="${set === "B" ? "wb wb-b" : "wb"}">#0</span>&nbsp;`); p.dispatchEvent(new Event("input", { bubbles: true })); };
 
-    const PLAY_TAG_SCHEMA = {
-      type: "OBJECT",
-      properties: {
-        num: { type: "STRING" },
-        label: { type: "STRING" },
-        family: { type: "STRING", enum: ["in", "ed", "kp", "ps", "dr"] },
-        extra: { type: "STRING" }
-      },
-      required: ["num", "label", "family"]
-    };
-
+    const PLAY_TAG_SCHEMA = { type: "OBJECT", properties: { num: { type: "STRING" }, label: { type: "STRING" }, family: { type: "STRING", enum: ["in", "ed", "kp", "ps", "dr"] }, extra: { type: "STRING" } }, required: ["num", "label", "family"] };
     const CALLSHEET_SCHEMA = {
       type: "OBJECT",
       properties: {
@@ -1085,26 +979,24 @@
       required: ["headerTitle", "setALabel", "setBLabel", "quickKeyNote", "matrixSub", "masterSub", "defensiveMatrix", "masterPlays", "hashGuide", "downDistance", "combos"]
     };
 
+    const SYSTEM_INSTRUCTION = `You are a veteran youth/JV football Offensive Coordinator creating a laminated, high-IQ, 1-page sideline play-calling cheat sheet.
+STRICT OUTPUT RULES:
+1. SECTION 2 FIRST COLUMN (badges[].text): MUST contain ONLY the actual numeric play/wristband number like '#1', '#2', '#14'. NEVER output '#A', '#B', 'A', or 'B'.
+2. SECTION 3 (Hash Mark Guide): Include 3 rows (Left Hash, Right Hash, Either Hash) with 5 to 8 play options per row.
+3. SECTION 4 (Down & Distance): Include EXACTLY 5 scenarios (1st & 10, Short Yardage / Goal Line, 2nd/3rd & Medium, 3rd & Long, and Red Zone / 2-Min) with 4 to 6 play options in EVERY scenario.
+4. SECTION 5 (Chess Match Combos): Include EXACTLY 6 rows with MINIMUM 3 setup plays AND MINIMUM 3 counterpunch plays per row, all with exact numeric play #s.`;
+
     const fileToBase64 = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res({ mimeType: file.type || "application/pdf", data: r.result.split(",")[1], name: file.name }); r.onerror = rej; r.readAsDataURL(file); });
 
     async function callFirebaseAIJson(promptText, feature, extraParts = [], onProgress = () => {}) {
       if (!requirePaidTier()) throw new Error("Please upgrade to use.");
       if (!currentUser) throw new Error("Please upgrade to use.");
-      if (!activeOrgId && !isAdminUser) throw new Error("Please upgrade to use.");
-
-      const systemInstruction = `You are a veteran youth/JV football Offensive Coordinator creating a laminated, high-IQ, 1-page sideline play-calling cheat sheet.
-STRICT OUTPUT RULES:
-1. SECTION 2 FIRST COLUMN (badges[].text): MUST contain ONLY the actual numeric play/wristband number like '#1', '#2', '#14'. NEVER output '#A', '#B', 'A', or 'B'.
-2. SECTION 3 (Hash Mark Guide): Include 3 rows with 5 to 8 play options per row.
-3. SECTION 4 (Down & Distance): Include EXACTLY 5 scenarios with 4 to 6 play options in EVERY scenario.
-4. SECTION 5 (Chess Match Combos): Include EXACTLY 6 rows with MINIMUM 3 setup plays AND MINIMUM 3 counterpunch plays per row.`;
-
-      onProgress(isAdminUser ? "Running AI (Admin • Unlimited)..." : "Checking 5/day quota...");
-      const payload = { app, feature, prompt: promptText, systemInstruction, responseSchema: CALLSHEET_SCHEMA, parts: extraParts, model: AI_MODEL_DEFAULT };
+      const callAI = await getAiClient();
+      if (!callAI) throw new Error("AI client unavailable.");
+      const payload = { app, feature, prompt: promptText, systemInstruction: SYSTEM_INSTRUCTION, responseSchema: CALLSHEET_SCHEMA, parts: extraParts, model: AI_MODEL_DEFAULT };
       if (activeOrgId) payload.orgId = activeOrgId;
-      if (isAdminUser) payload.isAdmin = true;
-
-      const res = await callSquadOpExAI(payload);
+      onProgress(isAdminUser ? "Running AI (Admin • Unlimited)..." : "Checking 5/day quota...");
+      const res = await callAI(payload);
       if (!isAdminUser && res?.quota) updateAiQuotaBadge(res.quota.used, res.quota.remaining);
       const jsonText = String(res?.text || "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
       if (!jsonText) throw new Error("Empty AI response.");
@@ -1121,22 +1013,14 @@ STRICT OUTPUT RULES:
     }
 
     function convertAiJsonToSheetData(ai) {
-      const rTag = (p) => {
-        const fNum = sanitizePlayNum(p.num);
-        return `<span class="tag t-${["in","ed","kp","ps","dr"].includes(p.family) ? p.family : "in"}">${fNum ? `<span class="n">${escapeHtml(fNum)}</span> ` : ""}${escapeHtml(p.label)}</span>${p.extra ? " " + escapeHtml(p.extra) : ""}`;
-      };
+      const rTag = (p) => { const fNum = sanitizePlayNum(p.num); return `<span class="tag t-${["in","ed","kp","ps","dr"].includes(p.family) ? p.family : "in"}">${fNum ? `<span class="n">${escapeHtml(fNum)}</span> ` : ""}${escapeHtml(p.label)}</span>${p.extra ? " " + escapeHtml(p.extra) : ""}`; };
       return {
         ...sheetData, headerTitle: escapeHtml(ai.headerTitle), setALabel: escapeHtml(ai.setALabel), setBLabel: escapeHtml(ai.setBLabel), quickKeyNote: escapeHtml(ai.quickKeyNote),
         matrixSub: escapeHtml(ai.matrixSub || sheetData.matrixSub), masterTitle: `2. Master Play Reference (${escapeHtml(ai.setALabel)} | ${escapeHtml(ai.setBLabel)})`, masterSub: escapeHtml(ai.masterSub || ""),
         defensiveMatrix: (ai.defensiveMatrix || []).map((c) => ({ lookTitle: escapeHtml(c.lookTitle), lookSub: escapeHtml(c.lookSub), primaryHtml: (c.primaryPlays || []).map(rTag).join(" &bull; "), whyHtml: `${escapeHtml(c.whyNote)}${c.secondaryPlays?.length ? ` <strong>Alt:</strong> ${c.secondaryPlays.map(rTag).join(" / ")}` : ""}` })),
         masterPlays: (ai.masterPlays || []).map((p, rowIdx) => {
           const badges = Array.isArray(p.badges) && p.badges.length ? p.badges : [{ text: `#${rowIdx + 1}`, set: rowIdx < 12 ? "A" : "B" }];
-          const wbHtml = badges.map((b, bIdx) => {
-            const cleanNum = b.set === "open" ? (b.text || "--*") : sanitizePlayNum(b.text, rowIdx + bIdx);
-            const numVal = parseInt(cleanNum.replace(/\D/g, ""), 10);
-            const cls = b.set === "open" ? "wb wb-open" : ((b.set === "B" || numVal >= 13) ? "wb wb-b" : "wb");
-            return `<span class="${cls}">${escapeHtml(cleanNum)}</span>`;
-          }).join(" ");
+          const wbHtml = badges.map((b, bIdx) => { const cleanNum = b.set === "open" ? (b.text || "--*") : sanitizePlayNum(b.text, rowIdx + bIdx); const numVal = parseInt(cleanNum.replace(/\D/g, ""), 10); const cls = b.set === "open" ? "wb wb-open" : ((b.set === "B" || numVal >= 13) ? "wb wb-b" : "wb"); return `<span class="${cls}">${escapeHtml(cleanNum)}</span>`; }).join(" ");
           return { wbHtml, playHtml: `<span class="play-name">${escapeHtml(p.playName)}</span>`, typeHtml: `<span class="tag t-${p.family || "in"}">${escapeHtml(p.tagLabel)}</span> ${escapeHtml(p.actionNote)}`, idealHtml: escapeHtml(p.idealLook), avoidHtml: escapeHtml(p.avoidWhen), sitHtml: `<strong>${escapeHtml(p.bestSituation)}</strong>` };
         }),
         hashGuide: (ai.hashGuide || []).map((h, i) => `<strong>${escapeHtml(h.title)}:</strong>${h.note ? ` <span style="color:#475569;">(${escapeHtml(h.note)})</span>` : ""}${i < 2 ? "<br>" : " "}` + (h.plays || []).map(rTag).join(" ")),
@@ -1148,24 +1032,19 @@ STRICT OUTPUT RULES:
     async function applyGamePlanWithAI() {
       if (!requirePaidTier()) return;
       saveGamePlanMetaFromModal();
-      const selectedPlays = pmPlays.filter((p) => pmSelectedIds.has(p.id));
-      const st = document.getElementById("gpAiStatus"), btn = document.getElementById("applyGamePlanAiBtn");
+      const selectedPlays = pmPlays.filter((p) => pmSelectedIds.has(p.id)), st = document.getElementById("gpAiStatus"), btn = document.getElementById("applyGamePlanAiBtn");
       if (!selectedPlays.length) { showToast("Select at least one Playmaker play first!", "warn"); return; }
       btn.disabled = true;
       try {
-        const playPayload = selectedPlays.map((p, idx) => {
-          const ab = pmArmbandMap[p.id], num = ab ? ab.num : (idx + 1);
-          return { playNumber: `#${num}`, set: ab ? ab.set : (num >= 13 ? "B" : "A"), name: p.name, formation: p.formationName || p.formationKey || "Offense", type: p.type || "run", notes: p.notes || "" };
-        });
+        const playPayload = selectedPlays.map((p, idx) => { const ab = pmArmbandMap[p.id], num = ab ? ab.num : (idx + 1); return { playNumber: `#${num}`, set: ab ? ab.set : (num >= 13 ? "B" : "A"), name: p.name, formation: p.formationName || p.formationKey || "Offense", type: p.type || "run", notes: p.notes || "" }; });
         const defSummary = { opponent: sheetData.opponentName || "Opponent", baseFront: sheetData.opponentBaseFront, baseCoverage: sheetData.opponentBaseCoverage, scoutingNotes: sheetData.opponentScoutingNotes, specificFormations: sheetData.opponentDefenses || [] };
-        const prompt = `Build a complete 1-page sideline call sheet for ONLY these selected Playmaker plays against this opponent defense.\nDEFENSE:\n${JSON.stringify(defSummary)}\nPLAYS:\n${JSON.stringify(playPayload)}`;
-        const parsedAi = await callFirebaseAIJson(prompt, "cheatsheet_gameplan", [], (m) => { st.textContent = m; });
-        if (canSaveToCloud && activeOrgId) await createCloudBackup(`Auto-Backup Before ${sheetData.opponentName || "Game Plan"}`);
-        sheetData = convertAiJsonToSheetData(parsedAi); renderSheet(); scheduleAutoSave(); closeModal("gamePlanModal"); st.textContent = "";
+        const parsedAi = await callFirebaseAIJson(`Build a 1-page call sheet.\nDEFENSE:\n${JSON.stringify(defSummary)}\nPLAYS:\n${JSON.stringify(playPayload)}`, "cheatsheet_gameplan", [], (m) => { if (st) st.textContent = m; });
+        if (canSaveToCloud && activeOrgId) await createCloudBackup(`Auto-Backup Before ${sheetData.opponentName || "Game Plan"}`, true);
+        sheetData = convertAiJsonToSheetData(parsedAi); renderSheet(); scheduleAutoSave(); closeModal("gamePlanModal"); if (st) st.textContent = "";
         showToast("AI Game Plan generated!", "success");
       } catch (err) {
         if (String(err?.message || "").includes("Please upgrade to use.")) { closeModal("gamePlanModal"); requirePaidTier(); return; }
-        st.textContent = err.message; showToast(err.message, "error");
+        if (st) st.textContent = err.message; showToast(err.message, "error");
       } finally { btn.disabled = false; }
     }
 
@@ -1173,17 +1052,16 @@ STRICT OUTPUT RULES:
       if (!requirePaidTier()) return;
       const pbFiles = Array.from(document.getElementById("playbookFile").files), abFiles = Array.from(document.getElementById("armbandFile").files), coachNotes = document.getElementById("coachNotes").value.trim();
       const btn = document.getElementById("runAiBtn"), box = document.getElementById("aiStatusBox");
-      const setSt = (m, err = false, load = true) => { box.className = "ai-status-box show" + (err ? " error" : ""); document.getElementById("aiSpinner").style.display = load ? "block" : "none"; document.getElementById("aiStatusText").textContent = m; };
+      const setSt = (m, err = false, load = true) => { if (!box) return; box.className = "ai-status-box show" + (err ? " error" : ""); document.getElementById("aiSpinner").style.display = load ? "block" : "none"; document.getElementById("aiStatusText").textContent = m; };
       if (!pbFiles.length && !abFiles.length && !coachNotes) { setSt("Upload a file or enter instructions.", true, false); return; }
       btn.disabled = true; setSt("Reading uploaded files...");
       try {
         const extraParts = [];
         for (const f of pbFiles) { const b = await fileToBase64(f); extraParts.push({ inlineData: { mimeType: b.mimeType, data: b.data } }); }
         for (const f of abFiles) { const b = await fileToBase64(f); extraParts.push({ inlineData: { mimeType: b.mimeType, data: b.data } }); }
-        const prompt = `Analyze the uploaded Playbook/Armband and generate a 1-page sideline call sheet. Opponent Base Defense: ${sheetData.opponentBaseFront} (${sheetData.opponentBaseCoverage}). Coach Notes: ${coachNotes || "None"}`;
-        const parsedAi = await callFirebaseAIJson(prompt, "cheatsheet_pdf_update", extraParts, (m) => setSt(m));
-        if (canSaveToCloud && activeOrgId) await createCloudBackup("Auto-Backup Before AI Update");
-        sheetData = convertAiJsonToSheetData(parsedAi); renderSheet(); scheduleAutoSave(); closeModal("aiModal"); box.className = "ai-status-box";
+        const parsedAi = await callFirebaseAIJson(`Analyze uploaded Playbook/Armband. Opponent: ${sheetData.opponentBaseFront} (${sheetData.opponentBaseCoverage}). Notes: ${coachNotes || "None"}`, "cheatsheet_pdf_update", extraParts, (m) => setSt(m));
+        if (canSaveToCloud && activeOrgId) await createCloudBackup("Auto-Backup Before AI Update", true);
+        sheetData = convertAiJsonToSheetData(parsedAi); renderSheet(); scheduleAutoSave(); closeModal("aiModal"); if (box) box.className = "ai-status-box";
         showToast("Call sheet updated!", "success");
       } catch (err) {
         if (String(err?.message || "").includes("Please upgrade to use.")) { closeModal("aiModal"); requirePaidTier(); return; }
@@ -1194,49 +1072,44 @@ STRICT OUTPUT RULES:
     function openGamePlanModal() { syncGamePlanInputsFromState(); updateAiQuotaBadge(); openModal("gamePlanModal"); if (!pmPlays.length) syncFromPlaymaker(true); }
 
     function bindAllEvents() {
-      document.getElementById("toggleEditBtn").addEventListener("click", () => { isEditMode = !isEditMode; document.body.classList.toggle("editing-active", isEditMode); document.getElementById("editHelperBar").classList.toggle("hidden", !isEditMode); const b = document.getElementById("toggleEditBtn"); b.textContent = isEditMode ? "✏️ Edit: ON" : "🔒 Edit: OFF"; b.className = isEditMode ? "btn btn-edit-on" : "btn btn-edit-off"; renderSheet(); });
-      document.getElementById("openGamePlanBtn").addEventListener("click", openGamePlanModal);
-      document.getElementById("openAiBtn").addEventListener("click", () => { if (!requirePaidTier()) return; updateAiQuotaBadge(); openModal("aiModal"); });
-      document.getElementById("openBackupBtn").addEventListener("click", () => { if (!requirePaidTier()) return; renderBackupsList(); openModal("backupModal"); });
-      document.getElementById("openResetBtn").addEventListener("click", () => openModal("resetModal"));
-      document.getElementById("printBtn").addEventListener("click", () => { if (document.activeElement) document.activeElement.blur(); window.print(); });
-      document.getElementById("pmRefreshBtn").addEventListener("click", () => syncFromPlaymaker(false));
-
-      document.getElementById("pmJsonFileLabel").addEventListener("click", (e) => { if (!requirePaidTier()) e.preventDefault(); });
-      document.getElementById("pmJsonFileInput").addEventListener("click", (e) => { if (!requirePaidTier()) e.preventDefault(); });
-      document.getElementById("pmJsonFileInput").addEventListener("change", (e) => {
+      document.getElementById("toggleEditBtn")?.addEventListener("click", () => { isEditMode = !isEditMode; document.body.classList.toggle("editing-active", isEditMode); document.getElementById("editHelperBar")?.classList.toggle("hidden", !isEditMode); const b = document.getElementById("toggleEditBtn"); if (b) { b.textContent = isEditMode ? "✏️ Edit: ON" : "🔒 Edit: OFF"; b.className = isEditMode ? "btn btn-edit-on" : "btn btn-edit-off"; } renderSheet(); });
+      document.getElementById("openGamePlanBtn")?.addEventListener("click", openGamePlanModal);
+      document.getElementById("openAiBtn")?.addEventListener("click", () => { if (!requirePaidTier()) return; updateAiQuotaBadge(); openModal("aiModal"); });
+      document.getElementById("openBackupBtn")?.addEventListener("click", () => { if (!requirePaidTier()) return; renderBackupsList(); openModal("backupModal"); });
+      document.getElementById("openResetBtn")?.addEventListener("click", () => openModal("resetModal"));
+      document.getElementById("printBtn")?.addEventListener("click", () => { if (document.activeElement) document.activeElement.blur(); window.print(); });
+      document.getElementById("pmRefreshBtn")?.addEventListener("click", () => syncFromPlaymaker(false));
+      document.getElementById("pmJsonFileLabel")?.addEventListener("click", (e) => { if (!requirePaidTier()) e.preventDefault(); });
+      document.getElementById("pmJsonFileInput")?.addEventListener("change", (e) => {
         if (!requirePaidTier()) { e.target.value = ""; return; }
         const f = e.target.files?.[0]; if (!f) return; const r = new FileReader();
         r.onload = () => { try { const p = JSON.parse(r.result); if (!Array.isArray(p.plays)) throw new Error("Not a Playmaker backup file."); pmPlays = p.plays; pmArmbandMap = buildArmbandMap(p.armbandCards || p.armband); if (p.teamName) setTeamBadge(p.teamName); pmSelectedIds = new Set(pmPlays.map((x) => x.id)); document.getElementById("pmConnectionStatus").textContent = `Loaded from ${f.name} (${pmPlays.length} plays)`; populatePlaymakerFilterDropdowns(); renderPlaymakerPlaysList(); showToast(`Loaded ${pmPlays.length} Playmaker plays`, "success"); } catch (err) { showToast(err.message, "error"); } };
         r.readAsText(f); e.target.value = "";
       });
-
-      document.getElementById("jsonImportLabel").addEventListener("click", (e) => { if (!requirePaidTier()) e.preventDefault(); });
-      document.getElementById("jsonImportInput").addEventListener("click", (e) => { if (!requirePaidTier()) e.preventDefault(); });
-      document.getElementById("jsonImportInput").addEventListener("change", (ev) => {
+      document.getElementById("jsonImportLabel")?.addEventListener("click", (e) => { if (!requirePaidTier()) e.preventDefault(); });
+      document.getElementById("jsonImportInput")?.addEventListener("change", (ev) => {
         if (!requirePaidTier()) { ev.target.value = ""; return; }
-        const f = ev.target.files[0]; if (!f) return; const r = new FileReader();
+        const f = ev.target.files?.[0]; if (!f) return; const r = new FileReader();
         r.onload = (e) => { try { const p = JSON.parse(e.target.result); if (!p.defensiveMatrix || !p.masterPlays) throw new Error("Invalid call sheet JSON."); sheetData = { ...cloneData(DEFAULT_DATA), ...p }; renderSheet(); scheduleAutoSave(); showToast("Loaded " + f.name, "success"); } catch (err) { showToast(err.message, "error"); } };
         r.readAsText(f); ev.target.value = "";
       });
-
-      document.getElementById("pmFilterFormation").addEventListener("change", renderPlaymakerPlaysList);
-      document.getElementById("pmFilterType").addEventListener("change", renderPlaymakerPlaysList);
-      document.getElementById("pmSearchInput").addEventListener("input", renderPlaymakerPlaysList);
-      document.getElementById("pmPlaysListContainer").addEventListener("change", (e) => { const c = e.target.closest("[data-pm-check]"); if (!c) return; if (c.checked) pmSelectedIds.add(c.getAttribute("data-pm-check")); else pmSelectedIds.delete(c.getAttribute("data-pm-check")); renderPlaymakerPlaysList(); });
-      document.getElementById("pmSelectAllBtn").addEventListener("click", () => { getFilteredPlaymakerPlays().forEach((p) => pmSelectedIds.add(p.id)); renderPlaymakerPlaysList(); });
-      document.getElementById("pmSelectArmbandBtn").addEventListener("click", () => { pmSelectedIds.clear(); pmPlays.forEach((p) => { if (pmArmbandMap[p.id]) pmSelectedIds.add(p.id); }); renderPlaymakerPlaysList(); });
-      document.getElementById("pmClearAllBtn").addEventListener("click", () => { pmSelectedIds.clear(); renderPlaymakerPlaysList(); });
+      document.getElementById("pmFilterFormation")?.addEventListener("change", renderPlaymakerPlaysList);
+      document.getElementById("pmFilterType")?.addEventListener("change", renderPlaymakerPlaysList);
+      document.getElementById("pmSearchInput")?.addEventListener("input", renderPlaymakerPlaysList);
+      document.getElementById("pmPlaysListContainer")?.addEventListener("change", (e) => { const c = e.target.closest("[data-pm-check]"); if (!c) return; if (c.checked) pmSelectedIds.add(c.getAttribute("data-pm-check")); else pmSelectedIds.delete(c.getAttribute("data-pm-check")); renderPlaymakerPlaysList(); });
+      document.getElementById("pmSelectAllBtn")?.addEventListener("click", () => { getFilteredPlaymakerPlays().forEach((p) => pmSelectedIds.add(p.id)); renderPlaymakerPlaysList(); });
+      document.getElementById("pmSelectArmbandBtn")?.addEventListener("click", () => { pmSelectedIds.clear(); pmPlays.forEach((p) => { if (pmArmbandMap[p.id]) pmSelectedIds.add(p.id); }); renderPlaymakerPlaysList(); });
+      document.getElementById("pmClearAllBtn")?.addEventListener("click", () => { pmSelectedIds.clear(); renderPlaymakerPlaysList(); });
       document.querySelectorAll("[data-add-def-preset]").forEach((btn) => btn.addEventListener("click", () => { const pr = DEFENSE_FORMATION_PRESETS[btn.getAttribute("data-add-def-preset")]; if (!pr) return; if (!Array.isArray(sheetData.opponentDefenses)) sheetData.opponentDefenses = []; sheetData.opponentDefenses.push({ ...pr }); renderDefinedDefensesList(); }));
-      document.getElementById("addCustomDefBtn").addEventListener("click", () => { const n = document.getElementById("newDefNameInput").value.trim(); if (!n) { showToast("Enter a defensive formation name.", "warn"); return; } if (!Array.isArray(sheetData.opponentDefenses)) sheetData.opponentDefenses = []; sheetData.opponentDefenses.push({ name: n, alignment: document.getElementById("newDefAlignmentInput").value.trim() || "Custom alignment", counter: document.getElementById("newDefCounterInput").value.trim() || "Attack weak spot" }); document.getElementById("newDefNameInput").value = ""; document.getElementById("newDefAlignmentInput").value = ""; document.getElementById("newDefCounterInput").value = ""; renderDefinedDefensesList(); });
-      document.getElementById("definedDefensesList").addEventListener("click", (e) => { const d = e.target.closest("[data-remove-opp-def]"); if (d) { sheetData.opponentDefenses.splice(+d.getAttribute("data-remove-opp-def"), 1); renderDefinedDefensesList(); } });
-      document.getElementById("applyGamePlanBtn").addEventListener("click", applyGamePlanInstant);
-      document.getElementById("applyGamePlanAiBtn").addEventListener("click", applyGamePlanWithAI);
-      document.getElementById("editHelperBar").addEventListener("mousedown", (e) => { const t = e.target.closest("[data-insert-tag]"); if (t) { e.preventDefault(); insertStyledTag(t.getAttribute("data-insert-tag")); return; } const b = e.target.closest("[data-insert-badge]"); if (b) { e.preventDefault(); insertBadge(b.getAttribute("data-insert-badge")); } });
-      document.getElementById("fontScaleSlider").addEventListener("input", (e) => { sheetData.fontScale = Number(e.target.value); applyFontScale(sheetData.fontScale); scheduleAutoSave(); });
+      document.getElementById("addCustomDefBtn")?.addEventListener("click", () => { const n = document.getElementById("newDefNameInput").value.trim(); if (!n) { showToast("Enter a defensive formation name.", "warn"); return; } if (!Array.isArray(sheetData.opponentDefenses)) sheetData.opponentDefenses = []; sheetData.opponentDefenses.push({ name: n, alignment: document.getElementById("newDefAlignmentInput").value.trim() || "Custom alignment", counter: document.getElementById("newDefCounterInput").value.trim() || "Attack weak spot" }); document.getElementById("newDefNameInput").value = ""; document.getElementById("newDefAlignmentInput").value = ""; document.getElementById("newDefCounterInput").value = ""; renderDefinedDefensesList(); });
+      document.getElementById("definedDefensesList")?.addEventListener("click", (e) => { const d = e.target.closest("[data-remove-opp-def]"); if (d) { sheetData.opponentDefenses.splice(+d.getAttribute("data-remove-opp-def"), 1); renderDefinedDefensesList(); } });
+      document.getElementById("applyGamePlanBtn")?.addEventListener("click", applyGamePlanInstant);
+      document.getElementById("applyGamePlanAiBtn")?.addEventListener("click", applyGamePlanWithAI);
+      document.getElementById("editHelperBar")?.addEventListener("mousedown", (e) => { const t = e.target.closest("[data-insert-tag]"); if (t) { e.preventDefault(); insertStyledTag(t.getAttribute("data-insert-tag")); return; } const b = e.target.closest("[data-insert-badge]"); if (b) { e.preventDefault(); insertBadge(b.getAttribute("data-insert-badge")); } });
+      document.getElementById("fontScaleSlider")?.addEventListener("input", (e) => { sheetData.fontScale = Number(e.target.value); applyFontScale(sheetData.fontScale); scheduleAutoSave(); });
       const sheetEl = document.getElementById("callSheet");
-      sheetEl.addEventListener("input", (e) => { const el = e.target; if (el.hasAttribute("data-bind-root")) { sheetData[el.getAttribute("data-bind-root")] = el.innerHTML; scheduleAutoSave(); } else if (el.hasAttribute("data-bind-matrix")) { const [i, f] = el.getAttribute("data-bind-matrix").split(":"); sheetData.defensiveMatrix[+i][f] = el.innerHTML; scheduleAutoSave(); } else if (el.hasAttribute("data-bind-play")) { const [i, f] = el.getAttribute("data-bind-play").split(":"); sheetData.masterPlays[+i][f] = el.innerHTML; scheduleAutoSave(); } else if (el.hasAttribute("data-bind-list")) { const [k, i] = el.getAttribute("data-bind-list").split(":"); sheetData[k][+i] = el.innerHTML; scheduleAutoSave(); } });
-      sheetEl.addEventListener("click", (e) => {
+      sheetEl?.addEventListener("input", (e) => { const el = e.target; if (el.hasAttribute("data-bind-root")) { sheetData[el.getAttribute("data-bind-root")] = sanitizeFragment(el.innerHTML); scheduleAutoSave(); } else if (el.hasAttribute("data-bind-matrix")) { const [i, f] = el.getAttribute("data-bind-matrix").split(":"); sheetData.defensiveMatrix[+i][f] = sanitizeFragment(el.innerHTML); scheduleAutoSave(); } else if (el.hasAttribute("data-bind-play")) { const [i, f] = el.getAttribute("data-bind-play").split(":"); sheetData.masterPlays[+i][f] = sanitizeFragment(el.innerHTML); scheduleAutoSave(); } else if (el.hasAttribute("data-bind-list")) { const [k, i] = el.getAttribute("data-bind-list").split(":"); sheetData[k][+i] = sanitizeFragment(el.innerHTML); scheduleAutoSave(); } });
+      sheetEl?.addEventListener("click", (e) => {
         const dm = e.target.closest("[data-del-matrix]"); if (dm) { sheetData.defensiveMatrix.splice(+dm.getAttribute("data-del-matrix"), 1); renderSheet(); scheduleAutoSave(); return; }
         if (e.target.closest("[data-add-matrix]")) { sheetData.defensiveMatrix.push({ lookTitle: "New Look", lookSub: "Describe alignment", primaryHtml: '<span class="tag t-in"><span class="n">#1</span> Play</span>', whyHtml: "Key." }); renderSheet(); scheduleAutoSave(); return; }
         const dp = e.target.closest("[data-del-play]"); if (dp) { sheetData.masterPlays.splice(+dp.getAttribute("data-del-play"), 1); renderSheet(); scheduleAutoSave(); return; }
@@ -1247,15 +1120,15 @@ STRICT OUTPUT RULES:
       document.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", () => closeModal(b.getAttribute("data-close-modal"))));
       document.querySelectorAll(".modal-backdrop").forEach((b) => b.addEventListener("click", (e) => { if (e.target === b) b.classList.remove("open"); }));
       window.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open")); });
-      document.getElementById("runAiBtn").addEventListener("click", runAiUpdater);
-      document.getElementById("saveCloudBackupBtn").addEventListener("click", () => { const i = document.getElementById("backupLabelInput"); createCloudBackup(i.value); i.value = ""; });
-      document.getElementById("downloadJsonBtn").addEventListener("click", downloadJsonBackup);
-      document.getElementById("backupListContainer").addEventListener("click", (e) => { const r = e.target.closest("[data-restore-backup]"); if (r) { const f = cloudBackups.find((b) => b.id === r.getAttribute("data-restore-backup")); if (f?.sheetJson) { sheetData = { ...cloneData(DEFAULT_DATA), ...JSON.parse(f.sheetJson) }; renderSheet(); scheduleAutoSave(); closeModal("backupModal"); showToast(`Restored "${f.label}"!`, "success"); } return; } const d = e.target.closest("[data-delete-backup]"); if (d) deleteCloudBackup(d.getAttribute("data-delete-backup")); });
-      document.getElementById("confirmResetBtn").addEventListener("click", () => { sheetData = cloneData(DEFAULT_DATA); pmSelectedIds.clear(); renderSheet(); closeModal("resetModal"); scheduleAutoSave(); showToast("Restored default Call Sheet!", "success"); });
+      document.getElementById("runAiBtn")?.addEventListener("click", runAiUpdater);
+      document.getElementById("saveCloudBackupBtn")?.addEventListener("click", () => { const i = document.getElementById("backupLabelInput"); createCloudBackup(i.value); i.value = ""; });
+      document.getElementById("downloadJsonBtn")?.addEventListener("click", downloadJsonBackup);
+      document.getElementById("backupListContainer")?.addEventListener("click", (e) => { const r = e.target.closest("[data-restore-backup]"); if (r) { const f = cloudBackups.find((b) => b.id === r.getAttribute("data-restore-backup")); if (f?.sheetJson) { sheetData = { ...cloneData(DEFAULT_DATA), ...JSON.parse(f.sheetJson) }; renderSheet(); scheduleAutoSave(); closeModal("backupModal"); showToast(`Restored "${f.label}"!`, "success"); } return; } const d = e.target.closest("[data-delete-backup]"); if (d) deleteCloudBackup(d.getAttribute("data-delete-backup")); });
+      document.getElementById("confirmResetBtn")?.addEventListener("click", () => { sheetData = cloneData(DEFAULT_DATA); pmSelectedIds.clear(); renderSheet(); closeModal("resetModal"); scheduleAutoSave(); showToast("Restored default Call Sheet!", "success"); });
     }
 
-    renderSheet();
-    bindAllEvents();
+    try { renderSheet(); } catch (e) { console.error("renderSheet failed:", e); }
+    try { bindAllEvents(); } catch (e) { console.error("bindAllEvents failed:", e); }
     applyFreeTierLocks();
     updateAiQuotaBadge();
     initSquadOpExFirebase();
