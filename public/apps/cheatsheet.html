@@ -601,40 +601,93 @@
     }
 
     function loadPlaymakerFromLocalStorage() {
-      const rawPlays = localStorage.getItem(`squadopex_pm_plays_${SCOPE_KEY}`);
-      const rawAb = localStorage.getItem(`squadopex_pm_armband_${SCOPE_KEY}`);
-      if (!rawPlays) return null;
-      try { const plays = JSON.parse(rawPlays); return Array.isArray(plays) && plays.length ? { plays, armband: rawAb ? JSON.parse(rawAb) : null, source: "Local Playmaker Cache" } : null; } catch (e) { return null; }
+      const exactKey = `squadopex_pm_plays_${SCOPE_KEY}`;
+      const candidateKeys = [exactKey];
+
+      if (activeOrgId) candidateKeys.push(`squadopex_pm_plays_${activeOrgId}_org`);
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith("squadopex_pm_plays_") && !candidateKeys.includes(k)) {
+            candidateKeys.push(k);
+          }
+        }
+      } catch (e) {}
+
+      for (const playsKey of candidateKeys) {
+        const rawPlays = localStorage.getItem(playsKey);
+        if (!rawPlays) continue;
+        try {
+          const plays = JSON.parse(rawPlays);
+          if (Array.isArray(plays) && plays.length) {
+            const suffix = playsKey.replace("squadopex_pm_plays_", "");
+            const rawAb = localStorage.getItem(`squadopex_pm_armband_${suffix}`);
+            return {
+              plays,
+              armband: rawAb ? JSON.parse(rawAb) : null,
+              source: playsKey === exactKey ? "Local Playmaker Cache" : `Local Cache (${suffix})`
+            };
+          }
+        } catch (e) {}
+      }
+      return null;
     }
 
     async function syncFromPlaymaker(silent = false) {
       const statusEl = document.getElementById("pmConnectionStatus");
       if (statusEl) statusEl.textContent = "Syncing with Playmaker...";
       let result = null;
+      let cloudErrMsg = "";
+
       if (currentUser && activeOrgId) {
         try {
-          let snap = await getDoc(getScopedAppDocRef(PLAYMAKER_APP_KEY));
-          if (!snap.exists() && activeTeamId) snap = await getDoc(getOrgFallbackAppDocRef(PLAYMAKER_APP_KEY));
-          if (snap.exists()) {
+          const refsToTry = [getScopedAppDocRef(PLAYMAKER_APP_KEY)];
+          if (activeTeamId) refsToTry.push(getOrgFallbackAppDocRef(PLAYMAKER_APP_KEY));
+
+          for (const ref of refsToTry) {
+            if (!ref) continue;
+            const snap = await getDoc(ref);
+            if (!snap.exists()) continue;
             const d = snap.data()?.data || snap.data() || {};
-            if (Array.isArray(d.plays) && d.plays.length) result = { plays: d.plays, armband: d.armbandCards || d.armband || null, source: `Playmaker Cloud (${resolvedTeamName || "Team"})` };
+            if (Array.isArray(d.plays) && d.plays.length) {
+              result = {
+                plays: d.plays,
+                armband: d.armbandCards || d.armband || null,
+                source: `Playmaker Cloud (${resolvedTeamName || "Team"})`
+              };
+              break;
+            }
           }
-        } catch (err) {}
+        } catch (err) {
+          cloudErrMsg = err?.message || String(err);
+          console.error("Playmaker cloud sync failed:", err);
+        }
+      } else if (!activeOrgId) {
+        cloudErrMsg = "Missing orgId in URL";
       }
+
       if (!result) result = loadPlaymakerFromLocalStorage();
+
       if (result && result.plays.length) {
-        pmPlays = result.plays; pmArmbandMap = buildArmbandMap(result.armband);
+        pmPlays = result.plays;
+        pmArmbandMap = buildArmbandMap(result.armband);
         const validIds = new Set(pmPlays.map((p) => p.id));
         const savedSel = (sheetData.selectedPlayIds || []).filter((id) => validIds.has(id));
-        if (savedSel.length) pmSelectedIds = new Set(savedSel);
-        else if (pmSelectedIds.size === 0) { const abIds = pmPlays.filter((p) => pmArmbandMap[p.id]).map((p) => p.id); pmSelectedIds = new Set(abIds.length ? abIds : pmPlays.slice(0, 12).map((p) => p.id)); }
+        if (savedSel.length) {
+          pmSelectedIds = new Set(savedSel);
+        } else if (pmSelectedIds.size === 0) {
+          const abIds = pmPlays.filter((p) => pmArmbandMap[p.id]).map((p) => p.id);
+          pmSelectedIds = new Set(abIds.length ? abIds : pmPlays.slice(0, 12).map((p) => p.id));
+        }
         if (statusEl) statusEl.textContent = `Connected: ${result.source} (${pmPlays.length} plays)`;
-        populatePlaymakerFilterDropdowns(); renderPlaymakerPlaysList();
+        populatePlaymakerFilterDropdowns();
+        renderPlaymakerPlaysList();
         if (!silent) showToast(`Synced ${pmPlays.length} plays from ${result.source}!`, "success");
       } else {
-        if (statusEl) statusEl.textContent = "No Playmaker plays found yet (save plays in Playmaker or load a .json export)";
+        const reason = cloudErrMsg ? ` (${cloudErrMsg})` : "";
+        if (statusEl) statusEl.textContent = `No Playmaker plays found${reason} — save plays in Playmaker or load a .json export`;
         renderPlaymakerPlaysList();
-        if (!silent) showToast("No Playmaker plays found for this team yet.", "warn");
+        if (!silent) showToast(`No Playmaker plays found${reason}`, "warn");
       }
     }
 
