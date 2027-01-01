@@ -412,13 +412,13 @@
 
   <div id="toast" class="toast"></div>
   <script type="module">
-    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
-    import { getAuth, onAuthStateChanged, getIdTokenResult } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged, getIdTokenResult } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
     import {
       getFirestore, initializeFirestore, doc, getDoc, setDoc, addDoc, deleteDoc,
       collection, query, where, limit, getDocs, onSnapshot, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
-    import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+    import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app-check.js";
 
     const SQUADOPEX_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
@@ -550,6 +550,9 @@
     let activeOrgId = urlParams.get("orgId") || null;
     let activeTeamId = urlParams.get("teamId") || null;
     let resolvedTeamName = urlParams.get("teamName") || urlParams.get("orgName") || "";
+    const urlTierParam = (urlParams.get("orgTier") || "").trim().toLowerCase();
+    const urlAdminParam = urlParams.get("isAdmin") === "1";
+    const urlEmailParam = (urlParams.get("userEmail") || "").trim().toLowerCase();
     diagState.orgId = activeOrgId || "none";
     diagState.teamId = activeTeamId || "none";
 
@@ -638,10 +641,12 @@
     const formatTime = (ms) => ms ? new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Just now";
 
     function computeAccessState(user, orgData, hasAdminClaim) {
-      const email = (user?.email || "").trim().toLowerCase();
-      isAdminUser = Boolean(user && (hasAdminClaim || email === ADMIN_EMAIL));
+      const email = (user?.email || urlEmailParam || "").trim().toLowerCase();
+      isAdminUser = Boolean((user && (hasAdminClaim || email === ADMIN_EMAIL)) || (!user && urlAdminParam));
 
-      const rawTier = extractTierFromOrg(orgData);
+      const rawTier = extractTierFromOrg(orgData) !== "free"
+        ? extractTierFromOrg(orgData)
+        : (urlTierParam === "organization" || urlTierParam === "single_team" ? urlTierParam : "free");
       const status = String(orgData?.status || orgData?.subscription?.status || "active").trim().toLowerCase();
       const notExpired = isOrgNotExpired(orgData);
       const activePaid = (status === "active" || status === "trialing" || status === "paid")
@@ -653,7 +658,7 @@
       isOwnerOrAdmin = isAdminUser || Boolean(user && orgData?.ownerUid === user.uid);
 
       diagState.uid = user?.uid || "none";
-      diagState.email = user?.email || "none";
+      diagState.email = user?.email || urlEmailParam || "none";
       diagState.verified = Boolean(user?.emailVerified);
       diagState.adminClaim = Boolean(hasAdminClaim);
       diagState.orgId = activeOrgId || "none";
@@ -786,7 +791,7 @@
     function applyAccessUI(orgData = {}) {
       applyFreeTierLocks(); updateAiQuotaBadge();
       if (!resolvedTeamName && (orgData?.name || orgData?.orgName)) setTeamBadge(orgData.name || orgData.orgName);
-      if (!isAuthResolved) {
+      if (!isAuthResolved && !canSaveToCloud) {
         setCloudStatus("", "Connecting...");
       } else if (isAdminUser) {
         setCloudStatus("connected", "Admin • Unlimited");
@@ -811,6 +816,29 @@
     function initSquadOpExFirebase() {
       diagState.phase = "waiting_auth";
       renderDiagBox();
+
+      window.addEventListener("message", (event) => {
+        if (event.origin !== window.location.origin) return;
+        if (event.data?.type === "SQUADOPEX_AUTH_CONTEXT") {
+          const ctx = event.data;
+          if (ctx.orgId && !activeOrgId) activeOrgId = ctx.orgId;
+          if (ctx.teamId && !activeTeamId) activeTeamId = ctx.teamId;
+          if (ctx.uid) diagState.uid = ctx.uid;
+          if (ctx.email) diagState.email = ctx.email;
+          if (ctx.isAdmin || ctx.orgTier === "single_team" || ctx.orgTier === "organization") {
+            isAdminUser = Boolean(ctx.isAdmin);
+            activeTier = isAdminUser ? "admin" : ctx.orgTier;
+            canSaveToCloud = true;
+            diagState.phase = "parent_handoff";
+            diagState.orgId = activeOrgId || "none";
+            diagState.tier = ctx.orgTier;
+            renderDiagBox();
+            applyAccessUI({ name: ctx.orgName || "" });
+          }
+        }
+      });
+      try { window.parent?.postMessage({ type: "SQUADOPEX_REQUEST_AUTH_CONTEXT" }, window.location.origin); } catch (e) {}
+
       onAuthStateChanged(fbAuth, async (user) => {
         currentUser = user;
         hasLoadedInitialCloud = false;
@@ -819,7 +847,7 @@
         unsubLive = unsubBackups = unsubOrg = null;
 
         if (!user) {
-          diagState.phase = "signed_out";
+          diagState.phase = urlTierParam || urlAdminParam ? "parent_handoff" : "signed_out";
           diagState.orgRead = "skipped";
           isAuthResolved = true;
           computeAccessState(null, null, false);
@@ -940,7 +968,7 @@
       if (!canSaveToCloud || !currentUser || !ref || !hasLoadedInitialCloud) return;
       try {
         const now = Date.now();
-        await setDoc(ref, { data: { version: "2.9", sheetJson: JSON.stringify(sheetData), updatedAtMs: now, updatedBy: currentUser.email || currentUser.uid }, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: serverTimestamp() }, { merge: true });
+        await setDoc(ref, { data: { version: "3.0", sheetJson: JSON.stringify(sheetData), updatedAtMs: now, updatedBy: currentUser.email || currentUser.uid }, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: serverTimestamp() }, { merge: true });
         setCloudStatus("connected", (isAdminUser ? "Admin" : "Team") + " Synced (" + formatTime(now) + ")");
       } catch (err) { recordDiagError("saveLiveSheet", err); setCloudStatus("error", "Save Failed"); }
     }
@@ -1106,7 +1134,6 @@ STRICT OUTPUT RULES:
 
     async function callFirebaseAIJson(promptText, feature, extraParts = [], onProgress = () => {}) {
       if (!requirePaidTier()) throw new Error("Please upgrade to use.");
-      if (!currentUser) throw new Error("Please upgrade to use.");
       const callAI = await getAiClient();
       if (!callAI) throw new Error("AI client unavailable.");
       const payload = { app, feature, prompt: promptText, systemInstruction: SYSTEM_INSTRUCTION, responseSchema: CALLSHEET_SCHEMA, parts: extraParts, model: AI_MODEL_DEFAULT };
@@ -1192,7 +1219,7 @@ STRICT OUTPUT RULES:
       renderDiagBox();
       const user = fbAuth.currentUser;
       if (!user) {
-        diagState.phase = "signed_out";
+        diagState.phase = urlTierParam || urlAdminParam ? "parent_handoff" : "signed_out";
         isAuthResolved = true;
         computeAccessState(null, null, false);
         applyAccessUI();
