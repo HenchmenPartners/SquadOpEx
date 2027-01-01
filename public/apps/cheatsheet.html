@@ -589,14 +589,33 @@
     const formatTime = (ms) => ms ? new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Just now";
 
     function computeAccessState(user, orgData, hasAdminClaim) {
-      const email = (user?.email || "").toLowerCase();
-      isAdminUser = Boolean(user && (hasAdminClaim || (email === ADMIN_EMAIL && user.emailVerified)));
+      const email = (user?.email || "").trim().toLowerCase();
+      isAdminUser = Boolean(user && (hasAdminClaim || email === ADMIN_EMAIL));
+
       const rawTier = extractTierFromOrg(orgData);
-      const status = String(orgData?.status || orgData?.subscription?.status || "active").toLowerCase();
-      const activePaid = status === "active" && (rawTier === "single_team" || rawTier === "organization") && isOrgNotExpired(orgData);
+      const status = String(orgData?.status || orgData?.subscription?.status || "active").trim().toLowerCase();
+      const notExpired = isOrgNotExpired(orgData);
+      const activePaid = (status === "active" || status === "trialing" || status === "paid")
+        && (rawTier === "single_team" || rawTier === "organization")
+        && notExpired;
+
       activeTier = isAdminUser ? "admin" : (activePaid ? rawTier : "free");
       canSaveToCloud = isAdminUser || activePaid;
       isOwnerOrAdmin = isAdminUser || Boolean(user && orgData?.ownerUid === user.uid);
+
+      console.log("[CheatSheet Tier Check]", {
+        uid: user?.uid || null,
+        email: user?.email || null,
+        emailVerified: user?.emailVerified || false,
+        hasAdminClaim,
+        activeOrgId,
+        rawTier,
+        status,
+        notExpired,
+        activeTier,
+        isAdminUser,
+        canSaveToCloud
+      });
     }
 
     function requirePaidTier() {
@@ -755,15 +774,24 @@
           const orgData = orgSnap.exists() ? (orgSnap.data() || {}) : {};
           computeAccessState(user, orgData, initialAdminClaim); applyAccessUI(orgData);
         } catch (e) {
+          console.warn("Org getDoc failed:", e?.code || e?.message || e);
           computeAccessState(user, null, initialAdminClaim); applyAccessUI();
+          if (!isAdminUser) setCloudStatus("error", "Org read blocked");
         }
 
-        unsubOrg = onSnapshot(orgRef, async (orgSnap) => {
-          if (!currentUser) return;
-          const freshAdminClaim = await readAdminClaim(currentUser);
-          const orgData = orgSnap.exists() ? (orgSnap.data() || {}) : {};
-          computeAccessState(currentUser, orgData, freshAdminClaim); applyAccessUI(orgData);
-        }, () => { if (!isAdminUser) setCloudStatus("error", "Please upgrade to use."); });
+        unsubOrg = onSnapshot(
+          orgRef,
+          async (orgSnap) => {
+            if (!currentUser) return;
+            const freshAdminClaim = await readAdminClaim(currentUser);
+            const orgData = orgSnap.exists() ? (orgSnap.data() || {}) : {};
+            computeAccessState(currentUser, orgData, freshAdminClaim); applyAccessUI(orgData);
+          },
+          (err) => {
+            console.warn("Org onSnapshot error:", err?.code || err?.message || err);
+            if (!isAdminUser) setCloudStatus("error", "Please upgrade to use.");
+          }
+        );
 
         const primaryRef = getScopedAppDocRef(APP_KEY);
         if (primaryRef) {
@@ -824,7 +852,7 @@
       if (!canSaveToCloud || !currentUser || !ref || !hasLoadedInitialCloud) return;
       try {
         const now = Date.now();
-        await setDoc(ref, { data: { version: "2.7", sheetJson: JSON.stringify(sheetData), updatedAtMs: now, updatedBy: currentUser.email || currentUser.uid }, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: serverTimestamp() }, { merge: true });
+        await setDoc(ref, { data: { version: "2.8", sheetJson: JSON.stringify(sheetData), updatedAtMs: now, updatedBy: currentUser.email || currentUser.uid }, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: serverTimestamp() }, { merge: true });
         setCloudStatus("connected", (isAdminUser ? "Admin" : "Team") + " Synced (" + formatTime(now) + ")");
       } catch (err) { setCloudStatus("error", "Save Failed"); }
     }
