@@ -225,7 +225,6 @@
         <button type="button" class="modal-close" data-close-modal="gamePlanModal">&times;</button>
       </div>
       <div class="modal-body">
-
         <div class="gp-section">
           <div class="gp-section-title">
             <span>🛡️ 1. Opponent &amp; Defensive Looks</span>
@@ -410,7 +409,7 @@
   <script type="module">
     import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
     import { getAuth, onAuthStateChanged, getIdTokenResult } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
-    import { getFirestore, initializeFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, collection, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+    import { getFirestore, initializeFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, collection, query, where, limit, getDocs, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
     import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
     import { callSquadOpExAI } from "./ai-client.js";
 
@@ -431,15 +430,26 @@
     const DAILY_AI_LIMIT = 5;
     const AI_MODEL_DEFAULT = "gemini-3.5-flash-lite";
 
-    function normalizeTier(raw) {
-      const v = String(raw || "free").trim().toLowerCase();
-      if (v === "org" || v === "organization") return "organization";
-      if (v === "single_team" || v === "single-team" || v === "team") return "single_team";
+    function extractTierFromOrg(orgData) {
+      const candidates = [
+        orgData?.tier,
+        orgData?.plan,
+        orgData?.tierKey,
+        orgData?.subscription?.tier,
+        orgData?.subscription?.plan
+      ];
+      for (const raw of candidates) {
+        if (!raw) continue;
+        const v = String(raw).trim().toLowerCase().replace(/[\s-]+/g, "_");
+        if (v === "org" || v === "organization" || v === "enterprise") return "organization";
+        if (v === "single_team" || v === "team" || v === "pro") return "single_team";
+        if (v === "free" || v === "starter") return "free";
+      }
       return "free";
     }
 
     function isOrgNotExpired(orgData) {
-      const exp = orgData?.expiresAt;
+      const exp = orgData?.expiresAt ?? orgData?.subscription?.expiresAt;
       if (!exp) return true;
       if (typeof exp.toMillis === "function") return exp.toMillis() > Date.now();
       if (typeof exp.seconds === "number") return exp.seconds * 1000 > Date.now();
@@ -462,11 +472,11 @@
     catch (e) { fbDb = getFirestore(app); }
 
     const urlParams = new URLSearchParams(window.location.search);
-    const activeOrgId = urlParams.get("orgId") || null;
-    const activeTeamId = urlParams.get("teamId") || null;
+    let activeOrgId = urlParams.get("orgId") || null;
+    let activeTeamId = urlParams.get("teamId") || null;
     let resolvedTeamName = urlParams.get("teamName") || urlParams.get("orgName") || "";
-    const SCOPE_KEY = `${activeOrgId || "local"}_${activeTeamId || "org"}`;
-    const LOCAL_SHEET_KEY = `squadopex_${APP_KEY}_data_${SCOPE_KEY}`;
+    const getScopeKey = () => `${activeOrgId || "local"}_${activeTeamId || "org"}`;
+    const getLocalSheetKey = () => `squadopex_${APP_KEY}_data_${getScopeKey()}`;
 
     function setTeamBadge(name) {
       const el = document.getElementById("teamScopeBadge");
@@ -535,12 +545,12 @@
     };
 
     const cloneData = (o) => JSON.parse(JSON.stringify(o));
-    const loadLocalSheet = () => { try { const r = localStorage.getItem(LOCAL_SHEET_KEY); if (r) return { ...cloneData(DEFAULT_DATA), ...JSON.parse(r) }; } catch (e) {} return cloneData(DEFAULT_DATA); };
+    const loadLocalSheet = () => { try { const r = localStorage.getItem(getLocalSheetKey()); if (r) return { ...cloneData(DEFAULT_DATA), ...JSON.parse(r) }; } catch (e) {} return cloneData(DEFAULT_DATA); };
 
     let sheetData = loadLocalSheet(), isEditMode = true, autoSaveTimer = null, toastTimer = null;
     let pmPlays = [], pmArmbandMap = {}, pmSelectedIds = new Set(sheetData.selectedPlayIds || []);
     let currentUser = null, canSaveToCloud = false, isOwnerOrAdmin = false, isAdminUser = false, activeTier = "free";
-    let hasLoadedInitialCloud = false, unsubLive = null, unsubBackups = null, cloudBackups = [];
+    let hasLoadedInitialCloud = false, unsubLive = null, unsubBackups = null, unsubOrg = null, cloudBackups = [];
     const clientSessionId = "cs_" + Math.random().toString(36).slice(2);
 
     const escapeHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -552,12 +562,10 @@
 
     function computeAccessState(user, orgData, hasAdminClaim) {
       const email = (user?.email || "").toLowerCase();
-      isAdminUser = Boolean(user && (hasAdminClaim || (email === ADMIN_EMAIL && user.emailVerified)));
-      const rawTier = normalizeTier(orgData?.tier);
-      const activePaid =
-        (orgData?.status || "active") === "active" &&
-        (rawTier === "single_team" || rawTier === "organization") &&
-        isOrgNotExpired(orgData);
+      isAdminUser = Boolean(user && (hasAdminClaim || email === ADMIN_EMAIL));
+      const rawTier = extractTierFromOrg(orgData);
+      const status = String(orgData?.status || orgData?.subscription?.status || "active").toLowerCase();
+      const activePaid = status === "active" && (rawTier === "single_team" || rawTier === "organization") && isOrgNotExpired(orgData);
 
       activeTier = isAdminUser ? "admin" : (activePaid ? rawTier : "free");
       canSaveToCloud = isAdminUser || activePaid;
@@ -601,7 +609,7 @@
 
     const saveLocalSheet = () => {
       if (!canSaveToCloud) return;
-      try { localStorage.setItem(LOCAL_SHEET_KEY, JSON.stringify(sheetData)); } catch (e) {}
+      try { localStorage.setItem(getLocalSheetKey(), JSON.stringify(sheetData)); } catch (e) {}
     };
 
     function buildArmbandMap(rawArmband) {
@@ -614,19 +622,16 @@
     }
 
     function loadPlaymakerFromLocalStorage() {
-      const exactKey = `squadopex_pm_plays_${SCOPE_KEY}`;
+      const scopeKey = getScopeKey();
+      const exactKey = `squadopex_pm_plays_${scopeKey}`;
       const candidateKeys = [exactKey];
-
       if (activeOrgId) candidateKeys.push(`squadopex_pm_plays_${activeOrgId}_org`);
       try {
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
-          if (k && k.startsWith("squadopex_pm_plays_") && !candidateKeys.includes(k)) {
-            candidateKeys.push(k);
-          }
+          if (k && k.startsWith("squadopex_pm_plays_") && !candidateKeys.includes(k)) candidateKeys.push(k);
         }
       } catch (e) {}
-
       for (const playsKey of candidateKeys) {
         const rawPlays = localStorage.getItem(playsKey);
         if (!rawPlays) continue;
@@ -635,11 +640,7 @@
           if (Array.isArray(plays) && plays.length) {
             const suffix = playsKey.replace("squadopex_pm_plays_", "");
             const rawAb = localStorage.getItem(`squadopex_pm_armband_${suffix}`);
-            return {
-              plays,
-              armband: rawAb ? JSON.parse(rawAb) : null,
-              source: playsKey === exactKey ? "Local Playmaker Cache" : `Local Cache (${suffix})`
-            };
+            return { plays, armband: rawAb ? JSON.parse(rawAb) : null, source: playsKey === exactKey ? "Local Playmaker Cache" : `Local Cache (${suffix})` };
           }
         } catch (e) {}
       }
@@ -656,27 +657,21 @@
         try {
           const refsToTry = [getScopedAppDocRef(PLAYMAKER_APP_KEY)];
           if (activeTeamId) refsToTry.push(getOrgFallbackAppDocRef(PLAYMAKER_APP_KEY));
-
           for (const ref of refsToTry) {
             if (!ref) continue;
             const snap = await getDoc(ref);
             if (!snap.exists()) continue;
             const d = snap.data()?.data || snap.data() || {};
             if (Array.isArray(d.plays) && d.plays.length) {
-              result = {
-                plays: d.plays,
-                armband: d.armbandCards || d.armband || null,
-                source: `Playmaker Cloud (${resolvedTeamName || "Team"})`
-              };
+              result = { plays: d.plays, armband: d.armbandCards || d.armband || null, source: `Playmaker Cloud (${resolvedTeamName || "Team"})` };
               break;
             }
           }
         } catch (err) {
           cloudErrMsg = err?.message || String(err);
-          console.error("Playmaker cloud sync failed:", err);
         }
       } else if (!activeOrgId) {
-        cloudErrMsg = "Missing orgId in URL";
+        cloudErrMsg = "Missing orgId";
       }
 
       if (!result) result = loadPlaymakerFromLocalStorage();
@@ -686,9 +681,8 @@
         pmArmbandMap = buildArmbandMap(result.armband);
         const validIds = new Set(pmPlays.map((p) => p.id));
         const savedSel = (sheetData.selectedPlayIds || []).filter((id) => validIds.has(id));
-        if (savedSel.length) {
-          pmSelectedIds = new Set(savedSel);
-        } else if (pmSelectedIds.size === 0) {
+        if (savedSel.length) pmSelectedIds = new Set(savedSel);
+        else if (pmSelectedIds.size === 0) {
           const abIds = pmPlays.filter((p) => pmArmbandMap[p.id]).map((p) => p.id);
           pmSelectedIds = new Set(abIds.length ? abIds : pmPlays.slice(0, 12).map((p) => p.id));
         }
@@ -704,18 +698,44 @@
       }
     }
 
+    async function resolveOrgIdForUser(user) {
+      if (activeOrgId) return activeOrgId;
+      try {
+        const uSnap = await getDoc(doc(fbDb, "users", user.uid));
+        if (uSnap.exists()) {
+          const d = uSnap.data() || {};
+          if (d.defaultOrgId) return d.defaultOrgId;
+          if (Array.isArray(d.orgIds) && d.orgIds[0]) return d.orgIds[0];
+        }
+      } catch (e) {}
+      try {
+        const q = query(collection(fbDb, "organizations"), where("ownerUid", "==", user.uid), limit(1));
+        const qs = await getDocs(q);
+        if (!qs.empty) return qs.docs[0].id;
+      } catch (e) {}
+      return null;
+    }
+
+    function applyAccessUI(orgData = {}) {
+      applyFreeTierLocks();
+      updateAiQuotaBadge();
+      if (!resolvedTeamName && (orgData?.name || orgData?.orgName)) setTeamBadge(orgData.name || orgData.orgName);
+      if (isAdminUser) setCloudStatus("connected", "Admin • Unlimited");
+      else if (canSaveToCloud) setCloudStatus("connected", activeTier === "organization" ? "Org Synced" : "Team Synced");
+      else setCloudStatus("", "Please upgrade to use.");
+    }
+
     function initSquadOpExFirebase() {
       onAuthStateChanged(fbAuth, async (user) => {
         currentUser = user;
         hasLoadedInitialCloud = false;
         if (unsubLive) { unsubLive(); unsubLive = null; }
         if (unsubBackups) { unsubBackups(); unsubBackups = null; }
+        if (unsubOrg) { unsubOrg(); unsubOrg = null; }
 
         if (!user) {
           computeAccessState(null, null, false);
-          applyFreeTierLocks();
-          updateAiQuotaBadge();
-          setCloudStatus("", "Please upgrade to use.");
+          applyAccessUI();
           await syncFromPlaymaker(true);
           renderBackupsList();
           return;
@@ -723,103 +743,107 @@
 
         let hasAdminClaim = false;
         try {
-          const tokenResult = await getIdTokenResult(user);
+          const tokenResult = await getIdTokenResult(user, true);
           hasAdminClaim = tokenResult?.claims?.admin === true;
-        } catch (e) {}
+        } catch (e) {
+          try {
+            const tokenResult = await getIdTokenResult(user, false);
+            hasAdminClaim = tokenResult?.claims?.admin === true;
+          } catch (_) {}
+        }
 
+        activeOrgId = await resolveOrgIdForUser(user);
+
+        if (!activeOrgId) {
+          computeAccessState(user, null, hasAdminClaim);
+          applyAccessUI();
+          await syncFromPlaymaker(true);
+          renderBackupsList();
+          return;
+        }
+
+        if (!urlParams.get("teamName") && activeTeamId) {
+          try {
+            const ts = await getDoc(doc(fbDb, "organizations", activeOrgId, "teams", activeTeamId));
+            if (ts.exists()) {
+              const tName = ts.data()?.name || ts.data()?.teamName;
+              if (tName) setTeamBadge(tName);
+            }
+          } catch (e) {}
+        }
+
+        const orgRef = doc(fbDb, "organizations", activeOrgId);
         try {
-          const orgSnap = activeOrgId
-            ? await getDoc(doc(fbDb, "organizations", activeOrgId)).catch(() => null)
-            : null;
-          const orgData = orgSnap?.exists() ? (orgSnap.data() || {}) : {};
+          const orgSnap = await getDoc(orgRef);
+          const orgData = orgSnap.exists() ? (orgSnap.data() || {}) : {};
           computeAccessState(user, orgData, hasAdminClaim);
-          applyFreeTierLocks();
-          updateAiQuotaBadge();
+          applyAccessUI(orgData);
+        } catch (e) {
+          computeAccessState(user, null, hasAdminClaim);
+          applyAccessUI();
+        }
 
-          if (!urlParams.get("teamName") && activeOrgId && activeTeamId) {
-            try {
-              const ts = await getDoc(doc(fbDb, "organizations", activeOrgId, "teams", activeTeamId));
-              if (ts.exists()) {
-                const tName = ts.data()?.name || ts.data()?.teamName;
-                if (tName) setTeamBadge(tName);
-              }
-            } catch (e) {}
-          } else if (!resolvedTeamName && (orgData.name || orgData.orgName)) {
-            setTeamBadge(orgData.name || orgData.orgName);
-          }
+        unsubOrg = onSnapshot(orgRef, (orgSnap) => {
+          const orgData = orgSnap.exists() ? (orgSnap.data() || {}) : {};
+          computeAccessState(currentUser, orgData, hasAdminClaim);
+          applyAccessUI(orgData);
+        });
 
-          if (!activeOrgId && !isAdminUser) {
-            setCloudStatus("", "Please upgrade to use.");
-            await syncFromPlaymaker(true);
-            renderBackupsList();
-            return;
-          }
-
-          setCloudStatus(canSaveToCloud ? "connected" : "", isAdminUser ? "Admin • Unlimited" : (canSaveToCloud ? "Team Synced" : "Please upgrade to use."));
-
-          const primaryRef = getScopedAppDocRef(APP_KEY);
-          if (primaryRef) {
-            const snap0 = await getDoc(primaryRef).catch(() => null);
-            if (snap0?.exists()) {
+        const primaryRef = getScopedAppDocRef(APP_KEY);
+        if (primaryRef) {
+          try {
+            const snap0 = await getDoc(primaryRef);
+            if (snap0.exists()) {
               const d0 = snap0.data()?.data || snap0.data() || {};
               if (d0.sheetJson) {
-                try {
-                  sheetData = { ...cloneData(DEFAULT_DATA), ...JSON.parse(d0.sheetJson) };
-                  saveLocalSheet();
-                  if (Array.isArray(sheetData.selectedPlayIds)) pmSelectedIds = new Set(sheetData.selectedPlayIds);
-                  renderSheet();
-                } catch (e) {}
+                sheetData = { ...cloneData(DEFAULT_DATA), ...JSON.parse(d0.sheetJson) };
+                saveLocalSheet();
+                if (Array.isArray(sheetData.selectedPlayIds)) pmSelectedIds = new Set(sheetData.selectedPlayIds);
+                renderSheet();
               }
             }
-            hasLoadedInitialCloud = true;
+          } catch (e) {}
+          hasLoadedInitialCloud = true;
 
-            unsubLive = onSnapshot(primaryRef, (snap) => {
-              if (!snap.exists()) return;
-              const wrap = snap.data() || {};
-              if (wrap.updatedBySession === clientSessionId) return;
-              const active = document.activeElement;
-              if (active && active.closest("#callSheet") && active.isContentEditable) return;
-              const d = wrap.data || wrap;
-              if (d.sheetJson) {
-                try {
-                  sheetData = { ...cloneData(DEFAULT_DATA), ...JSON.parse(d.sheetJson) };
-                  saveLocalSheet();
-                  if (Array.isArray(sheetData.selectedPlayIds)) pmSelectedIds = new Set(sheetData.selectedPlayIds);
-                  renderSheet();
-                  setCloudStatus("connected", "Synced (" + formatTime(d.updatedAtMs) + ")");
-                } catch (e) {}
+          unsubLive = onSnapshot(primaryRef, (snap) => {
+            if (!snap.exists()) return;
+            const wrap = snap.data() || {};
+            if (wrap.updatedBySession === clientSessionId) return;
+            const active = document.activeElement;
+            if (active && active.closest("#callSheet") && active.isContentEditable) return;
+            const d = wrap.data || wrap;
+            if (d.sheetJson) {
+              try {
+                sheetData = { ...cloneData(DEFAULT_DATA), ...JSON.parse(d.sheetJson) };
+                saveLocalSheet();
+                if (Array.isArray(sheetData.selectedPlayIds)) pmSelectedIds = new Set(sheetData.selectedPlayIds);
+                renderSheet();
+              } catch (e) {}
+            }
+          });
+        } else {
+          hasLoadedInitialCloud = true;
+        }
+
+        const backupsCol = getScopedBackupsColRef();
+        if (canSaveToCloud && backupsCol) {
+          unsubBackups = onSnapshot(backupsCol, (snap) => {
+            const list = [];
+            snap.forEach((docSnap) => {
+              const d = docSnap.data() || {};
+              if (d.appKey === APP_KEY && d.sheetJson) {
+                list.push({ id: docSnap.id, label: d.label || "Call Sheet Snapshot", createdAtMs: d.createdAtMs || 0, sheetJson: d.sheetJson });
               }
             });
-          } else {
-            hasLoadedInitialCloud = true;
-          }
-
-          const backupsCol = getScopedBackupsColRef();
-          if (canSaveToCloud && backupsCol) {
-            unsubBackups = onSnapshot(backupsCol, (snap) => {
-              const list = [];
-              snap.forEach((docSnap) => {
-                const d = docSnap.data() || {};
-                if (d.appKey === APP_KEY && d.sheetJson) {
-                  list.push({ id: docSnap.id, label: d.label || "Call Sheet Snapshot", createdAtMs: d.createdAtMs || 0, sheetJson: d.sheetJson });
-                }
-              });
-              list.sort((a, b) => b.createdAtMs - a.createdAtMs);
-              cloudBackups = list;
-              renderBackupsList();
-            });
-          } else {
+            list.sort((a, b) => b.createdAtMs - a.createdAtMs);
+            cloudBackups = list;
             renderBackupsList();
-          }
-
-          await syncFromPlaymaker(true);
-        } catch (err) {
-          computeAccessState(user, null, hasAdminClaim);
-          applyFreeTierLocks();
-          updateAiQuotaBadge();
-          setCloudStatus("error", "Sync Error");
-          await syncFromPlaymaker(true);
+          });
+        } else {
+          renderBackupsList();
         }
+
+        await syncFromPlaymaker(true);
       });
     }
 
@@ -841,12 +865,12 @@
       try {
         const now = Date.now();
         await setDoc(ref, {
-          data: { version: "2.5", sheetJson: JSON.stringify(sheetData), updatedAtMs: now, updatedBy: currentUser.email || currentUser.uid },
+          data: { version: "2.6", sheetJson: JSON.stringify(sheetData), updatedAtMs: now, updatedBy: currentUser.email || currentUser.uid },
           updatedBy: currentUser.uid,
           updatedBySession: clientSessionId,
           updatedAt: serverTimestamp()
         }, { merge: true });
-        setCloudStatus("connected", "Team Synced (" + formatTime(now) + ")");
+        setCloudStatus("connected", (isAdminUser ? "Admin" : "Team") + " Synced (" + formatTime(now) + ")");
       } catch (err) { setCloudStatus("error", "Save Failed"); }
     }
 
@@ -993,16 +1017,13 @@
     const insertStyledTag = (fam) => { const s = window.getSelection(), p = s?.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement)?.closest('[contenteditable="true"]'); if (!p) { showToast("Click inside an editable cell first!", "warn"); return; } document.execCommand("insertHTML", false, `&nbsp;<span class="tag t-${fam}"><span class="n">#0</span> Play</span>&nbsp;`); p.dispatchEvent(new Event("input", { bubbles: true })); };
     const insertBadge = (set) => { const s = window.getSelection(), p = s?.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement)?.closest('[contenteditable="true"]'); if (!p) { showToast("Click inside a Play # cell first!", "warn"); return; } document.execCommand("insertHTML", false, `&nbsp;<span class="${set === "B" ? "wb wb-b" : "wb"}">#0</span>&nbsp;`); p.dispatchEvent(new Event("input", { bubbles: true })); };
 
-    // =========================================================================
-    // SERVER-ENFORCED AI VIA squadOpExAi (ADMIN = UNLIMITED, PAID = 5/DAY)
-    // =========================================================================
     const PLAY_TAG_SCHEMA = {
       type: "OBJECT",
       properties: {
-        num: { type: "STRING", description: "Exact numeric play/wristband number prefixed with '#' (e.g. '#1', '#14', '#5/7'). NEVER output '#A' or '#B'." },
-        label: { type: "STRING", description: "Concise play name." },
+        num: { type: "STRING" },
+        label: { type: "STRING" },
         family: { type: "STRING", enum: ["in", "ed", "kp", "ps", "dr"] },
-        extra: { type: "STRING", description: "Optional brief read/aiming cue." }
+        extra: { type: "STRING" }
       },
       required: ["num", "label", "family"]
     };
@@ -1010,103 +1031,12 @@
     const CALLSHEET_SCHEMA = {
       type: "OBJECT",
       properties: {
-        headerTitle: { type: "STRING" },
-        setALabel: { type: "STRING" },
-        setBLabel: { type: "STRING" },
-        quickKeyNote: { type: "STRING" },
-        matrixSub: { type: "STRING" },
-        masterSub: { type: "STRING" },
-        defensiveMatrix: {
-          type: "ARRAY",
-          items: {
-            type: "OBJECT",
-            properties: {
-              lookTitle: { type: "STRING" },
-              lookSub: { type: "STRING" },
-              primaryPlays: { type: "ARRAY", items: PLAY_TAG_SCHEMA },
-              whyNote: { type: "STRING" },
-              secondaryPlays: { type: "ARRAY", items: PLAY_TAG_SCHEMA }
-            },
-            required: ["lookTitle", "lookSub", "primaryPlays", "whyNote", "secondaryPlays"]
-          }
-        },
-        masterPlays: {
-          type: "ARRAY",
-          items: {
-            type: "OBJECT",
-            properties: {
-              badges: {
-                type: "ARRAY",
-                items: {
-                  type: "OBJECT",
-                  properties: {
-                    text: { type: "STRING" },
-                    set: { type: "STRING", enum: ["A", "B", "open"] }
-                  },
-                  required: ["text", "set"]
-                }
-              },
-              playName: { type: "STRING" },
-              tagLabel: { type: "STRING" },
-              family: { type: "STRING", enum: ["in", "ed", "kp", "ps", "dr"] },
-              actionNote: { type: "STRING" },
-              idealLook: { type: "STRING" },
-              avoidWhen: { type: "STRING" },
-              bestSituation: { type: "STRING" }
-            },
-            required: ["badges", "playName", "tagLabel", "family", "actionNote", "idealLook", "avoidWhen", "bestSituation"]
-          }
-        },
-        hashGuide: {
-          type: "ARRAY",
-          items: {
-            type: "OBJECT",
-            properties: {
-              title: { type: "STRING" },
-              note: { type: "STRING" },
-              plays: { type: "ARRAY", items: PLAY_TAG_SCHEMA }
-            },
-            required: ["title", "note", "plays"]
-          }
-        },
-        downDistance: {
-          type: "ARRAY",
-          items: {
-            type: "OBJECT",
-            properties: {
-              title: { type: "STRING" },
-              note: { type: "STRING" },
-              plays: { type: "ARRAY", items: PLAY_TAG_SCHEMA }
-            },
-            required: ["title", "note", "plays"]
-          }
-        },
-        combos: {
-          type: "ARRAY",
-          items: {
-            type: "OBJECT",
-            properties: {
-              title: { type: "STRING" },
-              setupPlays: { type: "ARRAY", items: PLAY_TAG_SCHEMA },
-              defReaction: { type: "STRING" },
-              counterPlays: {
-                type: "ARRAY",
-                items: {
-                  type: "OBJECT",
-                  properties: {
-                    num: { type: "STRING" },
-                    label: { type: "STRING" },
-                    family: { type: "STRING", enum: ["in", "ed", "kp", "ps", "dr"] },
-                    extra: { type: "STRING" },
-                    trigger: { type: "STRING" }
-                  },
-                  required: ["num", "label", "family"]
-                }
-              }
-            },
-            required: ["title", "setupPlays", "defReaction", "counterPlays"]
-          }
-        }
+        headerTitle: { type: "STRING" }, setALabel: { type: "STRING" }, setBLabel: { type: "STRING" }, quickKeyNote: { type: "STRING" }, matrixSub: { type: "STRING" }, masterSub: { type: "STRING" },
+        defensiveMatrix: { type: "ARRAY", items: { type: "OBJECT", properties: { lookTitle: { type: "STRING" }, lookSub: { type: "STRING" }, primaryPlays: { type: "ARRAY", items: PLAY_TAG_SCHEMA }, whyNote: { type: "STRING" }, secondaryPlays: { type: "ARRAY", items: PLAY_TAG_SCHEMA } }, required: ["lookTitle", "lookSub", "primaryPlays", "whyNote", "secondaryPlays"] } },
+        masterPlays: { type: "ARRAY", items: { type: "OBJECT", properties: { badges: { type: "ARRAY", items: { type: "OBJECT", properties: { text: { type: "STRING" }, set: { type: "STRING", enum: ["A", "B", "open"] } }, required: ["text", "set"] } }, playName: { type: "STRING" }, tagLabel: { type: "STRING" }, family: { type: "STRING", enum: ["in", "ed", "kp", "ps", "dr"] }, actionNote: { type: "STRING" }, idealLook: { type: "STRING" }, avoidWhen: { type: "STRING" }, bestSituation: { type: "STRING" } }, required: ["badges", "playName", "tagLabel", "family", "actionNote", "idealLook", "avoidWhen", "bestSituation"] } },
+        hashGuide: { type: "ARRAY", items: { type: "OBJECT", properties: { title: { type: "STRING" }, note: { type: "STRING" }, plays: { type: "ARRAY", items: PLAY_TAG_SCHEMA } }, required: ["title", "note", "plays"] } },
+        downDistance: { type: "ARRAY", items: { type: "OBJECT", properties: { title: { type: "STRING" }, note: { type: "STRING" }, plays: { type: "ARRAY", items: PLAY_TAG_SCHEMA } }, required: ["title", "note", "plays"] } },
+        combos: { type: "ARRAY", items: { type: "OBJECT", properties: { title: { type: "STRING" }, setupPlays: { type: "ARRAY", items: PLAY_TAG_SCHEMA }, defReaction: { type: "STRING" }, counterPlays: { type: "ARRAY", items: { type: "OBJECT", properties: { num: { type: "STRING" }, label: { type: "STRING" }, family: { type: "STRING", enum: ["in", "ed", "kp", "ps", "dr"] }, extra: { type: "STRING" }, trigger: { type: "STRING" } }, required: ["num", "label", "family"] } } }, required: ["title", "setupPlays", "defReaction", "counterPlays"] } }
       },
       required: ["headerTitle", "setALabel", "setBLabel", "quickKeyNote", "matrixSub", "masterSub", "defensiveMatrix", "masterPlays", "hashGuide", "downDistance", "combos"]
     };
@@ -1120,22 +1050,13 @@
 
       const systemInstruction = `You are a veteran youth/JV football Offensive Coordinator creating a laminated, high-IQ, 1-page sideline play-calling cheat sheet.
 STRICT OUTPUT RULES:
-1. SECTION 2 FIRST COLUMN (badges[].text): MUST contain ONLY the actual numeric play/wristband number like '#1', '#2', '#14'. NEVER output '#A', '#B', 'A', or 'B' in badges[].text (put 'A' or 'B' only in the badges[].set field).
-2. SECTION 3 (Hash Mark Guide): Include 3 rows (Left Hash, Right Hash, Either Hash) with 5 to 8 play options per row.
-3. SECTION 4 (Down & Distance): Include EXACTLY 5 scenarios (1st & 10, Short Yardage / Goal Line, 2nd/3rd & Medium, 3rd & Long, and Red Zone / 2-Min) with 4 to 6 play options in EVERY scenario.
-4. SECTION 5 (Chess Match Combos): Include EXACTLY 6 rows. Every row MUST have a MINIMUM of 3 setup plays in setupPlays AND a MINIMUM of 3 counterpunch plays in counterPlays, all with exact numeric play #s.
-5. Cite specific defensive tells (CB leverage, FS depth, LB motion response, DE technique) and keep phrasing crisp so it prints cleanly on 1 US Letter landscape page.`;
+1. SECTION 2 FIRST COLUMN (badges[].text): MUST contain ONLY the actual numeric play/wristband number like '#1', '#2', '#14'. NEVER output '#A', '#B', 'A', or 'B'.
+2. SECTION 3 (Hash Mark Guide): Include 3 rows with 5 to 8 play options per row.
+3. SECTION 4 (Down & Distance): Include EXACTLY 5 scenarios with 4 to 6 play options in EVERY scenario.
+4. SECTION 5 (Chess Match Combos): Include EXACTLY 6 rows with MINIMUM 3 setup plays AND MINIMUM 3 counterpunch plays per row.`;
 
       onProgress(isAdminUser ? "Running AI (Admin • Unlimited)..." : "Checking 5/day quota...");
-      const payload = {
-        app,
-        feature,
-        prompt: promptText,
-        systemInstruction,
-        responseSchema: CALLSHEET_SCHEMA,
-        parts: extraParts,
-        model: AI_MODEL_DEFAULT
-      };
+      const payload = { app, feature, prompt: promptText, systemInstruction, responseSchema: CALLSHEET_SCHEMA, parts: extraParts, model: AI_MODEL_DEFAULT };
       if (activeOrgId) payload.orgId = activeOrgId;
       if (isAdminUser) payload.isAdmin = true;
 
@@ -1148,9 +1069,7 @@ STRICT OUTPUT RULES:
 
     function sanitizePlayNum(raw, fallbackIdx = null) {
       const c = String(raw || "").trim();
-      if (!c || /^#?[ab]$/i.test(c) || /^set\s*[ab]$/i.test(c)) {
-        return fallbackIdx !== null ? `#${fallbackIdx + 1}` : "";
-      }
+      if (!c || /^#?[ab]$/i.test(c) || /^set\s*[ab]$/i.test(c)) return fallbackIdx !== null ? `#${fallbackIdx + 1}` : "";
       if (c === "--*") return c;
       const digitsMatch = c.match(/\d[\d/\-]*/);
       if (digitsMatch) return `#${digitsMatch[0]}`;
@@ -1174,14 +1093,7 @@ STRICT OUTPUT RULES:
             const cls = b.set === "open" ? "wb wb-open" : ((b.set === "B" || numVal >= 13) ? "wb wb-b" : "wb");
             return `<span class="${cls}">${escapeHtml(cleanNum)}</span>`;
           }).join(" ");
-          return {
-            wbHtml,
-            playHtml: `<span class="play-name">${escapeHtml(p.playName)}</span>`,
-            typeHtml: `<span class="tag t-${p.family || "in"}">${escapeHtml(p.tagLabel)}</span> ${escapeHtml(p.actionNote)}`,
-            idealHtml: escapeHtml(p.idealLook),
-            avoidHtml: escapeHtml(p.avoidWhen),
-            sitHtml: `<strong>${escapeHtml(p.bestSituation)}</strong>`
-          };
+          return { wbHtml, playHtml: `<span class="play-name">${escapeHtml(p.playName)}</span>`, typeHtml: `<span class="tag t-${p.family || "in"}">${escapeHtml(p.tagLabel)}</span> ${escapeHtml(p.actionNote)}`, idealHtml: escapeHtml(p.idealLook), avoidHtml: escapeHtml(p.avoidWhen), sitHtml: `<strong>${escapeHtml(p.bestSituation)}</strong>` };
         }),
         hashGuide: (ai.hashGuide || []).map((h, i) => `<strong>${escapeHtml(h.title)}:</strong>${h.note ? ` <span style="color:#475569;">(${escapeHtml(h.note)})</span>` : ""}${i < 2 ? "<br>" : " "}` + (h.plays || []).map(rTag).join(" ")),
         downDistance: (ai.downDistance || []).map((d) => `<strong>${escapeHtml(d.title)}</strong>${d.note ? ` <span style="color:#475569;">&mdash; ${escapeHtml(d.note)}:</span> ` : " "}` + (d.plays || []).map(rTag).join(" &bull; ")),
@@ -1198,28 +1110,17 @@ STRICT OUTPUT RULES:
       btn.disabled = true;
       try {
         const playPayload = selectedPlays.map((p, idx) => {
-          const ab = pmArmbandMap[p.id];
-          const num = ab ? ab.num : (idx + 1);
+          const ab = pmArmbandMap[p.id], num = ab ? ab.num : (idx + 1);
           return { playNumber: `#${num}`, set: ab ? ab.set : (num >= 13 ? "B" : "A"), name: p.name, formation: p.formationName || p.formationKey || "Offense", type: p.type || "run", notes: p.notes || "" };
         });
         const defSummary = { opponent: sheetData.opponentName || "Opponent", baseFront: sheetData.opponentBaseFront, baseCoverage: sheetData.opponentBaseCoverage, scoutingNotes: sheetData.opponentScoutingNotes, specificFormations: sheetData.opponentDefenses || [] };
-        const prompt = `Build a complete 1-page sideline call sheet for ONLY these selected Playmaker plays against this opponent defense.
-- Section 2 first column MUST use the exact numeric playNumber (e.g. #1, #2, #14) — NEVER #A or #B.
-- Section 3 (Hash Mark Guide): Include 5 to 8 play options per hash row.
-- Section 4 (Down & Distance): Include 5 scenarios (1st & 10, Short/GL, 2nd/3rd Med, 3rd & Long, Red Zone/2-Min) with 4 to 6 play options in every scenario.
-- Section 5 (Chess Match Combos): Include 6 rows with MINIMUM 3 setup plays AND MINIMUM 3 counterpunch plays per row.
-DEFENSE:\n${JSON.stringify(defSummary)}\nPLAYS:\n${JSON.stringify(playPayload)}`;
-
+        const prompt = `Build a complete 1-page sideline call sheet for ONLY these selected Playmaker plays against this opponent defense.\nDEFENSE:\n${JSON.stringify(defSummary)}\nPLAYS:\n${JSON.stringify(playPayload)}`;
         const parsedAi = await callFirebaseAIJson(prompt, "cheatsheet_gameplan", [], (m) => { st.textContent = m; });
         if (canSaveToCloud && activeOrgId) await createCloudBackup(`Auto-Backup Before ${sheetData.opponentName || "Game Plan"}`);
         sheetData = convertAiJsonToSheetData(parsedAi); renderSheet(); scheduleAutoSave(); closeModal("gamePlanModal"); st.textContent = "";
         showToast("AI Game Plan generated!", "success");
       } catch (err) {
-        if (String(err?.message || "").includes("Please upgrade to use.")) {
-          closeModal("gamePlanModal");
-          requirePaidTier();
-          return;
-        }
+        if (String(err?.message || "").includes("Please upgrade to use.")) { closeModal("gamePlanModal"); requirePaidTier(); return; }
         st.textContent = err.message; showToast(err.message, "error");
       } finally { btn.disabled = false; }
     }
@@ -1235,34 +1136,18 @@ DEFENSE:\n${JSON.stringify(defSummary)}\nPLAYS:\n${JSON.stringify(playPayload)}`
         const extraParts = [];
         for (const f of pbFiles) { const b = await fileToBase64(f); extraParts.push({ inlineData: { mimeType: b.mimeType, data: b.data } }); }
         for (const f of abFiles) { const b = await fileToBase64(f); extraParts.push({ inlineData: { mimeType: b.mimeType, data: b.data } }); }
-        const prompt = `Analyze the uploaded Playbook/Armband and generate a 1-page sideline call sheet.
-- Opponent Base Defense: ${sheetData.opponentBaseFront} (${sheetData.opponentBaseCoverage}).
-- Section 2 first column MUST use numeric play numbers (#1, #2, #14...) — NEVER #A or #B.
-- Section 3: 5–8 play options per hash row.
-- Section 4: 5 scenarios (including Red Zone / 2-Min) with 4–6 play options each.
-- Section 5: 6 Chess Match Combo rows with MINIMUM 3 setup plays AND MINIMUM 3 counterpunch plays per row.
-- Coach Notes: ${coachNotes || "None"}`;
-
+        const prompt = `Analyze the uploaded Playbook/Armband and generate a 1-page sideline call sheet. Opponent Base Defense: ${sheetData.opponentBaseFront} (${sheetData.opponentBaseCoverage}). Coach Notes: ${coachNotes || "None"}`;
         const parsedAi = await callFirebaseAIJson(prompt, "cheatsheet_pdf_update", extraParts, (m) => setSt(m));
         if (canSaveToCloud && activeOrgId) await createCloudBackup("Auto-Backup Before AI Update");
         sheetData = convertAiJsonToSheetData(parsedAi); renderSheet(); scheduleAutoSave(); closeModal("aiModal"); box.className = "ai-status-box";
         showToast("Call sheet updated!", "success");
       } catch (err) {
-        if (String(err?.message || "").includes("Please upgrade to use.")) {
-          closeModal("aiModal");
-          requirePaidTier();
-          return;
-        }
+        if (String(err?.message || "").includes("Please upgrade to use.")) { closeModal("aiModal"); requirePaidTier(); return; }
         setSt(err.message, true, false);
       } finally { btn.disabled = false; }
     }
 
-    function openGamePlanModal() {
-      syncGamePlanInputsFromState();
-      updateAiQuotaBadge();
-      openModal("gamePlanModal");
-      if (!pmPlays.length) syncFromPlaymaker(true);
-    }
+    function openGamePlanModal() { syncGamePlanInputsFromState(); updateAiQuotaBadge(); openModal("gamePlanModal"); if (!pmPlays.length) syncFromPlaymaker(true); }
 
     function bindAllEvents() {
       document.getElementById("toggleEditBtn").addEventListener("click", () => { isEditMode = !isEditMode; document.body.classList.toggle("editing-active", isEditMode); document.getElementById("editHelperBar").classList.toggle("hidden", !isEditMode); const b = document.getElementById("toggleEditBtn"); b.textContent = isEditMode ? "✏️ Edit: ON" : "🔒 Edit: OFF"; b.className = isEditMode ? "btn btn-edit-on" : "btn btn-edit-off"; renderSheet(); });
