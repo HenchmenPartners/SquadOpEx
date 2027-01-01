@@ -331,9 +331,11 @@
     ];
 
     const urlParams = new URLSearchParams(window.location.search);
-    const activeOrgId = urlParams.get("orgId") || "platform_admin";
+    const queryOrgId = (urlParams.get("orgId") || "").trim();
     const forceBar = urlParams.get("admin") === "1" || urlParams.get("diag") === "1";
 
+    let activeOrgId = queryOrgId || null;
+    let orgSource = queryOrgId ? "query-param" : "unresolved";
     let liveArticles = [...DEFAULT_HELP_ARTICLES];
     let activeCategory = "all";
     let searchQuery = "";
@@ -406,6 +408,56 @@
       }).join("");
     }
 
+    async function resolveOrgId(user, isAdmin) {
+      if (queryOrgId) {
+        orgSource = "query-param";
+        return queryOrgId;
+      }
+      if (!user || !fbDb) {
+        orgSource = "unresolved";
+        return null;
+      }
+
+      try {
+        if (sdkMode === "modular-12") {
+          const userSnap = await modularFns.getDoc(modularFns.doc(fbDb, "users", user.uid));
+          const defaultOrgId = userSnap.exists() ? String(userSnap.data()?.defaultOrgId || "").trim() : "";
+          if (defaultOrgId) {
+            orgSource = "users.defaultOrgId";
+            return defaultOrgId;
+          }
+          if (isAdmin) {
+            const orgsSnap = await modularFns.getDocs(modularFns.query(modularFns.collection(fbDb, "organizations"), modularFns.limit(1)));
+            const firstOrg = orgsSnap.docs[0];
+            if (firstOrg) {
+              orgSource = "organizations[0]-admin-fallback";
+              return firstOrg.id;
+            }
+          }
+        } else {
+          const userSnap = await fbDb.collection("users").doc(user.uid).get();
+          const defaultOrgId = userSnap.exists ? String(userSnap.data()?.defaultOrgId || "").trim() : "";
+          if (defaultOrgId) {
+            orgSource = "users.defaultOrgId";
+            return defaultOrgId;
+          }
+          if (isAdmin) {
+            const orgsSnap = await fbDb.collection("organizations").limit(1).get();
+            const firstOrg = orgsSnap.docs[0];
+            if (firstOrg) {
+              orgSource = "organizations[0]-admin-fallback";
+              return firstOrg.id;
+            }
+          }
+        }
+      } catch (e) {
+        console.warn("Could not resolve orgId from Firestore:", e?.message || e);
+      }
+
+      orgSource = "unresolved";
+      return null;
+    }
+
     async function buildAuthDiagnostics(err = null) {
       const user = fbAuth?.currentUser || null;
       let tokenMeta = { present: false };
@@ -441,6 +493,7 @@
         projectId: SQUADOPEX_CONFIG.projectId,
         region: FUNCTIONS_REGION,
         orgId: activeOrgId,
+        orgSource,
         sdkMode,
         aiClientSource,
         authReady,
@@ -517,6 +570,8 @@
           authReady = true;
           if (!user) {
             isPlatformAdmin = false;
+            activeOrgId = queryOrgId || null;
+            orgSource = queryOrgId ? "query-param" : "unresolved";
             setAdminBarVisible(false);
             status.textContent = "Sign in on SquadOpEx to use admin Help auto-scan.";
             await buildAuthDiagnostics(null);
@@ -528,14 +583,16 @@
             hasAdminClaim = tok?.claims?.admin === true;
           } catch {}
           isPlatformAdmin = Boolean(hasAdminClaim || ((user.email || "").toLowerCase() === ADMIN_EMAIL && user.emailVerified));
+          activeOrgId = await resolveOrgId(user, isPlatformAdmin);
           setAdminBarVisible(isPlatformAdmin);
           status.textContent = isPlatformAdmin
-            ? "Auto-Scan ready — reads all live app files and updates Help Center for everyone."
+            ? (activeOrgId
+                ? `Auto-Scan ready (org: ${activeOrgId}) — updates Help Center for everyone.`
+                : "Admin signed in, but no organization doc was found in Firestore.")
             : "Signed in (non-admin).";
           await buildAuthDiagnostics(null);
         });
       } catch (modErr) {
-        // Fallback to compat 11.0.2 if ESM modular load is blocked/failing
         try {
           await loadScriptOnce("https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js");
           await loadScriptOnce("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth-compat.js");
@@ -558,6 +615,8 @@
             authReady = true;
             if (!user) {
               isPlatformAdmin = false;
+              activeOrgId = queryOrgId || null;
+              orgSource = queryOrgId ? "query-param" : "unresolved";
               setAdminBarVisible(false);
               status.textContent = "Compat fallback active — sign in to run admin scan.";
               await buildAuthDiagnostics(null);
@@ -569,8 +628,11 @@
               hasAdminClaim = tok?.claims?.admin === true;
             } catch {}
             isPlatformAdmin = Boolean(hasAdminClaim || ((user.email || "").toLowerCase() === ADMIN_EMAIL && user.emailVerified));
+            activeOrgId = await resolveOrgId(user, isPlatformAdmin);
             setAdminBarVisible(isPlatformAdmin);
-            status.textContent = "Compat fallback active — Auto-Scan ready.";
+            status.textContent = activeOrgId
+              ? `Compat fallback active (org: ${activeOrgId}) — Auto-Scan ready.`
+              : "Compat fallback active — no organization doc found.";
             await buildAuthDiagnostics(null);
           });
         } catch (fbErr) {
@@ -656,6 +718,18 @@
         return;
       }
 
+      const user = fbAuth.currentUser;
+      if (!activeOrgId) {
+        activeOrgId = await resolveOrgId(user, isPlatformAdmin);
+      }
+      if (!activeOrgId) {
+        const err = new Error("No valid organization ID found in URL, users/{uid}.defaultOrgId, or organizations.");
+        status.textContent = "Update failed: Organization not resolved.";
+        document.getElementById("adminDiagPanel").classList.remove("hidden");
+        await buildAuthDiagnostics(err);
+        return;
+      }
+
       btn.disabled = true;
       try {
         status.textContent = "1/3 Scanning all live SquadOpEx HTML files...";
@@ -718,7 +792,7 @@ Return ONLY valid JSON with this exact schema:
         }
 
         status.textContent = "3/3 Publishing updated Help Center to all users...";
-        const userEmail = fbAuth.currentUser.email || ADMIN_EMAIL;
+        const userEmail = user.email || ADMIN_EMAIL;
         if (sdkMode === "modular-12") {
           await modularFns.setDoc(modularFns.doc(fbDb, "platform_config", "help_articles"), {
             articles: parsed.articles,
