@@ -123,6 +123,8 @@
     .modal-body { padding: 14px 16px; overflow-y: auto; font-size: 13px; line-height: 1.45; color: #1e293b; display: flex; flex-direction: column; gap: 12px; }
     .modal-footer { padding: 10px 16px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 
+    .diag-box { text-align: left; background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; margin-top: 10px; border: 1px solid #334155; }
+
     .gp-section { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
     .gp-section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--navy); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
 
@@ -222,7 +224,7 @@
   <div id="gamePlanModal" class="modal-backdrop">
     <div class="modal modal-wide">
       <div class="modal-header">
-        <h2>🏈 Game-Day Plan — Opponent Defense &amp; Playmaker Plays <span id="gpAiQuotaBadge" class="quota-badge">Please upgrade to use.</span></h2>
+        <h2>🏈 Game-Day Plan — Opponent Defense &amp; Playmaker Plays <span id="gpAiQuotaBadge" class="quota-badge">Connecting...</span></h2>
         <button type="button" class="modal-close" data-close-modal="gamePlanModal">&times;</button>
       </div>
       <div class="modal-body">
@@ -344,7 +346,7 @@
   <div id="aiModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-header">
-        <h2>✨ Update Call Sheet from Playbook PDF / Images <span id="aiQuotaBadge" class="quota-badge">Please upgrade to use.</span></h2>
+        <h2>✨ Update Call Sheet from Playbook PDF / Images <span id="aiQuotaBadge" class="quota-badge">Connecting...</span></h2>
         <button type="button" class="modal-close" data-close-modal="aiModal">&times;</button>
       </div>
       <div class="modal-body">
@@ -389,18 +391,20 @@
     </div>
   </div>
 
-  <!-- MODAL 4: FREE TIER UPGRADE GATE -->
+  <!-- MODAL 4: FREE TIER UPGRADE GATE + MOBILE DIAGNOSTICS -->
   <div id="upgradeTierModal" class="modal-backdrop" style="z-index: 3000;">
-    <div class="modal" style="max-width:430px; border: 2px solid #f59e0b;">
+    <div class="modal" style="max-width:460px; border: 2px solid #f59e0b;">
       <div class="modal-header" style="background:#0f172a;">
         <h2>👑 Upgrade Required</h2>
         <button type="button" class="modal-close" data-close-modal="upgradeTierModal">&times;</button>
       </div>
-      <div class="modal-body" style="text-align:center; padding: 20px 18px;">
+      <div class="modal-body" style="text-align:center; padding: 18px;">
         <p id="upgradeTierMsg" style="font-size:13px; color:#334155; line-height:1.5;">Please upgrade to use.</p>
+        <div id="upgradeDiagBox" class="diag-box">Checking diagnostics...</div>
       </div>
       <div class="modal-footer" style="justify-content:center;">
-        <button type="button" class="btn btn-subtle" style="color:#334155; background:#e2e8f0;" data-close-modal="upgradeTierModal">Keep Browsing</button>
+        <button id="retryAuthDiagBtn" type="button" class="btn btn-backup">↻ Recheck Auth/Org</button>
+        <button id="copyDiagBtn" type="button" class="btn btn-subtle" style="color:#334155; background:#e2e8f0;">Copy Diag</button>
         <a href="../index.html#pricing-modal" target="_top" class="btn" style="background:#f59e0b; color:#0f172a; text-decoration:none; font-weight:800;">Upgrade Plan →</a>
       </div>
     </div>
@@ -440,7 +444,7 @@
         const mod = await import("./ai-client.js");
         aiClientFn = mod.callSquadOpExAI || null;
       } catch (e) {
-        console.warn("ai-client.js unavailable:", e);
+        recordDiagError("ai-client import", e);
         aiClientFn = null;
       }
       return aiClientFn;
@@ -487,23 +491,68 @@
     }
 
     const app = getApps().length ? getApps()[0] : initializeApp(SQUADOPEX_CONFIG);
-    try {
-      initializeAppCheck(app, {
-        provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_ENTERPRISE_SITE_KEY),
-        isTokenAutoRefreshEnabled: true
-      });
-    } catch (e) {
-      console.warn("App Check skipped:", e);
-    }
     const fbAuth = getAuth(app);
     let fbDb;
     try { fbDb = initializeFirestore(app, { experimentalAutoDetectLongPolling: true }); }
     catch (e) { fbDb = getFirestore(app); }
 
+    const diagState = {
+      phase: "connecting",
+      uid: "none",
+      email: "none",
+      verified: false,
+      adminClaim: false,
+      orgId: "none",
+      teamId: "none",
+      orgRead: "pending",
+      tier: "unknown",
+      status: "unknown",
+      expired: false,
+      appCheck: "skipped",
+      lastError: "none"
+    };
+
+    function formatDiagText() {
+      return [
+        `phase: ${diagState.phase}`,
+        `uid: ${diagState.uid} | email: ${diagState.email}`,
+        `verified: ${diagState.verified} | adminClaim: ${diagState.adminClaim}`,
+        `orgId: ${diagState.orgId} | teamId: ${diagState.teamId}`,
+        `orgRead: ${diagState.orgRead} | tier: ${diagState.tier} | status: ${diagState.status} | expired: ${diagState.expired}`,
+        `appCheck: ${diagState.appCheck}`,
+        `lastError: ${diagState.lastError}`
+      ].join("\n");
+    }
+
+    function renderDiagBox() {
+      const box = document.getElementById("upgradeDiagBox");
+      if (box) box.textContent = formatDiagText();
+    }
+
+    function recordDiagError(whereLabel, err) {
+      const msg = err?.code || err?.message || String(err || "unknown");
+      diagState.lastError = `${whereLabel}: ${msg}`;
+      renderDiagBox();
+    }
+
+    try {
+      initializeAppCheck(app, {
+        provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_ENTERPRISE_SITE_KEY),
+        isTokenAutoRefreshEnabled: true
+      });
+      diagState.appCheck = "initialized";
+    } catch (e) {
+      diagState.appCheck = "error";
+      recordDiagError("appCheck", e);
+    }
+
     const urlParams = new URLSearchParams(window.location.search);
     let activeOrgId = urlParams.get("orgId") || null;
     let activeTeamId = urlParams.get("teamId") || null;
     let resolvedTeamName = urlParams.get("teamName") || urlParams.get("orgName") || "";
+    diagState.orgId = activeOrgId || "none";
+    diagState.teamId = activeTeamId || "none";
+
     const getScopeKey = () => `${activeOrgId || "local"}_${activeTeamId || "org"}`;
     const getLocalSheetKey = () => `squadopex_${APP_KEY}_data_${getScopeKey()}`;
 
@@ -579,7 +628,7 @@
     let sheetData = loadLocalSheet(), isEditMode = true, autoSaveTimer = null, toastTimer = null;
     let pmPlays = [], pmArmbandMap = {}, pmSelectedIds = new Set(sheetData.selectedPlayIds || []);
     let currentUser = null, canSaveToCloud = false, isOwnerOrAdmin = false, isAdminUser = false, activeTier = "free";
-    let hasLoadedInitialCloud = false, unsubLive = null, unsubBackups = null, unsubOrg = null, cloudBackups = [];
+    let hasLoadedInitialCloud = false, isAuthResolved = false, unsubLive = null, unsubBackups = null, unsubOrg = null, cloudBackups = [];
     const clientSessionId = "cs_" + Math.random().toString(36).slice(2);
 
     const showToast = (msg, type = "success") => { const t = document.getElementById("toast"); if (!t) return; t.textContent = msg; t.className = `toast show ${type}`; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = "toast"; }, 3600); };
@@ -603,25 +652,27 @@
       canSaveToCloud = isAdminUser || activePaid;
       isOwnerOrAdmin = isAdminUser || Boolean(user && orgData?.ownerUid === user.uid);
 
-      console.log("[CheatSheet Tier Check]", {
-        uid: user?.uid || null,
-        email: user?.email || null,
-        emailVerified: user?.emailVerified || false,
-        hasAdminClaim,
-        activeOrgId,
-        rawTier,
-        status,
-        notExpired,
-        activeTier,
-        isAdminUser,
-        canSaveToCloud
-      });
+      diagState.uid = user?.uid || "none";
+      diagState.email = user?.email || "none";
+      diagState.verified = Boolean(user?.emailVerified);
+      diagState.adminClaim = Boolean(hasAdminClaim);
+      diagState.orgId = activeOrgId || "none";
+      diagState.teamId = activeTeamId || "none";
+      diagState.tier = rawTier;
+      diagState.status = status;
+      diagState.expired = !notExpired;
+      renderDiagBox();
     }
 
     function requirePaidTier() {
       if (isAdminUser || canSaveToCloud) return true;
       const msg = document.getElementById("upgradeTierMsg");
-      if (msg) msg.textContent = "Please upgrade to use.";
+      if (msg) {
+        msg.textContent = isAuthResolved
+          ? "Please upgrade to use. Diagnostics below show why paid/admin access was not detected:"
+          : "Still connecting to account/org state. Diagnostics below:";
+      }
+      renderDiagBox();
       openModal("upgradeTierModal");
       return false;
     }
@@ -633,7 +684,7 @@
     }
 
     function updateAiQuotaBadge(used = null, remaining = null) {
-      let label = "Please upgrade to use.";
+      let label = !isAuthResolved ? "Connecting..." : "Please upgrade to use.";
       if (isAdminUser) label = "Admin • Unlimited";
       else if (canSaveToCloud) {
         if (typeof remaining === "number") label = `${Math.max(0, remaining)}/${DAILY_AI_LIMIT} left today`;
@@ -691,7 +742,7 @@
               break;
             }
           }
-        } catch (err) { cloudErrMsg = err?.message || String(err); }
+        } catch (err) { cloudErrMsg = err?.message || String(err); recordDiagError("playmaker sync", err); }
       }
       if (!result) result = loadPlaymakerFromLocalStorage();
       if (result && result.plays.length) {
@@ -724,20 +775,28 @@
           if (d.defaultOrgId) return d.defaultOrgId;
           if (Array.isArray(d.orgIds) && d.orgIds[0]) return d.orgIds[0];
         }
-      } catch (e) {}
+      } catch (e) { recordDiagError("users doc", e); }
       try {
         const qs = await getDocs(query(collection(fbDb, "organizations"), where("ownerUid", "==", user.uid), limit(1)));
         if (!qs.empty) return qs.docs[0].id;
-      } catch (e) {}
+      } catch (e) { recordDiagError("orgs query", e); }
       return null;
     }
 
     function applyAccessUI(orgData = {}) {
       applyFreeTierLocks(); updateAiQuotaBadge();
       if (!resolvedTeamName && (orgData?.name || orgData?.orgName)) setTeamBadge(orgData.name || orgData.orgName);
-      if (isAdminUser) setCloudStatus("connected", "Admin • Unlimited");
-      else if (canSaveToCloud) setCloudStatus("connected", activeTier === "organization" ? "Org Synced" : "Team Synced");
-      else setCloudStatus("", "Please upgrade to use.");
+      if (!isAuthResolved) {
+        setCloudStatus("", "Connecting...");
+      } else if (isAdminUser) {
+        setCloudStatus("connected", "Admin • Unlimited");
+      } else if (canSaveToCloud) {
+        setCloudStatus("connected", activeTier === "organization" ? "Org Synced" : "Team Synced");
+      } else if (diagState.orgRead === "error") {
+        setCloudStatus("error", "Connecting (org error)");
+      } else {
+        setCloudStatus("", "Connecting (free/signed out)");
+      }
     }
 
     async function readAdminClaim(user) {
@@ -745,38 +804,62 @@
         const tokenResult = await getIdTokenResult(user, true);
         return tokenResult?.claims?.admin === true;
       } catch (e) {
-        try { return (await getIdTokenResult(user, false))?.claims?.admin === true; } catch (_) { return false; }
+        try { return (await getIdTokenResult(user, false))?.claims?.admin === true; } catch (e2) { recordDiagError("token", e2); return false; }
       }
     }
 
     function initSquadOpExFirebase() {
+      diagState.phase = "waiting_auth";
+      renderDiagBox();
       onAuthStateChanged(fbAuth, async (user) => {
         currentUser = user;
         hasLoadedInitialCloud = false;
+        isAuthResolved = false;
         [unsubLive, unsubBackups, unsubOrg].forEach((u) => { if (u) u(); });
         unsubLive = unsubBackups = unsubOrg = null;
 
         if (!user) {
-          computeAccessState(null, null, false); applyAccessUI();
-          await syncFromPlaymaker(true); renderBackupsList(); return;
+          diagState.phase = "signed_out";
+          diagState.orgRead = "skipped";
+          isAuthResolved = true;
+          computeAccessState(null, null, false);
+          applyAccessUI();
+          await syncFromPlaymaker(true);
+          renderBackupsList();
+          return;
         }
 
+        diagState.phase = "resolving_org";
+        renderDiagBox();
         const initialAdminClaim = await readAdminClaim(user);
         activeOrgId = await resolveOrgIdForUser(user);
         if (!activeOrgId) {
-          computeAccessState(user, null, initialAdminClaim); applyAccessUI();
-          await syncFromPlaymaker(true); renderBackupsList(); return;
+          diagState.phase = "no_org";
+          diagState.orgRead = "missing_org_id";
+          isAuthResolved = true;
+          computeAccessState(user, null, initialAdminClaim);
+          applyAccessUI();
+          await syncFromPlaymaker(true);
+          renderBackupsList();
+          return;
         }
 
         const orgRef = doc(fbDb, "organizations", activeOrgId);
         try {
           const orgSnap = await getDoc(orgRef);
+          diagState.orgRead = orgSnap.exists() ? "ok" : "not_found";
           const orgData = orgSnap.exists() ? (orgSnap.data() || {}) : {};
-          computeAccessState(user, orgData, initialAdminClaim); applyAccessUI(orgData);
+          diagState.phase = "ready";
+          isAuthResolved = true;
+          computeAccessState(user, orgData, initialAdminClaim);
+          applyAccessUI(orgData);
         } catch (e) {
-          console.warn("Org getDoc failed:", e?.code || e?.message || e);
-          computeAccessState(user, null, initialAdminClaim); applyAccessUI();
-          if (!isAdminUser) setCloudStatus("error", "Org read blocked");
+          diagState.orgRead = "error";
+          diagState.phase = "org_read_error";
+          isAuthResolved = true;
+          recordDiagError("org getDoc", e);
+          computeAccessState(user, null, initialAdminClaim);
+          applyAccessUI();
         }
 
         unsubOrg = onSnapshot(
@@ -784,12 +867,17 @@
           async (orgSnap) => {
             if (!currentUser) return;
             const freshAdminClaim = await readAdminClaim(currentUser);
+            diagState.orgRead = orgSnap.exists() ? "ok" : "not_found";
             const orgData = orgSnap.exists() ? (orgSnap.data() || {}) : {};
-            computeAccessState(currentUser, orgData, freshAdminClaim); applyAccessUI(orgData);
+            diagState.phase = "ready";
+            isAuthResolved = true;
+            computeAccessState(currentUser, orgData, freshAdminClaim);
+            applyAccessUI(orgData);
           },
           (err) => {
-            console.warn("Org onSnapshot error:", err?.code || err?.message || err);
-            if (!isAdminUser) setCloudStatus("error", "Please upgrade to use.");
+            diagState.orgRead = "error";
+            recordDiagError("org onSnapshot", err);
+            applyAccessUI();
           }
         );
 
@@ -806,7 +894,7 @@
                 renderSheet();
               }
             }
-          } catch (e) {}
+          } catch (e) { recordDiagError("sheet getDoc", e); }
           hasLoadedInitialCloud = true;
 
           unsubLive = onSnapshot(primaryRef, (snap) => {
@@ -841,7 +929,7 @@
     }
 
     function scheduleAutoSave() {
-      if (!canSaveToCloud || !currentUser || !activeOrgId) { setCloudStatus("", isAdminUser ? "Admin • Local" : "Please upgrade to use."); return; }
+      if (!canSaveToCloud || !currentUser || !activeOrgId) { setCloudStatus("", isAdminUser ? "Admin • Local" : "Connecting (free/signed out)"); return; }
       if (!hasLoadedInitialCloud) return;
       saveLocalSheet(); setCloudStatus("saving", "Saving...");
       clearTimeout(autoSaveTimer); autoSaveTimer = setTimeout(() => saveLiveSheetToCloud(), 600);
@@ -852,21 +940,21 @@
       if (!canSaveToCloud || !currentUser || !ref || !hasLoadedInitialCloud) return;
       try {
         const now = Date.now();
-        await setDoc(ref, { data: { version: "2.8", sheetJson: JSON.stringify(sheetData), updatedAtMs: now, updatedBy: currentUser.email || currentUser.uid }, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: serverTimestamp() }, { merge: true });
+        await setDoc(ref, { data: { version: "2.9", sheetJson: JSON.stringify(sheetData), updatedAtMs: now, updatedBy: currentUser.email || currentUser.uid }, updatedBy: currentUser.uid, updatedBySession: clientSessionId, updatedAt: serverTimestamp() }, { merge: true });
         setCloudStatus("connected", (isAdminUser ? "Admin" : "Team") + " Synced (" + formatTime(now) + ")");
-      } catch (err) { setCloudStatus("error", "Save Failed"); }
+      } catch (err) { recordDiagError("saveLiveSheet", err); setCloudStatus("error", "Save Failed"); }
     }
 
     async function createCloudBackup(customLabel = "", skipLiveSync = false) {
       if (!requirePaidTier()) return;
       const col = getScopedBackupsColRef();
-      if (!currentUser || !col) { showToast("Please upgrade to use.", "warn"); return; }
+      if (!currentUser || !col) { showToast("Missing org/auth for backup.", "warn"); return; }
       try {
         const label = customLabel.trim() || `${sheetData.opponentName || "Sideline"} Snapshot`;
         await addDoc(col, { appKey: APP_KEY, label, createdAtMs: Date.now(), createdByUid: currentUser.uid, sheetJson: JSON.stringify(sheetData) });
         if (!skipLiveSync) await saveLiveSheetToCloud();
         showToast(`Saved cloud backup: "${label}"`, "success");
-      } catch (err) { showToast("Cloud backup failed: " + err.message, "error"); }
+      } catch (err) { recordDiagError("backup", err); showToast("Cloud backup failed: " + err.message, "error"); }
     }
 
     async function deleteCloudBackup(id) {
@@ -876,7 +964,7 @@
 
     function renderBackupsList() {
       const box = document.getElementById("backupListContainer"); if (!box) return;
-      if (!canSaveToCloud) { box.innerHTML = `<div style="color:#64748b; font-size:12px; padding:8px;">Please upgrade to use.</div>`; return; }
+      if (!canSaveToCloud) { box.innerHTML = `<div style="color:#64748b; font-size:12px; padding:8px;">Open AI/Backup upgrade modal to inspect auth/org diagnostics.</div>`; return; }
       if (!cloudBackups.length) { box.innerHTML = `<div style="color:#64748b; font-size:12px; padding:8px;">No cloud snapshots yet.</div>`; return; }
       box.innerHTML = cloudBackups.map((b) => `<div class="backup-item"><div class="backup-meta"><strong>${escapeHtml(b.label)}</strong><span>${formatTime(b.createdAtMs)}</span></div><div style="display:flex; gap:6px;"><button type="button" class="btn btn-backup" style="padding:4px 8px; font-size:11px;" data-restore-backup="${escapeHtml(b.id)}">Restore</button>${isOwnerOrAdmin ? `<button type="button" class="btn btn-danger" style="padding:4px 8px; font-size:11px;" data-delete-backup="${escapeHtml(b.id)}">&times;</button>` : ""}</div></div>`).join("");
     }
@@ -1072,6 +1160,7 @@ STRICT OUTPUT RULES:
         showToast("AI Game Plan generated!", "success");
       } catch (err) {
         if (String(err?.message || "").includes("Please upgrade to use.")) { closeModal("gamePlanModal"); requirePaidTier(); return; }
+        recordDiagError("gameplan AI", err);
         if (st) st.textContent = err.message; showToast(err.message, "error");
       } finally { btn.disabled = false; }
     }
@@ -1093,8 +1182,46 @@ STRICT OUTPUT RULES:
         showToast("Call sheet updated!", "success");
       } catch (err) {
         if (String(err?.message || "").includes("Please upgrade to use.")) { closeModal("aiModal"); requirePaidTier(); return; }
+        recordDiagError("AI updater", err);
         setSt(err.message, true, false);
       } finally { btn.disabled = false; }
+    }
+
+    async function recheckAuthAndOrg() {
+      diagState.phase = "rechecking";
+      renderDiagBox();
+      const user = fbAuth.currentUser;
+      if (!user) {
+        diagState.phase = "signed_out";
+        isAuthResolved = true;
+        computeAccessState(null, null, false);
+        applyAccessUI();
+        return;
+      }
+      const claim = await readAdminClaim(user);
+      activeOrgId = await resolveOrgIdForUser(user);
+      if (!activeOrgId) {
+        diagState.phase = "no_org";
+        isAuthResolved = true;
+        computeAccessState(user, null, claim);
+        applyAccessUI();
+        return;
+      }
+      try {
+        const snap = await getDoc(doc(fbDb, "organizations", activeOrgId));
+        diagState.orgRead = snap.exists() ? "ok" : "not_found";
+        diagState.phase = "ready";
+        isAuthResolved = true;
+        computeAccessState(user, snap.exists() ? (snap.data() || {}) : {}, claim);
+        applyAccessUI(snap.exists() ? (snap.data() || {}) : {});
+      } catch (e) {
+        diagState.orgRead = "error";
+        diagState.phase = "org_read_error";
+        isAuthResolved = true;
+        recordDiagError("recheck", e);
+        computeAccessState(user, null, claim);
+        applyAccessUI();
+      }
     }
 
     function openGamePlanModal() { syncGamePlanInputsFromState(); updateAiQuotaBadge(); openModal("gamePlanModal"); if (!pmPlays.length) syncFromPlaymaker(true); }
@@ -1106,6 +1233,12 @@ STRICT OUTPUT RULES:
       document.getElementById("openBackupBtn")?.addEventListener("click", () => { if (!requirePaidTier()) return; renderBackupsList(); openModal("backupModal"); });
       document.getElementById("openResetBtn")?.addEventListener("click", () => openModal("resetModal"));
       document.getElementById("printBtn")?.addEventListener("click", () => { if (document.activeElement) document.activeElement.blur(); window.print(); });
+      document.getElementById("retryAuthDiagBtn")?.addEventListener("click", async () => { await recheckAuthAndOrg(); if (isAdminUser || canSaveToCloud) { closeModal("upgradeTierModal"); showToast("Access verified!", "success"); } });
+      document.getElementById("copyDiagBtn")?.addEventListener("click", async () => {
+        const txt = formatDiagText();
+        try { await navigator.clipboard.writeText(txt); showToast("Diagnostics copied!", "success"); }
+        catch (e) { showToast("Long-press box to copy.", "warn"); }
+      });
       document.getElementById("pmRefreshBtn")?.addEventListener("click", () => syncFromPlaymaker(false));
       document.getElementById("pmJsonFileLabel")?.addEventListener("click", (e) => { if (!requirePaidTier()) e.preventDefault(); });
       document.getElementById("pmJsonFileInput")?.addEventListener("change", (e) => {
@@ -1159,6 +1292,7 @@ STRICT OUTPUT RULES:
     try { bindAllEvents(); } catch (e) { console.error("bindAllEvents failed:", e); }
     applyFreeTierLocks();
     updateAiQuotaBadge();
+    renderDiagBox();
     initSquadOpExFirebase();
   </script>
 </body>
