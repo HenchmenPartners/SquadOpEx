@@ -269,7 +269,7 @@
 
           <div class="grid-2">
             <input id="defCustomFrontInput" type="text" class="form-input" placeholder="Custom front name (optional, e.g., 5-2 Bear)" />
-            <input id="defScoutingNotesInput" type="text" class="form-input" placeholder="Key defensive tendencies (e.g., DEs crash, Mike flies w/ motion)" />
+            <input id="defScoutingNotesInput" type="text" class="form-input" placeholder="Key defensive tendencies (e.g., DE crashes, Mike flies w/ motion)" />
           </div>
 
           <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
@@ -450,10 +450,14 @@
     }
 
     const app = getApps().length ? getApps()[0] : initializeApp(SQUADOPEX_CONFIG);
-    initializeAppCheck(app, {
-      provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_ENTERPRISE_SITE_KEY),
-      isTokenAutoRefreshEnabled: true
-    });
+    try {
+      initializeAppCheck(app, {
+        provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_ENTERPRISE_SITE_KEY),
+        isTokenAutoRefreshEnabled: true
+      });
+    } catch (e) {
+      console.warn("App Check skipped:", e);
+    }
     const fbAuth = getAuth(app);
     let fbDb;
     try { fbDb = initializeFirestore(app, { experimentalAutoDetectLongPolling: true }); }
@@ -681,6 +685,8 @@
             if (!snap.exists()) return;
             const wrap = snap.data() || {};
             if (wrap.updatedBySession === clientSessionId) return;
+            const active = document.activeElement;
+            if (active && active.closest("#callSheet") && active.isContentEditable) return;
             const d = wrap.data || wrap;
             if (d.sheetJson) { try { sheetData = { ...cloneData(DEFAULT_DATA), ...JSON.parse(d.sheetJson) }; saveLocalSheet(); if (Array.isArray(sheetData.selectedPlayIds)) pmSelectedIds = new Set(sheetData.selectedPlayIds); renderSheet(); setCloudStatus("connected", "Synced (" + formatTime(d.updatedAtMs) + ")"); } catch (e) {} }
           });
