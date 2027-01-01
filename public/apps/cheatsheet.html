@@ -560,6 +560,33 @@
     const closeModal = (id) => document.getElementById(id)?.classList.remove("open");
     const formatTime = (ms) => ms ? new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Just now";
 
+    function extractTierFromOrg(orgData) {
+      const candidates = [
+        orgData?.tier,
+        orgData?.plan,
+        orgData?.tierKey,
+        orgData?.subscription?.tier,
+        orgData?.subscription?.plan
+      ];
+      for (const raw of candidates) {
+        if (!raw) continue;
+        const v = String(raw).trim().toLowerCase().replace(/[\s-]+/g, "_");
+        if (v === "org" || v === "organization" || v === "enterprise") return "organization";
+        if (v === "single_team" || v === "team" || v === "pro") return "single_team";
+        if (v === "free" || v === "starter") return "free";
+      }
+      return "free";
+    }
+
+    function isOrgNotExpired(orgData) {
+      const exp = orgData?.expiresAt ?? orgData?.subscription?.expiresAt;
+      if (!exp) return true;
+      if (typeof exp.toMillis === "function") return exp.toMillis() > Date.now();
+      if (typeof exp.seconds === "number") return exp.seconds * 1000 > Date.now();
+      const parsed = Date.parse(exp);
+      return Number.isNaN(parsed) ? true : parsed > Date.now();
+    }
+
     function computeAccessState(user, orgData, hasAdminClaim) {
       const email = (user?.email || "").toLowerCase();
       isAdminUser = Boolean(user && (hasAdminClaim || email === ADMIN_EMAIL));
@@ -779,15 +806,24 @@
           computeAccessState(user, orgData, hasAdminClaim);
           applyAccessUI(orgData);
         } catch (e) {
+          console.warn("Org getDoc failed:", e?.code || e?.message || e);
           computeAccessState(user, null, hasAdminClaim);
           applyAccessUI();
+          if (!isAdminUser) setCloudStatus("error", "Org read blocked");
         }
 
-        unsubOrg = onSnapshot(orgRef, (orgSnap) => {
-          const orgData = orgSnap.exists() ? (orgSnap.data() || {}) : {};
-          computeAccessState(currentUser, orgData, hasAdminClaim);
-          applyAccessUI(orgData);
-        });
+        unsubOrg = onSnapshot(
+          orgRef,
+          (orgSnap) => {
+            const orgData = orgSnap.exists() ? (orgSnap.data() || {}) : {};
+            computeAccessState(currentUser, orgData, hasAdminClaim);
+            applyAccessUI(orgData);
+          },
+          (err) => {
+            console.warn("Org onSnapshot error:", err?.code || err?.message || err);
+            if (!isAdminUser) setCloudStatus("error", "Please upgrade to use.");
+          }
+        );
 
         const primaryRef = getScopedAppDocRef(APP_KEY);
         if (primaryRef) {
@@ -805,40 +841,48 @@
           } catch (e) {}
           hasLoadedInitialCloud = true;
 
-          unsubLive = onSnapshot(primaryRef, (snap) => {
-            if (!snap.exists()) return;
-            const wrap = snap.data() || {};
-            if (wrap.updatedBySession === clientSessionId) return;
-            const active = document.activeElement;
-            if (active && active.closest("#callSheet") && active.isContentEditable) return;
-            const d = wrap.data || wrap;
-            if (d.sheetJson) {
-              try {
-                sheetData = { ...cloneData(DEFAULT_DATA), ...JSON.parse(d.sheetJson) };
-                saveLocalSheet();
-                if (Array.isArray(sheetData.selectedPlayIds)) pmSelectedIds = new Set(sheetData.selectedPlayIds);
-                renderSheet();
-              } catch (e) {}
-            }
-          });
+          unsubLive = onSnapshot(
+            primaryRef,
+            (snap) => {
+              if (!snap.exists()) return;
+              const wrap = snap.data() || {};
+              if (wrap.updatedBySession === clientSessionId) return;
+              const active = document.activeElement;
+              if (active && active.closest("#callSheet") && active.isContentEditable) return;
+              const d = wrap.data || wrap;
+              if (d.sheetJson) {
+                try {
+                  sheetData = { ...cloneData(DEFAULT_DATA), ...JSON.parse(d.sheetJson) };
+                  saveLocalSheet();
+                  if (Array.isArray(sheetData.selectedPlayIds)) pmSelectedIds = new Set(sheetData.selectedPlayIds);
+                  renderSheet();
+                } catch (e) {}
+              }
+            },
+            (err) => console.warn("Live sheet listener error:", err?.code || err?.message || err)
+          );
         } else {
           hasLoadedInitialCloud = true;
         }
 
         const backupsCol = getScopedBackupsColRef();
         if (canSaveToCloud && backupsCol) {
-          unsubBackups = onSnapshot(backupsCol, (snap) => {
-            const list = [];
-            snap.forEach((docSnap) => {
-              const d = docSnap.data() || {};
-              if (d.appKey === APP_KEY && d.sheetJson) {
-                list.push({ id: docSnap.id, label: d.label || "Call Sheet Snapshot", createdAtMs: d.createdAtMs || 0, sheetJson: d.sheetJson });
-              }
-            });
-            list.sort((a, b) => b.createdAtMs - a.createdAtMs);
-            cloudBackups = list;
-            renderBackupsList();
-          });
+          unsubBackups = onSnapshot(
+            backupsCol,
+            (snap) => {
+              const list = [];
+              snap.forEach((docSnap) => {
+                const d = docSnap.data() || {};
+                if (d.appKey === APP_KEY && d.sheetJson) {
+                  list.push({ id: docSnap.id, label: d.label || "Call Sheet Snapshot", createdAtMs: d.createdAtMs || 0, sheetJson: d.sheetJson });
+                }
+              });
+              list.sort((a, b) => b.createdAtMs - a.createdAtMs);
+              cloudBackups = list;
+              renderBackupsList();
+            },
+            (err) => console.warn("Backups listener error:", err?.code || err?.message || err)
+          );
         } else {
           renderBackupsList();
         }
