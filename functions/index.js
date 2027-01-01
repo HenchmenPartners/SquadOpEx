@@ -1,194 +1,55 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 const admin = require("firebase-admin");
-const { GoogleGenAI } = require("@google/genai");
 
-const geminiApiKey = defineSecret("GEMINI_API_KEY");
+const resendApiKey = defineSecret("RESEND_API_KEY");
 
-if (!admin.apps.length) {
-  admin.initializeApp();
-}
-
-const db = admin.firestore();
-const DAILY_AI_LIMIT = 5;
-const PAID_TIERS = new Set(["single_team", "organization"]);
-const ALLOWED_MODELS = new Set([
-  "gemini-3.5-flash-lite",
-  "gemini-3.8-flash",
-  "gemini-2.5-flash"
-]);
-
-function utcDayKey(date = new Date()) {
-  return date.toISOString().slice(0, 10);
-}
-
-function normalizeTier(raw) {
-  const v = String(raw || "free").trim().toLowerCase();
-  if (v === "org" || v === "organization") return "organization";
-  if (v === "single_team" || v === "single-team" || v === "team") return "single_team";
-  return "free";
-}
-
-function isOrgNotExpired(orgData) {
-  const exp = orgData?.expiresAt;
-  if (!exp) return true;
-  if (typeof exp.toMillis === "function") return exp.toMillis() > Date.now();
-  if (typeof exp.seconds === "number") return exp.seconds * 1000 > Date.now();
-  const parsed = Date.parse(exp);
-  return Number.isNaN(parsed) ? true : parsed > Date.now();
-}
-
-function isKillSwitchActive(cfgSnap) {
-  if (!cfgSnap || !cfgSnap.exists) return false;
-  const data = cfgSnap.data() || {};
-  return data.killSwitch === true || data.enabled === false;
-}
-
-exports.squadOpExAi = onCall(
-  {
-    region: "us-central1",
-    enforceAppCheck: true,
-    secrets: [geminiApiKey],
-    timeoutSeconds: 120,
-    maxInstances: 20
-  },
+exports.sendBrandedPasswordReset = onCall(
+  { region: "us-central1", secrets: [resendApiKey], timeoutSeconds: 30 },
   async (request) => {
-    const auth = request.auth;
-    if (!auth) {
-      throw new HttpsError("unauthenticated", "Sign in required.");
-    }
-    if (auth.token?.email_verified !== true) {
-      throw new HttpsError("permission-denied", "Verify your email before using AI.");
+    const rawEmail = String(request.data?.email || "").trim().toLowerCase();
+    if (!rawEmail || !rawEmail.includes("@")) {
+      throw new HttpsError("invalid-argument", "Valid email is required.");
     }
 
-    const { orgId, feature, prompt, systemInstruction, responseSchema, parts, model } = request.data || {};
-    if (!orgId || typeof prompt !== "string" || !prompt.trim()) {
-      throw new HttpsError("invalid-argument", "Missing orgId or prompt.");
+    const continueUrl =
+      typeof request.data?.continueUrl === "string" &&
+      request.data.continueUrl.startsWith("https://")
+        ? request.data.continueUrl
+        : "https://www.squadopex.com/index.html";
+
+    // Generic response avoids leaking whether an account exists
+    try {
+      await admin.auth().getUserByEmail(rawEmail);
+    } catch (err) {
+      if (err?.code === "auth/user-not-found") {
+        return { ok: true };
+      }
+      throw new HttpsError("internal", "Unable to verify account.");
     }
 
-    const uid = auth.uid;
-    const isPlatformAdmin = auth.token?.admin === true;
-    const dayKey = utcDayKey();
-    const controlRef = db.collection("platform_config").doc("ai_controls");
-    const usageRef = db.collection("ai_usage_daily").doc(`${uid}_${dayKey}`);
-    const orgRef = db.collection("organizations").doc(orgId);
-    const memberRef = orgRef.collection("members").doc(uid);
-
-    const quota = await db.runTransaction(async (tx) => {
-      const [ctrlSnap, orgSnap, memberSnap, usageSnap] = await Promise.all([
-        tx.get(controlRef),
-        tx.get(orgRef),
-        tx.get(memberRef),
-        tx.get(usageRef)
-      ]);
-
-      if (isKillSwitchActive(ctrlSnap)) {
-        const reason = ctrlSnap.data()?.reason || "AI is temporarily paused by platform admin.";
-        throw new HttpsError("unavailable", reason);
-      }
-
-      if (!orgSnap.exists) {
-        throw new HttpsError("not-found", "Organization not found.");
-      }
-
-      if (!isPlatformAdmin && !memberSnap.exists) {
-        throw new HttpsError("permission-denied", "Not a member of this organization.");
-      }
-
-      const org = orgSnap.data() || {};
-      const tier = normalizeTier(org.tier);
-      const status = String(org.status || "active").toLowerCase();
-      const isPaidActive = status === "active" && PAID_TIERS.has(tier) && isOrgNotExpired(org);
-
-      if (!isPlatformAdmin && !isPaidActive) {
-        throw new HttpsError("permission-denied", "Not available on free tier");
-      }
-
-      const currentCount = usageSnap.exists ? Number(usageSnap.data()?.count || 0) : 0;
-      if (!isPlatformAdmin && currentCount >= DAILY_AI_LIMIT) {
-        throw new HttpsError(
-          "resource-exhausted",
-          `Daily AI limit reached (${DAILY_AI_LIMIT}/${DAILY_AI_LIMIT} pulls used for ${dayKey}).`
-        );
-      }
-
-      const nextCount = currentCount + 1;
-      const alertThreshold = Math.max(1, Number(ctrlSnap.data()?.alertAt || DAILY_AI_LIMIT));
-      const reachedAlert = nextCount >= alertThreshold;
-
-      tx.set(
-        usageRef,
-        {
-          uid,
-          email: auth.token?.email || "",
-          orgId,
-          dayKey,
-          count: nextCount,
-          limit: DAILY_AI_LIMIT,
-          lastFeature: String(feature || "unknown"),
-          alertTriggeredAt: reachedAlert
-            ? (usageSnap.data()?.alertTriggeredAt || admin.firestore.FieldValue.serverTimestamp())
-            : null,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        },
-        { merge: true }
-      );
-
-      if (reachedAlert && !usageSnap.data()?.alertTriggeredAt) {
-        const alertRef = db.collection("ai_alerts").doc(`${uid}_${dayKey}`);
-        tx.set(
-          alertRef,
-          {
-            uid,
-            email: auth.token?.email || "",
-            orgId,
-            dayKey,
-            count: nextCount,
-            limit: DAILY_AI_LIMIT,
-            feature: String(feature || "unknown"),
-            createdAt: admin.firestore.FieldValue.serverTimestamp()
-          },
-          { merge: true }
-        );
-      }
-
-      return { used: nextCount, remaining: Math.max(0, DAILY_AI_LIMIT - nextCount), dayKey };
+    const resetLink = await admin.auth().generatePasswordResetLink(rawEmail, {
+      url: continueUrl,
+      handleCodeInApp: false
     });
 
-    const chosenModel = ALLOWED_MODELS.has(model) ? model : "gemini-3.5-flash-lite";
+    const resp = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendApiKey.value()}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from: "SquadOpEx <noreply@squadopex.com>",
+        to: [rawEmail],
+        subject: "Reset your SquadOpEx password",
+        html: `<p>Use this link to reset your SquadOpEx password: <a href="${resetLink}">Reset Password</a></p>`
+      })
+    });
 
-    try {
-      const apiKey = geminiApiKey.value() || process.env.GEMINI_API_KEY;
-      const ai = new GoogleGenAI({ apiKey });
-      const contents = Array.isArray(parts) && parts.length ? [...parts, prompt] : prompt;
-
-      const config = {
-        ...(systemInstruction ? { systemInstruction } : {}),
-        ...(responseSchema ? { responseMimeType: "application/json", responseSchema } : {})
-      };
-
-      if (chosenModel === "gemini-2.5-flash") {
-        config.temperature = 0.25;
-      }
-
-      const response = await ai.models.generateContent({
-        model: chosenModel,
-        contents,
-        config
-      });
-
-      return {
-        text: response.text,
-        quota
-      };
-    } catch (err) {
-      if (!isPlatformAdmin) {
-        await usageRef.set(
-          { count: admin.firestore.FieldValue.increment(-1) },
-          { merge: true }
-        ).catch(() => {});
-      }
-      throw new HttpsError("internal", err?.message || "AI generation failed.");
+    if (!resp.ok) {
+      throw new HttpsError("internal", "Failed to send reset email.");
     }
+    return { ok: true };
   }
 );
