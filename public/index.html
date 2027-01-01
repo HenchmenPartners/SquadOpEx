@@ -302,10 +302,17 @@
     const db = firebase.firestore();
 
     // Handle redirect result when returning from Google sign-in
-    auth.getRedirectResult().catch((e) => {
-      openModal("auth-modal");
-      setMsg("auth-status", e.message, true);
-    });
+    auth.getRedirectResult()
+      .then((res) => {
+        if (res && res.user) {
+          openModal("auth-modal");
+          setMsg("auth-status", `Signed in as ${res.user.email || res.user.uid}`);
+        }
+      })
+      .catch((e) => {
+        openModal("auth-modal");
+        setMsg("auth-status", `${e.code || "auth-error"}: ${e.message}`, true);
+      });
 
     // Live Pricing Sync from Admin Console (platform_config/pricing)
     db.collection("platform_config").doc("pricing").onSnapshot((snap) => {
@@ -401,7 +408,16 @@
 
     $("btn-signin").onclick = async () => { try { setMsg("auth-status", "Signing in..."); await auth.signInWithEmailAndPassword($("email").value.trim(), $("password").value); } catch (e) { setMsg("auth-status", e.message, true); } };
     $("btn-signup").onclick = async () => { try { setMsg("auth-status", "Creating account..."); await auth.createUserWithEmailAndPassword($("email").value.trim(), $("password").value); } catch (e) { setMsg("auth-status", e.message, true); } };
-    $("btn-google").onclick = async () => { try { setMsg("auth-status", "Redirecting to Google sign-in..."); await auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider()); } catch (e) { setMsg("auth-status", e.message, true); } };
+    $("btn-google").onclick = async () => {
+      try {
+        setMsg("auth-status", "Redirecting to Google sign-in...");
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        await auth.signInWithRedirect(provider);
+      } catch (e) {
+        setMsg("auth-status", `${e.code || "auth-error"}: ${e.message}`, true);
+      }
+    };
     $("btn-signout").onclick = async () => { await auth.signOut(); setMsg("auth-status", "Signed out."); };
 
     document.querySelectorAll("button[data-tier]").forEach((btn) => {
