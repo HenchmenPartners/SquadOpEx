@@ -74,7 +74,6 @@
   <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/11.0.2/firebase-functions-compat.js"></script>
 </head>
 <body>
   <nav>
@@ -279,8 +278,6 @@
 
   <script>
     const ADMIN_EMAIL = "menaghattas@gmail.com";
-    const RESET_FUNCTION_NAME = "sendBrandedPasswordReset"; // Matches your Cloud Function export name if different
-    const FUNCTIONS_REGION = "us-central1";
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
       authDomain: "squadopex-5c5f4.firebaseapp.com",
@@ -309,7 +306,6 @@
     if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     const auth = firebase.auth();
     const db = firebase.firestore();
-    const functionsClient = firebase.app().functions(FUNCTIONS_REGION);
 
     function makeGoogleProvider() {
       const provider = new firebase.auth.GoogleAuthProvider();
@@ -446,24 +442,14 @@
       const btn = $("btn-reset-password");
       btn.disabled = true;
       try {
-        setMsg("auth-status", "Sending SquadOpEx password reset email...");
-        const callable = functionsClient.httpsCallable(RESET_FUNCTION_NAME);
-        await callable({
-          email,
-          continueUrl: `${window.location.origin}/index.html`
+        setMsg("auth-status", "Sending password reset email...");
+        await auth.sendPasswordResetEmail(email, {
+          url: `${window.location.origin}/index.html`,
+          handleCodeInApp: false
         });
-        setMsg("auth-status", `Reset link sent to ${email} from SquadOpEx. Check your Inbox (and Junk just in case).`);
+        setMsg("auth-status", `Password reset email sent to ${email}. Check your Inbox (and Junk until DNS finishes propagating).`);
       } catch (e) {
-        // Fallback to Firebase Auth reset if the callable isn't deployed yet
-        try {
-          await auth.sendPasswordResetEmail(email, {
-            url: `${window.location.origin}/index.html`,
-            handleCodeInApp: false
-          });
-          setMsg("auth-status", `Reset link sent to ${email} (fallback mailer). Check Inbox and Junk.`);
-        } catch (fbErr) {
-          setMsg("auth-status", `${fbErr.code || e.code || "reset-error"}: ${fbErr.message || e.message}`, true);
-        }
+        setMsg("auth-status", `${e.code || "reset-error"}: ${e.message}`, true);
       } finally {
         btn.disabled = false;
       }
