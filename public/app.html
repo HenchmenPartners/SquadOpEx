@@ -368,21 +368,54 @@
       $("appFrame").src = "about:blank";
     }
 
+    function postAuthContextToFrame() {
+      const frame = $("appFrame");
+      if (!frame || !frame.contentWindow) return;
+      try {
+        frame.contentWindow.postMessage({
+          type: "SQUADOPEX_AUTH_CONTEXT",
+          uid: effectiveUid || currentUser?.uid || null,
+          email: effectiveEmail || currentUser?.email || "",
+          orgId: activeOrgId || null,
+          teamId: activeTeamId || null,
+          teamName: activeTeamName || "",
+          orgName: activeOrgData?.name || "",
+          orgTier: activeOrgTier || "free",
+          isAdmin: Boolean(isPlatformAdmin)
+        }, window.location.origin);
+      } catch (e) {}
+    }
+
+    window.addEventListener("message", (event) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data && event.data.type === "SQUADOPEX_REQUEST_AUTH_CONTEXT") {
+        postAuthContextToFrame();
+      }
+    });
+
     function openApp(appKey, title) {
       if (activeOrgTier === "organization" && !activeTeamId) {
         $("orgTeamsSection").scrollIntoView({ behavior: "smooth" });
         $("orgSummaryText").textContent = "Select or add a team above before opening an app.";
         return;
       }
-      const qs = new URLSearchParams({ orgId: activeOrgId || "" });
+      const qs = new URLSearchParams({
+        orgId: activeOrgId || "",
+        orgTier: activeOrgTier || "free",
+        isAdmin: isPlatformAdmin ? "1" : "0",
+        userEmail: effectiveEmail || currentUser?.email || ""
+      });
       if (activeTeamId) qs.set("teamId", activeTeamId);
       if (activeTeamName) qs.set("teamName", activeTeamName);
       if (activeOrgData?.name) qs.set("orgName", activeOrgData.name);
       qs.set("_t", String(Date.now()));
+
       const src = `./apps/${appKey}.html?${qs.toString()}`;
-      $("appFrame").src = "about:blank";
-      requestAnimationFrame(() => { $("appFrame").src = src; });
-      $("popoutAppLink").href = `./apps/${appKey}.html?${qs.toString()}`;
+      const frame = $("appFrame");
+      frame.onload = () => postAuthContextToFrame();
+      frame.src = src;
+
+      $("popoutAppLink").href = src;
       $("workspaceTitle").textContent = activeTeamName ? `${title} • ${activeTeamName}` : title;
       $("headerBreadcrumb").textContent = activeTeamName ? `${activeTeamName} / ${title}` : title;
       $("dashboardView").classList.add("hidden");
@@ -546,6 +579,7 @@
       }
 
       $("orgSummaryText").textContent = `${activeOrgData.name || orgId} • ${activeOrgTier.replace("_", " ").toUpperCase()}${expDate ? ` • Valid thru ${expDate}` : ""}`;
+      postAuthContextToFrame();
     }
 
     async function selectOrg(orgId) {
