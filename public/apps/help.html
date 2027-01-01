@@ -24,10 +24,10 @@
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2">
           <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-black uppercase text-[10px]">Admin</span>
-          <span id="adminSyncStatus" class="text-purple-100 font-semibold">Auto-Scan ready — reads all live app files and updates Help Center for everyone.</span>
+          <span id="adminSyncStatus" class="text-purple-100 font-semibold">Checking auth &amp; App Check...</span>
         </div>
-        <div class="flex items-center gap-2">
-          <button id="scanAppsAiBtn" type="button" disabled class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-extrabold shadow flex items-center gap-1.5 transition disabled:opacity-50">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="scanAppsAiBtn" type="button" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-extrabold shadow flex items-center gap-1.5 transition disabled:opacity-50">
             <i class="fa-solid fa-wand-magic-sparkles"></i>
             <span>Scan All Apps &amp; Update Help</span>
           </button>
@@ -524,6 +524,7 @@
 
       if (!authReady) {
         status.textContent = "Update failed: Still checking sign-in session. Try again in a moment.";
+        document.getElementById("adminDiagPanel").classList.remove("hidden");
         await buildAuthDiagnostics(new Error("Auth not ready"));
         return;
       }
@@ -531,6 +532,7 @@
       if (!user || !isPlatformAdmin) {
         const err = new Error("Admin sign-in required.");
         status.textContent = "Update failed: Unauthenticated (admin sign-in required).";
+        document.getElementById("adminDiagPanel").classList.remove("hidden");
         await buildAuthDiagnostics(err);
         return;
       }
@@ -618,7 +620,7 @@ Rules:
         document.getElementById("adminDiagPanel").classList.remove("hidden");
         await buildAuthDiagnostics(err);
       } finally {
-        btn.disabled = !isPlatformAdmin;
+        btn.disabled = false;
       }
     }
 
@@ -641,10 +643,9 @@ Rules:
 
     onAuthStateChanged(auth, async (user) => {
       authReady = true;
-      const scanBtn = document.getElementById("scanAppsAiBtn");
+      const status = document.getElementById("adminSyncStatus");
       if (!user) {
         isPlatformAdmin = false;
-        scanBtn.disabled = true;
         document.getElementById("adminHelpBar").classList.add("hidden");
         return;
       }
@@ -654,9 +655,9 @@ Rules:
         hasAdminClaim = token?.claims?.admin === true;
       } catch (e) {}
       isPlatformAdmin = Boolean(hasAdminClaim || ((user.email || "").toLowerCase() === ADMIN_EMAIL && user.emailVerified));
-      scanBtn.disabled = !isPlatformAdmin;
       document.getElementById("adminHelpBar").classList.toggle("hidden", !isPlatformAdmin);
       if (isPlatformAdmin) {
+        status.textContent = "Auto-Scan ready — reads all live app files and updates Help Center for everyone.";
         await buildAuthDiagnostics(null);
       }
     });
