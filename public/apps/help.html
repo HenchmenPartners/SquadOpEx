@@ -18,13 +18,13 @@
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 pb-16">
 
-  <!-- Admin-Only Auto-Update Bar -->
-  <div id="adminHelpBar" class="hidden bg-purple-950/90 border-b border-purple-500/50 px-4 py-2.5">
+  <!-- Admin-Only Auto-Update Bar (safe-boot: visible during check or ?admin=1 / ?diag=1) -->
+  <div id="adminHelpBar" class="bg-purple-950/90 border-b border-purple-500/50 px-4 py-2.5">
     <div class="max-w-5xl mx-auto space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2">
           <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-black uppercase text-[10px]">Admin</span>
-          <span id="adminSyncStatus" class="text-purple-100 font-semibold">Checking auth &amp; App Check...</span>
+          <span id="adminSyncStatus" class="text-purple-100 font-semibold">Booting Help Center &amp; checking auth/App Check...</span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button id="scanAppsAiBtn" type="button" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-extrabold shadow flex items-center gap-1.5 transition disabled:opacity-50">
@@ -42,7 +42,7 @@
 
       <div id="adminDiagPanel" class="hidden bg-slate-950/95 border border-purple-500/40 rounded-xl p-3 space-y-2">
         <div class="flex items-center justify-between gap-2 text-[11px]">
-          <span class="font-bold text-amber-300 uppercase tracking-wider">Auth &amp; Callable Diagnostics</span>
+          <span class="font-bold text-amber-300 uppercase tracking-wider">Auth, App Check &amp; Callable Diagnostics</span>
           <button id="copyDiagBtn" type="button" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold">
             Copy Diag
           </button>
@@ -121,12 +121,6 @@
   </main>
 
   <script type="module">
-    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
-    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
-    import { getFirestore, initializeFirestore, doc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
-    import { initializeAppCheck, getAppCheck, getToken, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js";
-    import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-functions.js";
-
     const SQUADOPEX_CONFIG = {
       apiKey: "AIzaSyAKlhDtGzxaq0UeJ2nSoJUtkpiFjV5tDoY",
       authDomain: "squadopex-5c5f4.firebaseapp.com",
@@ -151,20 +145,6 @@
       { key: "survey", label: "Coaches Survey & Matrix (apps/survey.html)", path: "./survey.html" },
       { key: "roster", label: "Roster & Depth Chart (apps/roster.html)", path: "./roster.html" }
     ];
-
-    const app = getApps().length ? getApps()[0] : initializeApp(SQUADOPEX_CONFIG);
-    const appCheck = initializeAppCheck(app, {
-      provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
-      isTokenAutoRefreshEnabled: true
-    });
-    const auth = getAuth(app);
-    const functions = getFunctions(app, FUNCTIONS_REGION);
-    let db;
-    try { db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true }); }
-    catch (e) { db = getFirestore(app); }
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const activeOrgId = urlParams.get("orgId") || "platform_admin";
 
     const CATEGORIES = [
       { id: "all", label: "All Topics", icon: "fa-layer-group", badgeColor: "text-slate-300 bg-slate-800 border-slate-700" },
@@ -350,67 +330,32 @@
       }
     ];
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const activeOrgId = urlParams.get("orgId") || "platform_admin";
+    const forceBar = urlParams.get("admin") === "1" || urlParams.get("diag") === "1";
+
     let liveArticles = [...DEFAULT_HELP_ARTICLES];
     let activeCategory = "all";
     let searchQuery = "";
     let isPlatformAdmin = false;
     let authReady = false;
+    let sdkMode = "loading";
+    let appCheckState = "not-initialized";
     let aiClientSource = "direct-callable";
+
+    let fbApp = null;
+    let fbAuth = null;
+    let fbDb = null;
+    let fbFunctions = null;
+    let fbAppCheck = null;
+    let modularFns = null;
 
     const escapeHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const formatSafeBold = (s) => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, "<strong class='text-white font-semibold'>$1</strong>");
     const getCategoryMeta = (catId) => CATEGORIES.find((c) => c.id === catId) || CATEGORIES[0];
 
-    async function buildAuthDiagnostics(err = null) {
-      const user = auth.currentUser;
-      let tokenMeta = { present: false };
-      if (user) {
-        try {
-          const res = await user.getIdTokenResult();
-          tokenMeta = {
-            present: true,
-            emailVerified: Boolean(res.claims?.email_verified),
-            adminClaim: res.claims?.admin === true,
-            issuedAt: res.issuedTime,
-            expiresAt: res.expirationTime
-          };
-        } catch (e) {
-          tokenMeta = { present: true, tokenError: `${e?.code || "err"}: ${e?.message || e}` };
-        }
-      }
-
-      let appCheckStatus = "not-probed";
-      try {
-        const acRes = await getToken(getAppCheck(app), false);
-        appCheckStatus = acRes?.token ? `ok (len=${acRes.token.length})` : "empty";
-      } catch (e) {
-        appCheckStatus = `error (${e?.code || "appcheck"}: ${e?.message || e})`;
-      }
-
-      const payload = {
-        ts: new Date().toISOString(),
-        origin: window.location.origin,
-        inIframe: window.parent !== window,
-        projectId: app.options?.projectId,
-        region: FUNCTIONS_REGION,
-        orgId: activeOrgId,
-        aiClientSource,
-        authReady,
-        uid: user?.uid || null,
-        email: user?.email || null,
-        token: tokenMeta,
-        appCheck: appCheckStatus,
-        error: err ? {
-          name: err.name,
-          code: err.code || null,
-          message: err.message || String(err),
-          details: err.details ?? null
-        } : null
-      };
-
-      const text = JSON.stringify(payload, null, 2);
-      document.getElementById("adminDiagBox").textContent = text;
-      return text;
+    function setAdminBarVisible(visible) {
+      document.getElementById("adminHelpBar").classList.toggle("hidden", !visible && !forceBar);
     }
 
     function renderCategories() {
@@ -461,6 +406,184 @@
       }).join("");
     }
 
+    async function buildAuthDiagnostics(err = null) {
+      const user = fbAuth?.currentUser || null;
+      let tokenMeta = { present: false };
+      if (user) {
+        try {
+          const res = await user.getIdTokenResult();
+          tokenMeta = {
+            present: true,
+            emailVerified: Boolean(res.claims?.email_verified),
+            adminClaim: res.claims?.admin === true,
+            issuedAt: res.issuedTime,
+            expiresAt: res.expirationTime
+          };
+        } catch (e) {
+          tokenMeta = { present: true, tokenError: `${e?.code || "err"}: ${e?.message || e}` };
+        }
+      }
+
+      let appCheckProbe = appCheckState;
+      if (fbAppCheck && modularFns?.getToken) {
+        try {
+          const acRes = await modularFns.getToken(fbAppCheck, false);
+          appCheckProbe = acRes?.token ? `ok (len=${acRes.token.length})` : "empty";
+        } catch (e) {
+          appCheckProbe = `error (${e?.code || "appcheck"}: ${e?.message || e})`;
+        }
+      }
+
+      const diag = {
+        ts: new Date().toISOString(),
+        origin: window.location.origin,
+        inIframe: window.parent !== window,
+        projectId: SQUADOPEX_CONFIG.projectId,
+        region: FUNCTIONS_REGION,
+        orgId: activeOrgId,
+        sdkMode,
+        aiClientSource,
+        authReady,
+        isPlatformAdmin,
+        uid: user?.uid || null,
+        email: user?.email || null,
+        token: tokenMeta,
+        appCheck: appCheckProbe,
+        error: err ? {
+          name: err.name || "Error",
+          code: err.code || null,
+          message: err.message || String(err),
+          details: err.details ?? null
+        } : null
+      };
+
+      const text = JSON.stringify(diag, null, 2);
+      document.getElementById("adminDiagBox").textContent = text;
+      return text;
+    }
+
+    async function loadScriptOnce(src) {
+      if (document.querySelector(`script[src="${src}"]`)) return;
+      await new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error(`Failed to load ${src}`));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function initFirebaseSafe() {
+      const status = document.getElementById("adminSyncStatus");
+      try {
+        const [appMod, authMod, fsMod, acMod, fnMod] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js"),
+          import("https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js"),
+          import("https://www.gstatic.com/firebasejs/12.0.0/firebase-app-check.js"),
+          import("https://www.gstatic.com/firebasejs/12.0.0/firebase-functions.js")
+        ]);
+        sdkMode = "modular-12";
+        modularFns = { ...appMod, ...authMod, ...fsMod, ...acMod, ...fnMod };
+        fbApp = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(SQUADOPEX_CONFIG);
+        fbAuth = authMod.getAuth(fbApp);
+        fbFunctions = fnMod.getFunctions(fbApp, FUNCTIONS_REGION);
+        try { fbDb = fsMod.initializeFirestore(fbApp, { experimentalAutoDetectLongPolling: true }); }
+        catch { fbDb = fsMod.getFirestore(fbApp); }
+
+        try {
+          fbAppCheck = acMod.initializeAppCheck(fbApp, {
+            provider: new acMod.ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
+            isTokenAutoRefreshEnabled: true
+          });
+          appCheckState = "initialized";
+        } catch (acErr) {
+          appCheckState = `init-error: ${acErr?.message || acErr}`;
+        }
+
+        fsMod.onSnapshot(fsMod.doc(fbDb, "platform_config", "help_articles"), (snap) => {
+          if (snap.exists() && Array.isArray(snap.data()?.articles) && snap.data().articles.length) {
+            const d = snap.data();
+            liveArticles = d.articles;
+            if (d.updatedAtMs) {
+              const dt = new Date(d.updatedAtMs).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+              document.getElementById("helpMetaSubtitle").textContent = `Searchable guides for every coaching app • Last synced ${dt}`;
+            }
+          }
+          renderArticles();
+        }, () => renderArticles());
+
+        authMod.onAuthStateChanged(fbAuth, async (user) => {
+          authReady = true;
+          if (!user) {
+            isPlatformAdmin = false;
+            setAdminBarVisible(false);
+            status.textContent = "Sign in on SquadOpEx to use admin Help auto-scan.";
+            await buildAuthDiagnostics(null);
+            return;
+          }
+          let hasAdminClaim = false;
+          try {
+            const tok = await user.getIdTokenResult();
+            hasAdminClaim = tok?.claims?.admin === true;
+          } catch {}
+          isPlatformAdmin = Boolean(hasAdminClaim || ((user.email || "").toLowerCase() === ADMIN_EMAIL && user.emailVerified));
+          setAdminBarVisible(isPlatformAdmin);
+          status.textContent = isPlatformAdmin
+            ? "Auto-Scan ready — reads all live app files and updates Help Center for everyone."
+            : "Signed in (non-admin).";
+          await buildAuthDiagnostics(null);
+        });
+      } catch (modErr) {
+        // Fallback to compat 11.0.2 if ESM modular load is blocked/failing
+        try {
+          await loadScriptOnce("https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js");
+          await loadScriptOnce("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth-compat.js");
+          await loadScriptOnce("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore-compat.js");
+          await loadScriptOnce("https://www.gstatic.com/firebasejs/11.0.2/firebase-functions-compat.js");
+          sdkMode = "compat-11-fallback";
+          if (!window.firebase.apps.length) window.firebase.initializeApp(SQUADOPEX_CONFIG);
+          fbAuth = window.firebase.auth();
+          fbDb = window.firebase.firestore();
+          fbFunctions = window.firebase.app().functions(FUNCTIONS_REGION);
+
+          fbDb.collection("platform_config").doc("help_articles").onSnapshot((snap) => {
+            if (snap.exists && Array.isArray(snap.data()?.articles) && snap.data().articles.length) {
+              liveArticles = snap.data().articles;
+            }
+            renderArticles();
+          }, () => renderArticles());
+
+          fbAuth.onAuthStateChanged(async (user) => {
+            authReady = true;
+            if (!user) {
+              isPlatformAdmin = false;
+              setAdminBarVisible(false);
+              status.textContent = "Compat fallback active — sign in to run admin scan.";
+              await buildAuthDiagnostics(null);
+              return;
+            }
+            let hasAdminClaim = false;
+            try {
+              const tok = await user.getIdTokenResult();
+              hasAdminClaim = tok?.claims?.admin === true;
+            } catch {}
+            isPlatformAdmin = Boolean(hasAdminClaim || ((user.email || "").toLowerCase() === ADMIN_EMAIL && user.emailVerified));
+            setAdminBarVisible(isPlatformAdmin);
+            status.textContent = "Compat fallback active — Auto-Scan ready.";
+            await buildAuthDiagnostics(null);
+          });
+        } catch (fbErr) {
+          sdkMode = "failed";
+          authReady = true;
+          setAdminBarVisible(true);
+          status.textContent = `Firebase boot failed: ${fbErr?.message || modErr?.message || fbErr}`;
+          document.getElementById("adminDiagPanel").classList.remove("hidden");
+          await buildAuthDiagnostics(fbErr);
+        }
+      }
+    }
+
     function extractUiDigest(htmlText, appLabel) {
       const parsed = new DOMParser().parseFromString(htmlText, "text/html");
       parsed.querySelectorAll("script, style, svg, noscript").forEach((el) => el.remove());
@@ -495,25 +618,28 @@
     }
 
     async function invokeSquadOpExAi(payload) {
-      const user = auth.currentUser;
-      if (!user) {
-        throw new Error("Sign in required — open SquadOpEx in a top-level tab and sign in again.");
-      }
+      const user = fbAuth?.currentUser;
+      if (!user) throw new Error("Sign in required — open SquadOpEx in a top-level tab.");
       await user.getIdToken(true);
 
-      try {
-        const mod = await import("./ai-client.js");
-        if (typeof mod?.callSquadOpExAI === "function") {
-          aiClientSource = "ai-client.js";
-          const res = await mod.callSquadOpExAI({ app, ...payload });
-          if (res?.text) return res;
+      if (sdkMode === "modular-12" && modularFns?.httpsCallable && fbFunctions) {
+        try {
+          const mod = await import("./ai-client.js");
+          if (typeof mod?.callSquadOpExAI === "function") {
+            aiClientSource = "ai-client.js";
+            const res = await mod.callSquadOpExAI({ app: fbApp, ...payload });
+            if (res?.text) return res;
+          }
+        } catch {
+          aiClientSource = "modular-direct-callable";
         }
-      } catch (e) {
-        console.warn("Falling back to direct httpsCallable:", e?.message || e);
+        const callable = modularFns.httpsCallable(fbFunctions, "squadOpExAi");
+        const result = await callable(payload);
+        return result?.data || {};
       }
 
-      aiClientSource = "direct-callable";
-      const callable = httpsCallable(functions, "squadOpExAi");
+      aiClientSource = "compat-callable";
+      const callable = fbFunctions.httpsCallable("squadOpExAi");
       const result = await callable(payload);
       return result?.data || {};
     }
@@ -522,23 +648,15 @@
       const btn = document.getElementById("scanAppsAiBtn");
       const status = document.getElementById("adminSyncStatus");
 
-      if (!authReady) {
-        status.textContent = "Update failed: Still checking sign-in session. Try again in a moment.";
-        document.getElementById("adminDiagPanel").classList.remove("hidden");
-        await buildAuthDiagnostics(new Error("Auth not ready"));
-        return;
-      }
-      const user = auth.currentUser;
-      if (!user || !isPlatformAdmin) {
-        const err = new Error("Admin sign-in required.");
-        status.textContent = "Update failed: Unauthenticated (admin sign-in required).";
+      if (!authReady || !fbAuth?.currentUser) {
+        const err = new Error("Not signed in or auth still hydrating.");
+        status.textContent = "Update failed: Unauthenticated (no active user session).";
         document.getElementById("adminDiagPanel").classList.remove("hidden");
         await buildAuthDiagnostics(err);
         return;
       }
 
       btn.disabled = true;
-
       try {
         status.textContent = "1/3 Scanning all live SquadOpEx HTML files...";
         const digests = [];
@@ -558,7 +676,7 @@
         }
 
         if (scannedCount === 0) {
-          throw new Error("Could not fetch app files. Make sure you are running on your hosted site (not file://).");
+          throw new Error("Could not fetch app files. Run on your hosted site (not file://).");
         }
 
         status.textContent = `2/3 Read ${scannedCount} apps. Generating updated help guides via squadOpExAi...`;
@@ -583,11 +701,7 @@ Return ONLY valid JSON with this exact schema:
       "steps": ["Step 1 using **bold** for button names.", "Step 2...", "Step 3..."]
     }
   ]
-}
-Rules:
-- Only use the 7 exact category IDs listed above.
-- Keep steps concrete, accurate to the scanned UI labels, and easy for a busy youth football coach to follow.
-- Do not mention internal code, HTML, Firestore, or file names.`;
+}`;
 
         const resp = await invokeSquadOpExAi({
           orgId: activeOrgId,
@@ -604,13 +718,24 @@ Rules:
         }
 
         status.textContent = "3/3 Publishing updated Help Center to all users...";
-        await setDoc(doc(db, "platform_config", "help_articles"), {
-          articles: parsed.articles,
-          scannedAppsCount: scannedCount,
-          updatedBy: user.email || ADMIN_EMAIL,
-          updatedAt: serverTimestamp(),
-          updatedAtMs: Date.now()
-        }, { merge: true });
+        const userEmail = fbAuth.currentUser.email || ADMIN_EMAIL;
+        if (sdkMode === "modular-12") {
+          await modularFns.setDoc(modularFns.doc(fbDb, "platform_config", "help_articles"), {
+            articles: parsed.articles,
+            scannedAppsCount: scannedCount,
+            updatedBy: userEmail,
+            updatedAt: modularFns.serverTimestamp(),
+            updatedAtMs: Date.now()
+          }, { merge: true });
+        } else {
+          await fbDb.collection("platform_config").doc("help_articles").set({
+            articles: parsed.articles,
+            scannedAppsCount: scannedCount,
+            updatedBy: userEmail,
+            updatedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+            updatedAtMs: Date.now()
+          }, { merge: true });
+        }
 
         await buildAuthDiagnostics(null);
         status.textContent = `✓ Updated ${parsed.articles.length} help guides from ${scannedCount} live apps!`;
@@ -624,75 +749,43 @@ Rules:
       }
     }
 
-    onSnapshot(doc(db, "platform_config", "help_articles"), (snap) => {
-      if (snap.exists() && Array.isArray(snap.data()?.articles) && snap.data().articles.length) {
-        const d = snap.data();
-        liveArticles = d.articles;
-        if (d.updatedAtMs) {
-          const dt = new Date(d.updatedAtMs).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
-          document.getElementById("helpMetaSubtitle").textContent = `Searchable guides for every coaching app • Last synced ${dt}`;
-        }
-      } else {
-        liveArticles = [...DEFAULT_HELP_ARTICLES];
-      }
-      renderArticles();
-    }, () => {
-      liveArticles = [...DEFAULT_HELP_ARTICLES];
-      renderArticles();
-    });
-
-    onAuthStateChanged(auth, async (user) => {
-      authReady = true;
-      const status = document.getElementById("adminSyncStatus");
-      if (!user) {
-        isPlatformAdmin = false;
-        document.getElementById("adminHelpBar").classList.add("hidden");
-        return;
-      }
-      let hasAdminClaim = false;
-      try {
-        const token = await user.getIdTokenResult();
-        hasAdminClaim = token?.claims?.admin === true;
-      } catch (e) {}
-      isPlatformAdmin = Boolean(hasAdminClaim || ((user.email || "").toLowerCase() === ADMIN_EMAIL && user.emailVerified));
-      document.getElementById("adminHelpBar").classList.toggle("hidden", !isPlatformAdmin);
-      if (isPlatformAdmin) {
-        status.textContent = "Auto-Scan ready — reads all live app files and updates Help Center for everyone.";
-        await buildAuthDiagnostics(null);
-      }
-    });
-
+    document.getElementById("scanAppsAiBtn").addEventListener("click", scanAllAppsAndUpdateHelp);
     document.getElementById("toggleDiagBtn").addEventListener("click", async () => {
       const panel = document.getElementById("adminDiagPanel");
       const nextHidden = !panel.classList.contains("hidden");
       panel.classList.toggle("hidden", nextHidden);
-      if (!nextHidden) {
-        await buildAuthDiagnostics(null);
-      }
+      if (!nextHidden) await buildAuthDiagnostics(null);
     });
-
     document.getElementById("copyDiagBtn").addEventListener("click", async () => {
       const text = document.getElementById("adminDiagBox").textContent || "";
       try {
         await navigator.clipboard.writeText(text);
         document.getElementById("copyDiagBtn").textContent = "Copied";
         setTimeout(() => { document.getElementById("copyDiagBtn").textContent = "Copy Diag"; }, 1500);
-      } catch (e) {
+      } catch {
         document.getElementById("copyDiagBtn").textContent = "Copy failed";
       }
     });
-
-    document.getElementById("scanAppsAiBtn").addEventListener("click", scanAllAppsAndUpdateHelp);
     document.getElementById("resetDefaultHelpBtn").addEventListener("click", async () => {
-      if (!isPlatformAdmin || !auth.currentUser || !confirm("Reset published Help Center back to built-in default guides?")) return;
+      if (!fbAuth?.currentUser || !confirm("Reset published Help Center back to built-in default guides?")) return;
       try {
-        await auth.currentUser.getIdToken(true);
-        await setDoc(doc(db, "platform_config", "help_articles"), {
-          articles: DEFAULT_HELP_ARTICLES,
-          updatedBy: auth.currentUser.email || ADMIN_EMAIL,
-          updatedAt: serverTimestamp(),
-          updatedAtMs: Date.now()
-        }, { merge: true });
+        await fbAuth.currentUser.getIdToken(true);
+        const userEmail = fbAuth.currentUser.email || ADMIN_EMAIL;
+        if (sdkMode === "modular-12") {
+          await modularFns.setDoc(modularFns.doc(fbDb, "platform_config", "help_articles"), {
+            articles: DEFAULT_HELP_ARTICLES,
+            updatedBy: userEmail,
+            updatedAt: modularFns.serverTimestamp(),
+            updatedAtMs: Date.now()
+          }, { merge: true });
+        } else {
+          await fbDb.collection("platform_config").doc("help_articles").set({
+            articles: DEFAULT_HELP_ARTICLES,
+            updatedBy: userEmail,
+            updatedAt: window.firebase.firestore.FieldValue.serverTimestamp(),
+            updatedAtMs: Date.now()
+          }, { merge: true });
+        }
         document.getElementById("adminSyncStatus").textContent = "✓ Restored built-in default guides.";
       } catch (e) {
         document.getElementById("adminSyncStatus").textContent = `Reset failed: ${e.message}`;
@@ -715,6 +808,7 @@ Rules:
 
     renderCategories();
     renderArticles();
+    initFirebaseSafe();
   </script>
 </body>
 </html>
