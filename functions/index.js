@@ -44,6 +44,13 @@ function isKillSwitchActive(cfgSnap) {
   return data.killSwitch === true || data.enabled === false;
 }
 
+function resolveModel(rawModel) {
+  const requested = String(rawModel || "").trim();
+  if (requested === "gemini-2.5-flash") return "gemini-3.5-flash-lite";
+  if (ALLOWED_MODELS.has(requested)) return requested;
+  return "gemini-3.5-flash-lite";
+}
+
 exports.squadOpExAi = onCall(
   {
     region: "us-central1",
@@ -155,26 +162,33 @@ exports.squadOpExAi = onCall(
       return { used: nextCount, remaining: Math.max(0, DAILY_AI_LIMIT - nextCount), dayKey };
     });
 
-    const chosenModel = ALLOWED_MODELS.has(model) ? model : "gemini-3.5-flash-lite";
+    const chosenModel = resolveModel(model);
+    const apiKey = geminiApiKey.value() || process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      throw new HttpsError("failed-precondition", "GEMINI_API_KEY secret is missing.");
+    }
 
     try {
-      const apiKey = geminiApiKey.value() || process.env.GEMINI_API_KEY;
       const ai = new GoogleGenAI({ apiKey });
-      const contents = Array.isArray(parts) && parts.length ? [...parts, prompt] : prompt;
+      const safeParts = Array.isArray(parts) ? parts.filter(Boolean) : [];
+      const contents = safeParts.length ? [...safeParts, prompt] : prompt;
+      const hasSchema =
+        responseSchema &&
+        typeof responseSchema === "object" &&
+        !Array.isArray(responseSchema) &&
+        Object.keys(responseSchema).length > 0;
 
       const config = {
-        ...(systemInstruction ? { systemInstruction } : {}),
-        ...(responseSchema ? { responseMimeType: "application/json", responseSchema } : {})
+        ...(typeof systemInstruction === "string" && systemInstruction.trim()
+          ? { systemInstruction: systemInstruction.trim() }
+          : {}),
+        ...(hasSchema ? { responseMimeType: "application/json", responseSchema } : {})
       };
-
-      if (chosenModel === "gemini-2.5-flash") {
-        config.temperature = 0.25;
-      }
 
       const response = await ai.models.generateContent({
         model: chosenModel,
         contents,
-        config
+        ...(Object.keys(config).length ? { config } : {})
       });
 
       const text = typeof response?.text === "string" ? response.text : "";
@@ -187,6 +201,17 @@ exports.squadOpExAi = onCall(
         quota
       };
     } catch (err) {
+      console.error("squadOpExAi generateContent failed", {
+        uid,
+        orgId,
+        feature: String(feature || "unknown"),
+        requestedModel: model || null,
+        chosenModel,
+        hasSchema: Boolean(responseSchema),
+        message: err?.message || String(err),
+        status: err?.status || err?.code || null
+      });
+
       if (!isPlatformAdmin) {
         await db.runTransaction(async (tx) => {
           const snap = await tx.get(usageRef);
